@@ -301,9 +301,9 @@ fun TasksTab(db: Db, ver: Int, bump: () -> Unit, nav: (Dest) -> Unit) {
     }
     Column(Modifier.fillMaxSize()) {
         BrandBar({ nav(Dest.Settings) })
-        // With nothing on today's list the date moves into the one empty line, so it is
-        // stated once instead of twice.
-        BigTitle(s("المهام", "Tasks"), if (today.isEmpty()) null else fmtDate(now))
+        // The date stays under المهام whether the list has tasks or not; the empty line
+        // below it repeats it because that is the line he asked to read in one piece.
+        BigTitle(s("المهام", "Tasks"), fmtDate(now))
         LazyColumn(
             modifier = Modifier.weight(1f),
             contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 116.dp),
