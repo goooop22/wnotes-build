@@ -8,8 +8,8 @@ adb shell settings put global transition_animation_scale 0
 adb shell settings put global animator_duration_scale 0
 
 shot() { adb exec-out screencap -p > "shots/$1.png"; echo "shot $1"; }
+front() { adb shell dumpsys activity activities | grep -m1 -E "topResumedActivity|mResumedActivity" | sed 's/^ *//'; }
 
-# tap the bottom-most node whose text or content-desc contains the argument
 tap() {
   adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
   adb pull /sdcard/ui.xml /tmp/ui.xml >/dev/null 2>&1
@@ -40,75 +40,70 @@ PY
 
 echo "== install"
 adb install -r "$APK" || exit 1
-adb shell dumpsys package $PKG | grep -E "versionName|versionCode" | head -3
-echo "== launch (fresh install, light system)"
 adb shell am start -n $PKG/.MainActivity
 sleep 8
-shot 01-onboard-light
+shot 01-onboard
+tap "ابدأ الاستخدام"
+sleep 2
+shot 02-tasks
 adb logcat -d | grep -iE "FATAL|AndroidRuntime.*wnotes" | head -20
 
-echo "== skip onboarding"
-tap "ابدأ الاستخدام"
-sleep 3
-shot 02-tasks-light
-
-echo "== notes tab"
-tap "المذكرات"
+echo "== sub-screen back: tasks -> new task -> back"
+tap "مهمة جديدة"
 sleep 2
-shot 03-notes-light
-
-echo "== settings (light)"
-tap "الإعدادات"
-sleep 2
-shot 04-settings-light
-
-echo "== switch to dark"
-tap "داكن"
-sleep 3
-shot 05-settings-dark
+shot 03-taskedit
 adb shell input keyevent 4
 sleep 2
+shot 04-back-to-tasks
+echo "front: $(front)"
 
-echo "== tasks tab (dark)"
-tap "المهام"
+echo "== sub-screen back: settings -> categories -> back -> settings -> back -> tasks"
+tap "الإعدادات"
 sleep 2
-shot 06-tasks-dark
+shot 05-settings
+tap "التصنيفات"
+sleep 2
+shot 06-cats
+adb shell input keyevent 4
+sleep 2
+shot 07-back-to-settings
+adb shell input keyevent 4
+sleep 2
+shot 08-back-to-tasks
 
-echo "== notes tab (dark)"
+echo "== notes tab -> back returns to tasks tab"
 tap "المذكرات"
 sleep 2
-shot 07-notes-dark
+shot 09-notes
+adb shell input keyevent 4
+sleep 2
+shot 10-notes-back-tasks
 
-echo "== notifications tab (dark)"
+echo "== notifications tab -> log settings -> back stays in app"
 tap "الإشعارات"
 sleep 2
-shot 08-notifs-dark
-
-echo "== log settings (dark)"
+shot 11-notifs
 tap "الإعدادات"
 sleep 2
-shot 09-logsettings-dark
+shot 12-logsettings
 adb shell input keyevent 4
 sleep 2
+shot 13-logsettings-back
+echo "front: $(front)"
 
-echo "== back to following the system, then dark system + fresh first run"
-tap "الإعدادات"
-sleep 2
-tap "حسب النظام"
+echo "== widget add deep link"
+adb shell am start -a com.Wannoous.wnotes.ADD_TASK -n $PKG/.MainActivity
+sleep 4
+shot 14-widget-add
+echo "front: $(front)"
+
+echo "== back at main screen"
+adb shell input keyevent 4
 sleep 2
 adb shell input keyevent 4
-sleep 1
-adb shell cmd uimode night yes
-adb shell pm clear $PKG
 sleep 2
-adb shell am start -n $PKG/.MainActivity
-sleep 8
-shot 10-onboard-dark
-echo "== app dark when system is dark (after skipping)"
-tap "ابدأ الاستخدام"
-sleep 3
-shot 11-tasks-dark-system
-adb shell cmd uimode night no
+echo "front after back at root: $(front)"
+shot 15-after-exit
 
 echo "== crash check"
 adb logcat -d | grep -iE "FATAL EXCEPTION|AndroidRuntime.*com.Wannoous" | head -20
