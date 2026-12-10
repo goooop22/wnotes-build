@@ -171,30 +171,50 @@ sleep 1; shot 10-settings-bottom
 taptext "المطور" || taptext "About" || echo "SKIP dev row"
 sleep 2; shot 08-dev
 
-echo "== widget lab: the widget's own RemoteViews, rendered at real sizes"
+echo "== widget lab: the real RemoteViews, then its own buttons driven for real"
 adb root >/dev/null 2>&1; adb wait-for-device; sleep 2
 adb shell am start -n $PKG/.WidgetLabActivity >/dev/null 2>&1
-sleep 4; shot 12-widget-lab
-adb shell input swipe $((SW / 2)) $((SH * 80 / 100)) $((SW / 2)) $((SH * 40 / 100)) 300
-sleep 1; shot 13-widget-lab-2
-adb unroot >/dev/null 2>&1
+sleep 5; shot 12-widget-lab
+taptext "التالي" || echo "SKIP next"
+sleep 3; shot 13-widget-section
+taptext "حذف" || echo "SKIP delete"
+sleep 3; shot 14-widget-undo
+taptext "تراجع" || echo "SKIP undo"
+sleep 3; shot 15-widget-restored
 
-echo "== permissions banner: what it says, what the fix opens, and that it goes once exempt"
+echo "== a pinned row in the shade must survive a swipe"
+taptext "تثبيت" || echo "SKIP pin"
+sleep 4
+adb shell cmd statusbar expand-notifications >/dev/null 2>&1; sleep 4
+shot 16-shade-pinned
+adb shell input swipe $((SW * 50 / 100)) $((SH * 29 / 100)) $((SW * 96 / 100)) $((SH * 29 / 100)) 300
+sleep 2; shot 17-shade-after-swipe
+adb shell cmd statusbar collapse >/dev/null 2>&1; sleep 1
+
+echo "== the save dialog and where its «السماح» really goes"
+adb shell pm revoke $PKG android.permission.POST_NOTIFICATIONS >/dev/null 2>&1
 adb shell dumpsys deviceidle whitelist -$PKG >/dev/null 2>&1
 adb shell am force-stop $PKG >/dev/null 2>&1; sleep 1
-adb shell am start -n $PKG/.MainActivity >/dev/null; sleep 6
+adb shell am start -n $PKG/.MainActivity >/dev/null 2>&1; sleep 6
 t $TASKSX $TABY; sleep 1
 t $NEWX $NEWY; sleep 3
-shot 14-perm-banner
-taptext "إصلاح" || echo "SKIP fix button"
-sleep 3; shot 15-perm-fix-screen
-adb shell input keyevent 4 >/dev/null 2>&1; sleep 1
+t $((SW * 50 / 100)) $((SH * 15 / 100)); sleep 1
+adb shell input text "test" >/dev/null 2>&1; sleep 1
+taptext "حفظ" || echo "SKIP save"
+sleep 3; shot 18-save-dialog
+taptext "السماح" || echo "SKIP allow"
+sleep 4; shot 19-save-fix-screen
+adb shell input keyevent 4 >/dev/null 2>&1; sleep 2
+
+echo "== once granted and exempt, the banner is gone"
+adb shell pm grant $PKG android.permission.POST_NOTIFICATIONS >/dev/null 2>&1
 adb shell dumpsys deviceidle whitelist +$PKG >/dev/null 2>&1
 adb shell am force-stop $PKG >/dev/null 2>&1; sleep 1
-adb shell am start -n $PKG/.MainActivity >/dev/null; sleep 6
+adb shell am start -n $PKG/.MainActivity >/dev/null 2>&1; sleep 6
 t $TASKSX $TABY; sleep 1
 t $NEWX $NEWY; sleep 3
-shot 16-perm-banner-gone
+shot 20-banner-gone
+adb unroot >/dev/null 2>&1
 
 echo "== done"
 ls -l shots | tail -5

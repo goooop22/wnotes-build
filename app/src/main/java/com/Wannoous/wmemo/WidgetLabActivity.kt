@@ -1,56 +1,160 @@
 package com.Wannoous.wmemo
 
 import android.app.Activity
+import android.content.Intent
 import android.graphics.Color
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import android.view.Gravity
 import android.view.ViewGroup
+import android.widget.Button
 import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
+import java.util.Calendar
 
 // A hidden screen that renders the widget's own RemoteViews at a few sizes, the way a
-// launcher would, so the widget can be looked at on a real device without placing it on
-// the home screen. Nothing here is part of the app the user sees; it is only reachable
-// by an explicit intent from the test harness.
+// launcher would, and can drive the same broadcasts the widget's own buttons send. It
+// exists so the widget can be looked at and exercised on a real device without placing it
+// on the home screen. Nothing here is part of the app the user sees: it is not exported
+// and has no launcher entry, so it is only reachable by an explicit intent.
 class WidgetLabActivity : Activity() {
+
+    private val holders = ArrayList<FrameLayout>()
+    private val sizes = listOf(250 to 260, 250 to 160, 150 to 160, 150 to 110)
+    private val tick = object : Runnable {
+        override fun run() {
+            render()
+            handler.postDelayed(this, 1500)
+        }
+    }
+    private val handler = Handler(Looper.getMainLooper())
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        seed()
         val d = resources.displayMetrics.density
         val scroll = ScrollView(this)
         scroll.setBackgroundColor(0xFF0B0F17.toInt())
         val col = LinearLayout(this)
         col.orientation = LinearLayout.VERTICAL
-        col.setPadding((14 * d).toInt(), (14 * d).toInt(), (14 * d).toInt(), (14 * d).toInt())
+        col.setPadding((10 * d).toInt(), (10 * d).toInt(), (10 * d).toInt(), (10 * d).toInt())
         scroll.addView(col, ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
 
-        val sizes = listOf(150 to 110, 150 to 160, 250 to 160, 250 to 260)
+        val bar = LinearLayout(this)
+        bar.orientation = LinearLayout.HORIZONTAL
+        bar.addView(btn("التالي") { send(WidgetProvider.ACTION_NEXT, 0L) })
+        bar.addView(btn("حذف") { send(WidgetProvider.ACTION_DELETE, firstTaskId()) })
+        bar.addView(btn("تراجع") { send(WidgetProvider.ACTION_UNDO, 0L) })
+        bar.addView(btn("تثبيت") { pinNewest() })
+        bar.addView(btn("إلغاء التثبيت") { unpinNewest() })
+        col.addView(bar)
+
         for ((wDp, hDp) in sizes) {
             col.addView(TextView(this).apply {
                 text = "\u200F$wDp x $hDp dp"
                 setTextColor(Color.WHITE)
                 textSize = 12f
                 gravity = Gravity.START
-                setPadding(0, (10 * d).toInt(), 0, (4 * d).toInt())
+                setPadding(0, (8 * d).toInt(), 0, (4 * d).toInt())
             })
             val holder = FrameLayout(this)
+            holders.add(holder)
             col.addView(
                 holder,
-                LinearLayout.LayoutParams((wDp * d).toInt(), (hDp * d).toInt()).apply { bottomMargin = (10 * d).toInt() }
+                LinearLayout.LayoutParams((wDp * d).toInt(), (hDp * d).toInt()).apply { bottomMargin = (8 * d).toInt() }
             )
+        }
+        setContentView(scroll)
+        render()
+    }
+
+    override fun onResume() {
+        super.onResume()
+        handler.post(tick)
+    }
+
+    override fun onPause() {
+        super.onPause()
+        handler.removeCallbacks(tick)
+    }
+
+    private fun render() {
+        for (i in sizes.indices) {
+            val holder = holders[i]
+            holder.removeAllViews()
             try {
-                val rv = WidgetProvider.buildSized(this, wDp, hDp)
+                val rv = WidgetProvider.buildSized(this, sizes[i].first, sizes[i].second)
                 holder.addView(rv.apply(this, holder))
             } catch (e: Throwable) {
-                col.addView(TextView(this).apply {
-                    text = "FAILED $wDp x $hDp: " + e
+                holder.addView(TextView(this).apply {
+                    text = "FAILED: " + e
                     setTextColor(0xFFFF5555.toInt())
                     textSize = 11f
                 })
             }
         }
-        setContentView(scroll)
+    }
+
+    private fun btn(label: String, action: () -> Unit): Button =
+        Button(this).apply {
+            text = label
+            textSize = 12f
+            setOnClickListener { action() }
+        }
+
+    private fun send(action: String, task: Long) {
+        val i = Intent(this, WidgetProvider::class.java).setAction(action)
+        if (task != 0L) i.putExtra("task", task)
+        sendBroadcast(i)
+        handler.postDelayed({ render() }, 400)
+    }
+
+    private fun firstTaskId(): Long =
+        try {
+            Db(this).tasks().firstOrNull()?.id ?: 0L
+        } catch (e: Exception) {
+            0L
+        }
+
+    private fun pinNewest() {
+        try {
+            val log = Log(this)
+            val rows = log.log()
+            if (rows.isNotEmpty()) Pinned.pin(this, log, Prefs(this), rows.first())
+        } catch (e: Exception) {
+        }
+    }
+
+    private fun unpinNewest() {
+        try {
+            val log = Log(this)
+            val rows = log.log()
+            if (rows.isNotEmpty()) Pinned.unpin(this, log, Prefs(this), rows.first().id)
+        } catch (e: Exception) {
+        }
+    }
+
+    // Three tasks across two sections, so the widget has something real to show.
+    private fun seed() {
+        try {
+            val db = Db(this)
+            if (db.tasks().isNotEmpty()) return
+            val at = { h: Int, plusDays: Int ->
+                val c = Calendar.getInstance()
+                c.add(Calendar.DAY_OF_YEAR, plusDays)
+                c.set(Calendar.HOUR_OF_DAY, h)
+                c.set(Calendar.MINUTE, 0)
+                c.set(Calendar.SECOND, 0)
+                c.set(Calendar.MILLISECOND, 0)
+                c.timeInMillis
+            }
+            db.saveTask(Task(title = "مراجعة الفواتير", dueAt = at(9, 0), repeat = "none", catId = 0))
+            db.saveTask(Task(title = "اتصال بالبنك", dueAt = at(18, 0), repeat = "none", catId = 0))
+            db.saveTask(Task(title = "تسليم المشروع", dueAt = at(9, 1), repeat = "none", catId = 0))
+        } catch (e: Exception) {
+        }
     }
 }
