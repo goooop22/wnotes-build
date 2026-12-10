@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
-import androidx.compose.foundation.layout.matchParentSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -46,6 +45,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.graphics.Color
@@ -167,15 +167,13 @@ fun SwipeToDelete(
                     },
                     onHorizontalDrag = { change, dragAmount ->
                         travel.floatValue = travel.floatValue + kotlin.math.abs(dragAmount)
-                        if (!armed.value) {
-                            if (travel.floatValue < deadZone) {
-                                return@detectHorizontalDragGestures
-                            }
+                        if (!armed.value && travel.floatValue >= deadZone) {
                             armed.value = true
                         }
-                        change.consume()
-                        val next = (dx.floatValue + dragAmount).coerceIn(-widthPx.floatValue, 0f)
-                        dx.floatValue = next
+                        if (armed.value) {
+                            change.consume()
+                            dx.floatValue = (dx.floatValue + dragAmount).coerceIn(-widthPx.floatValue, 0f)
+                        }
                     }
                 )
             }

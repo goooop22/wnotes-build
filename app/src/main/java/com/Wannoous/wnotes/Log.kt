@@ -54,7 +54,7 @@ class Log(ctx: Context) : SQLiteOpenHelper(ctx.applicationContext, "notif_log.db
                 u.put("title", title)
                 u.put("body", text)
                 u.put("ts", ts)
-                writableDatabase.update("notif_log", u, "id = ?", arrayOf<Any>(id))
+                writableDatabase.update("notif_log", u, "id = ?", arrayOf(id.toString()))
                 return
             }
         }
