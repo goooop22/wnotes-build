@@ -424,17 +424,25 @@ fun FieldRow(text: String, icon: ImageVector?, onClick: () -> Unit) {
 
 @Composable
 fun BottomBar(tab: Int, onTab: (Int) -> Unit) {
-    Surface(color = Card, shadowElevation = 8.dp) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(vertical = 6.dp),
-            horizontalArrangement = Arrangement.SpaceEvenly,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            TabItem("المهام", Icons.Filled.TaskAlt, tab == 0) { onTab(0) }
-            TabItem("المذكرات", Icons.Filled.EditNote, tab == 1) { onTab(1) }
-            TabItem("الإشعارات", Icons.Filled.Notifications, tab == 2) { onTab(2) }
+    Surface(color = Card) {
+        Column(Modifier.fillMaxWidth()) {
+            Box(
+                Modifier
+                    .fillMaxWidth()
+                    .height(1.dp)
+                    .background(Line)
+            )
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(64.dp),
+                horizontalArrangement = Arrangement.SpaceEvenly,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                TabItem("المهام", Icons.Filled.TaskAlt, tab == 0) { onTab(0) }
+                TabItem("المذكرات", Icons.Filled.EditNote, tab == 1) { onTab(1) }
+                TabItem("الإشعارات", Icons.Filled.Notifications, tab == 2) { onTab(2) }
+            }
         }
     }
 }
@@ -449,19 +457,19 @@ private fun TabItem(label: String, icon: ImageVector, on: Boolean, onClick: () -
     ) {
         Box(
             modifier = Modifier
-                .width(52.dp)
-                .height(28.dp)
+                .width(56.dp)
+                .height(30.dp)
                 .background(if (on) BlueSoft else Color.Transparent, RoundedCornerShape(50)),
             contentAlignment = Alignment.Center
         ) {
-            Icon(icon, contentDescription = null, tint = if (on) Blue else Grey2, modifier = Modifier.size(21.dp))
+            Icon(icon, contentDescription = null, tint = if (on) Blue else Grey2, modifier = Modifier.size(24.dp))
         }
         Text(
             label,
-            fontSize = 10.5.sp,
+            fontSize = 11.sp,
             fontWeight = FontWeight.SemiBold,
             color = if (on) Blue else Grey2,
-            modifier = Modifier.padding(top = 1.dp)
+            modifier = Modifier.padding(top = 2.dp)
         )
     }
 }

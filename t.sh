@@ -58,7 +58,14 @@ tour() { # $1 = suffix
   back
   t 190 2280
   shot "$s-07-notifs-log"
-  taptext "مسح الكل" 700 130
+  taptext "ابحث في الإشعارات" 540 400
+  adb shell input text "W"
+  sleep 2
+  shot "$s-07b-notifs-search"
+  adb shell input keyevent 67
+  sleep 1
+  back
+  taptext "مسح الكل" 700 560
   shot "$s-08-clear-dialog"
   taptext "إلغاء" 540 1500
   t 157 211

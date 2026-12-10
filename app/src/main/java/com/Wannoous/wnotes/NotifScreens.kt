@@ -7,6 +7,7 @@ import android.os.PowerManager
 import android.provider.Settings
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -28,6 +29,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.ArrowDropDown
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.BatteryAlert
 import androidx.compose.material.icons.filled.Block
 import androidx.compose.material.icons.filled.Notifications
@@ -69,19 +72,30 @@ fun hasNotifAccess(ctx: Context): Boolean =
     NotificationManagerCompat.getEnabledListenerPackages(ctx).contains(ctx.packageName)
 
 @Composable
-fun PillChip(text: String, on: Boolean, onClick: () -> Unit) {
-    Box(
+fun PillChip(text: String, on: Boolean, onClick: () -> Unit, caret: Boolean = false) {
+    Row(
         modifier = Modifier
+            .height(34.dp)
             .background(if (on) Blue else TrackOff, RoundedCornerShape(50))
             .clickable { onClick() }
-            .padding(horizontal = 13.dp, vertical = 6.dp)
+            .padding(horizontal = 13.dp),
+        verticalAlignment = Alignment.CenterVertically
     ) {
         Text(
             text,
-            fontSize = 12.sp,
+            fontSize = 12.5.sp,
             fontWeight = FontWeight.SemiBold,
             color = if (on) Color.White else ChipInk
         )
+        if (caret) {
+            Spacer(Modifier.width(2.dp))
+            Icon(
+                Icons.Filled.ArrowDropDown,
+                contentDescription = null,
+                tint = if (on) Color.White else ChipInk,
+                modifier = Modifier.size(18.dp)
+            )
+        }
     }
 }
 
@@ -135,19 +149,7 @@ fun NotifTab(db: Db, prefs: Prefs, ver: Int, bump: () -> Unit, nav: (Dest) -> Un
     val appName = apps.firstOrNull { it.first == appFilter }?.second ?: "كل التطبيقات"
 
     Column(Modifier.fillMaxSize()) {
-        BrandBar({ nav(Dest.Search) }, { nav(Dest.LogSettings) }, extra = {
-            if (all.isNotEmpty()) {
-                Text(
-                    "مسح الكل",
-                    fontSize = 12.5.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    color = Grey,
-                    modifier = Modifier
-                        .clickable { confirm = true }
-                        .padding(horizontal = 8.dp, vertical = 6.dp)
-                )
-            }
-        })
+        BrandBar({ nav(Dest.Search) }, { nav(Dest.LogSettings) })
         BigTitle("الإشعارات", "كل إشعارات تطبيقاتك في مكان واحد")
         Surface(
             shape = RoundedCornerShape(15.dp),
@@ -158,10 +160,12 @@ fun NotifTab(db: Db, prefs: Prefs, ver: Int, bump: () -> Unit, nav: (Dest) -> Un
                 .padding(horizontal = 16.dp, vertical = 8.dp)
         ) {
             Row(
-                Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
+                Modifier
+                    .height(46.dp)
+                    .padding(horizontal = 14.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Icon(Icons.Filled.Search, contentDescription = null, tint = Blue, modifier = Modifier.size(19.dp))
+                Icon(Icons.Filled.Search, contentDescription = null, tint = Blue, modifier = Modifier.size(20.dp))
                 Spacer(Modifier.width(9.dp))
                 androidx.compose.foundation.text.BasicTextField(
                     value = q,
@@ -175,6 +179,24 @@ fun NotifTab(db: Db, prefs: Prefs, ver: Int, bump: () -> Unit, nav: (Dest) -> Un
                         inner()
                     }
                 )
+                if (q.isNotEmpty()) {
+                    Spacer(Modifier.width(6.dp))
+                    Box(
+                        Modifier
+                            .size(30.dp)
+                            .clip(CircleShape)
+                            .background(Card2)
+                            .clickable { q = "" },
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            Icons.Filled.Close,
+                            contentDescription = "مسح البحث",
+                            tint = Grey2,
+                            modifier = Modifier.size(16.dp)
+                        )
+                    }
+                }
             }
         }
         Row(
@@ -184,7 +206,7 @@ fun NotifTab(db: Db, prefs: Prefs, ver: Int, bump: () -> Unit, nav: (Dest) -> Un
         ) {
             PillChip("الكل", appFilter == null) { appFilter = null }
             Box {
-                PillChip(appName, appFilter != null) { appMenu = true }
+                PillChip(appName, appFilter != null, caret = true) { appMenu = true }
                 DropdownMenu(expanded = appMenu, onDismissRequest = { appMenu = false }) {
                     DropdownMenuItem(
                         text = { Text("كل التطبيقات", fontSize = 13.sp) },
@@ -196,6 +218,23 @@ fun NotifTab(db: Db, prefs: Prefs, ver: Int, bump: () -> Unit, nav: (Dest) -> Un
                             onClick = { appFilter = pair.first; appMenu = false }
                         )
                     }
+                }
+            }
+            if (all.isNotEmpty()) {
+                Box(
+                    Modifier
+                        .height(34.dp)
+                        .border(1.dp, Line, RoundedCornerShape(50))
+                        .clickable { confirm = true }
+                        .padding(horizontal = 13.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        "مسح الكل",
+                        fontSize = 12.5.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = Ink2
+                    )
                 }
             }
         }
