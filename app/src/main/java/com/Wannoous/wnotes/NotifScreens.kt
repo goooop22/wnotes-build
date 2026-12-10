@@ -39,6 +39,8 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material.icons.filled.PushPin as PinOn
 import androidx.compose.material.icons.outlined.PushPin as PinOff
 import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.material.icons.filled.DragHandle
 import androidx.compose.material.icons.filled.Apps
 import androidx.compose.material.icons.filled.ArrowDropDown
@@ -939,6 +941,150 @@ fun NotifDetailScreen(id: Long, onBack: () -> Unit) {
     }
 }
 
+private data class InstApp(val pkg: String, val label: String)
+
+@Composable
+private fun ExcludeDialog(prefs: Prefs, onClose: () -> Unit) {
+    val ctx = LocalContext.current
+    var excluded by remember { mutableStateOf(prefs.excluded()) }
+    var all by remember { mutableStateOf<List<InstApp>?>(null) }
+    var q by remember { mutableStateOf("") }
+    LaunchedEffect(Unit) {
+        val list = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+            val pm = ctx.packageManager
+            val self = ctx.packageName
+            val out = ArrayList<InstApp>()
+            for (ai in pm.getInstalledApplications(0)) {
+                if (ai.packageName == self) continue
+                val launcher = try { pm.getLaunchIntentForPackage(ai.packageName) } catch (e: Exception) { null }
+                val system = (ai.flags and android.content.pm.ApplicationInfo.FLAG_SYSTEM) != 0
+                if (launcher == null && system) continue
+                val label = try { pm.getApplicationLabel(ai).toString() } catch (e: Exception) { ai.packageName }
+                if (label.isBlank()) continue
+                out.add(InstApp(ai.packageName, label))
+            }
+            val col = java.text.Collator.getInstance(java.util.Locale("ar", "EG"))
+            out.sortWith(compareBy(col) { it.label })
+            out
+        }
+        all = list
+    }
+    val tokens = remember(q) { queryTokens(q) }
+    val shown = remember(all, tokens) {
+        val base = all ?: emptyList()
+        if (tokens.isEmpty()) base else base.filter { matchesAll(normAr(it.label), tokens) }
+    }
+    val toggle: (String, Boolean) -> Unit = { pkg, on ->
+        val set = HashSet(excluded)
+        if (on) set.add(pkg) else set.remove(pkg)
+        excluded = set
+        prefs.setExcluded(set)
+    }
+
+    AlertDialog(
+        onDismissRequest = onClose,
+        confirmButton = {
+            TextButton(onClick = onClose) { Text("تم", color = Blue, fontWeight = FontWeight.Bold) }
+        },
+        title = { Text("استثناء تطبيقات من السجل", fontWeight = FontWeight.Bold) },
+        text = {
+            Column(Modifier.height(430.dp)) {
+                Surface(
+                    shape = RoundedCornerShape(13.dp),
+                    color = Card2,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Row(
+                        Modifier
+                            .height(42.dp)
+                            .padding(horizontal = 12.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Icon(
+                            Icons.Filled.Search,
+                            contentDescription = null,
+                            tint = Blue,
+                            modifier = Modifier.size(17.dp)
+                        )
+                        Spacer(Modifier.width(8.dp))
+                        androidx.compose.foundation.text.BasicTextField(
+                            value = q,
+                            onValueChange = { q = it },
+                            textStyle = androidx.compose.ui.text.TextStyle(
+                                fontFamily = Cairo,
+                                fontSize = 13.sp,
+                                color = Ink,
+                                fontWeight = FontWeight.SemiBold
+                            ),
+                            modifier = Modifier.weight(1f),
+                            decorationBox = { inner ->
+                                if (q.isEmpty()) Text("ابحث عن تطبيق", color = Grey2, fontSize = 12.5.sp)
+                                inner()
+                            }
+                        )
+                        if (q.isNotEmpty()) {
+                            Icon(
+                                Icons.Filled.Close,
+                                contentDescription = "مسح البحث",
+                                tint = Grey2,
+                                modifier = Modifier
+                                    .size(17.dp)
+                                    .clickable { q = "" }
+                            )
+                        }
+                    }
+                }
+                Spacer(Modifier.height(8.dp))
+                if (all == null) {
+                    Box(
+                        Modifier
+                            .fillMaxWidth()
+                            .weight(1f),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text("جارٍ تحميل التطبيقات…", fontSize = 13.sp, color = Grey)
+                    }
+                } else if (shown.isEmpty()) {
+                    Box(
+                        Modifier
+                            .fillMaxWidth()
+                            .weight(1f),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text("لا نتائج", fontSize = 13.sp, color = Grey)
+                    }
+                } else {
+                    LazyColumn(Modifier.fillMaxWidth().weight(1f)) {
+                        items(shown, key = { it.pkg }) { app ->
+                            val on = excluded.contains(app.pkg)
+                            Row(
+                                Modifier
+                                    .fillMaxWidth()
+                                    .semantics { contentDescription = "استثناء " + app.label }
+                                    .clickable { toggle(app.pkg, !on) }
+                                    .padding(vertical = 3.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Checkbox(checked = on, onCheckedChange = { v -> toggle(app.pkg, v) })
+                                AppIcon(app.pkg, app.label)
+                                Spacer(Modifier.width(10.dp))
+                                Text(
+                                    app.label,
+                                    fontSize = 13.sp,
+                                    color = Ink2,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                    modifier = Modifier.weight(1f)
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    )
+}
+
 @Composable
 fun LogSettingsScreen(prefs: Prefs, onBack: () -> Unit) {
     val ctx = LocalContext.current
@@ -948,7 +1094,6 @@ fun LogSettingsScreen(prefs: Prefs, onBack: () -> Unit) {
     var showDays by remember { mutableStateOf(false) }
     var showExcl by remember { mutableStateOf(false) }
     var excluded by remember { mutableStateOf(prefs.excluded()) }
-    val apps = remember { log.logApps() }
 
     Column(Modifier.fillMaxSize()) {
         TopBackBar("إعدادات السجل", onBack)
@@ -1066,54 +1211,10 @@ fun LogSettingsScreen(prefs: Prefs, onBack: () -> Unit) {
     }
 
     if (showExcl) {
-        AlertDialog(
-            onDismissRequest = { showExcl = false },
-            confirmButton = {
-                TextButton(onClick = {
-                    prefs.setExcluded(excluded)
-                    showExcl = false
-                }) { Text("تم", color = Blue, fontWeight = FontWeight.Bold) }
-            },
-            title = { Text("استثناء تطبيقات من السجل", fontWeight = FontWeight.Bold) },
-            text = {
-                Column(Modifier.verticalScroll(rememberScrollState())) {
-                    if (apps.isEmpty()) {
-                        Text("لا تطبيقات في السجل بعد.", fontSize = 13.sp, color = Grey)
-                    }
-                    apps.forEach { pair ->
-                        Row(
-                            Modifier
-                                .fillMaxWidth()
-                                .clickable {
-                                    val set = HashSet(excluded)
-                                    if (set.contains(pair.first)) set.remove(pair.first) else set.add(pair.first)
-                                    excluded = set
-                                }
-                                .padding(vertical = 4.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Checkbox(
-                                checked = excluded.contains(pair.first),
-                                onCheckedChange = { v ->
-                                    val set = HashSet(excluded)
-                                    if (v) set.add(pair.first) else set.remove(pair.first)
-                                    excluded = set
-                                }
-                            )
-                            AppIcon(pair.first, pair.second)
-                            Spacer(Modifier.width(10.dp))
-                            Text(
-                                pair.second,
-                                fontSize = 13.sp,
-                                color = Ink2,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                        }
-                    }
-                }
-            }
-        )
+        ExcludeDialog(prefs) {
+            excluded = prefs.excluded()
+            showExcl = false
+        }
     }
 }
 

@@ -165,7 +165,22 @@ tour() { # $1 = suffix
   shot "$s-09c-autoclear-picker"
   back
   taptext "استثناء تطبيق" 540 900
-  shot "$s-09b-exclude-dialog"
+  sleep 3; shot "$s-09b-exclude-dialog"
+  taptext "ابحث عن تطبيق" 540 700
+  type_text "whats"
+  sleep 1; shot "$s-09b1-exclude-search"
+  tapdesc "استثناء WhatsApp"
+  sleep 1; shot "$s-09b2-exclude-ticked"
+  adb shell input keyevent 67 67 67 67 67
+  sleep 1; shot "$s-09b3-exclude-full-list"
+  taptext "تم" 800 1400
+  sleep 1; shot "$s-09b4-exclude-count"
+  taptext "استثناء تطبيق" 540 900
+  sleep 3; shot "$s-09b5-exclude-kept"
+  tapdesc "استثناء WhatsApp"
+  sleep 1
+  taptext "تم" 800 1400
+  sleep 1
   back
   back
   t 540 2280
