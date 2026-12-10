@@ -35,7 +35,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -60,36 +63,41 @@ fun BrandBar(onSearch: () -> Unit, onSettings: () -> Unit, extra: @Composable ((
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(start = 18.dp, end = 18.dp, top = 6.dp, bottom = 2.dp),
+            .padding(start = 6.dp, end = 16.dp, top = 6.dp, bottom = 2.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
+        RoundIconBtn(Icons.Filled.Search, onSearch, "بحث")
+        RoundIconBtn(Icons.Filled.Settings, onSettings, "الإعدادات")
+        if (extra != null) extra()
+        Spacer(Modifier.weight(1f))
+        Text(
+            buildAnnotatedString {
+                withStyle(SpanStyle(color = Ink, fontWeight = FontWeight.ExtraBold)) { append("W ") }
+                withStyle(SpanStyle(color = Grey, fontWeight = FontWeight.Medium)) { append("Notes") }
+            },
+            fontSize = 19.sp
+        )
+        Spacer(Modifier.width(9.dp))
         Box(
             modifier = Modifier
-                .size(26.dp)
-                .background(Blue, RoundedCornerShape(8.dp)),
+                .size(34.dp)
+                .background(Blue, RoundedCornerShape(10.dp)),
             contentAlignment = Alignment.Center
         ) {
-            Text("W", color = Color.White, fontWeight = FontWeight.ExtraBold, fontSize = 14.sp)
+            Text("W", color = Color.White, fontWeight = FontWeight.ExtraBold, fontSize = 18.sp)
         }
-        Spacer(Modifier.width(8.dp))
-        Text("W ", fontWeight = FontWeight.Bold, fontSize = 13.5.sp, color = Ink)
-        Text("Notes", fontSize = 13.5.sp, color = Grey)
-        Spacer(Modifier.weight(1f))
-        if (extra != null) extra()
-        RoundIconBtn(Icons.Filled.Search, onSearch)
-        RoundIconBtn(Icons.Filled.Settings, onSettings)
     }
 }
 
 @Composable
-fun RoundIconBtn(icon: ImageVector, onClick: () -> Unit) {
+fun RoundIconBtn(icon: ImageVector, onClick: () -> Unit, desc: String? = null) {
     Box(
         modifier = Modifier
             .size(36.dp)
             .clickable { onClick() },
         contentAlignment = Alignment.Center
     ) {
-        Icon(icon, contentDescription = null, tint = Ink2, modifier = Modifier.size(21.dp))
+        Icon(icon, contentDescription = desc, tint = Ink2, modifier = Modifier.size(21.dp))
     }
 }
 
@@ -111,18 +119,18 @@ fun SectHeader(title: String, count: Int, red: Boolean = false) {
             .padding(start = 4.dp, end = 4.dp, top = 12.dp, bottom = 6.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Text(title, fontSize = 12.5.sp, fontWeight = FontWeight.Bold, color = Color(0xFF3A4356))
+        Text(title, fontSize = 12.5.sp, fontWeight = FontWeight.Bold, color = Ink2)
         Spacer(Modifier.width(8.dp))
         Box(
             modifier = Modifier
-                .background(if (red) Color(0xFFFDE8E8) else BlueSoft, RoundedCornerShape(50))
+                .background(if (red) RedBg else BlueSoft, RoundedCornerShape(50))
                 .padding(horizontal = 7.dp, vertical = 1.dp)
         ) {
             Text(
                 "" + count,
                 fontSize = 11.sp,
                 fontWeight = FontWeight.Bold,
-                color = if (red) Color(0xFFC0392B) else Color(0xFF5B77E8)
+                color = if (red) RedInk else Blue
             )
         }
         Spacer(Modifier.width(8.dp))
@@ -140,7 +148,7 @@ fun TaskCard(t: Task, cat: Cat?, onToggle: () -> Unit, onClick: () -> Unit) {
     val overdue = !t.done && t.dueAt < System.currentTimeMillis()
     Surface(
         shape = RoundedCornerShape(16.dp),
-        color = if (overdue) RedBg else Color.White,
+        color = if (overdue) RedBg else Card,
         shadowElevation = 1.dp,
         modifier = Modifier
             .fillMaxWidth()
@@ -155,8 +163,8 @@ fun TaskCard(t: Task, cat: Cat?, onToggle: () -> Unit, onClick: () -> Unit) {
                         width = 2.dp,
                         color = when {
                             t.done -> Blue
-                            overdue -> Color(0xFFE39A96)
-                            else -> Color(0xFFC9D0DE)
+                            overdue -> RedInk
+                            else -> Line2
                         },
                         shape = CircleShape
                     )
@@ -175,7 +183,7 @@ fun TaskCard(t: Task, cat: Cat?, onToggle: () -> Unit, onClick: () -> Unit) {
                     fontSize = 14.sp,
                     fontWeight = FontWeight.SemiBold,
                     color = when {
-                        t.done -> Color(0xFF98A1B2)
+                        t.done -> Grey2
                         overdue -> RedInk
                         else -> Ink
                     },
@@ -190,14 +198,14 @@ fun TaskCard(t: Task, cat: Cat?, onToggle: () -> Unit, onClick: () -> Unit) {
                     Icon(
                         if (t.alarm) Icons.Filled.NotificationsActive else Icons.Filled.Schedule,
                         contentDescription = null,
-                        tint = if (overdue) Color(0xFFC0564E) else if (t.alarm) Amber else Grey2,
+                        tint = if (overdue) RedInk else if (t.alarm) Amber else Grey2,
                         modifier = Modifier.size(13.dp)
                     )
                     Spacer(Modifier.width(4.dp))
                     Text(
                         fmtWhen(t),
                         fontSize = 11.5.sp,
-                        color = if (overdue) Color(0xFFC0564E) else Grey,
+                        color = if (overdue) RedInk else Grey,
                         fontWeight = FontWeight.Medium
                     )
                     if (t.repeat != "none") {
@@ -210,14 +218,14 @@ fun TaskCard(t: Task, cat: Cat?, onToggle: () -> Unit, onClick: () -> Unit) {
                         ) {
                             Icon(
                                 Icons.Filled.Repeat, contentDescription = null,
-                                tint = Color(0xFF4A6FE0), modifier = Modifier.size(11.dp)
+                                tint = Blue, modifier = Modifier.size(11.dp)
                             )
                             Spacer(Modifier.width(3.dp))
                             Text(
                                 if (t.repeat == "daily") "كل يوم" else "كل أسبوع",
                                 fontSize = 10.5.sp,
                                 fontWeight = FontWeight.Bold,
-                                color = Color(0xFF4A6FE0)
+                                color = Blue
                             )
                         }
                     }
@@ -293,7 +301,7 @@ fun SettingRow(
 
 @Composable
 fun SegRow(options: List<String>, selected: Int, onSelect: (Int) -> Unit) {
-    Surface(shape = RoundedCornerShape(16.dp), color = Color.White, shadowElevation = 1.dp) {
+    Surface(shape = RoundedCornerShape(16.dp), color = Card, shadowElevation = 1.dp) {
         Row(Modifier.padding(7.dp), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
             options.forEachIndexed { i, label ->
                 val on = i == selected
@@ -309,7 +317,7 @@ fun SegRow(options: List<String>, selected: Int, onSelect: (Int) -> Unit) {
                         label,
                         fontSize = 12.sp,
                         fontWeight = FontWeight.SemiBold,
-                        color = if (on) Color.White else Color(0xFF5F6878)
+                        color = if (on) Color.White else ChipInk
                     )
                 }
             }
@@ -343,7 +351,7 @@ fun FieldRow(text: String, icon: ImageVector?, onClick: () -> Unit) {
             verticalAlignment = Alignment.CenterVertically
         ) {
             if (icon != null) {
-                Icon(icon, contentDescription = null, tint = Color(0xFF5B77E8), modifier = Modifier.size(19.dp))
+                Icon(icon, contentDescription = null, tint = Blue, modifier = Modifier.size(19.dp))
                 Spacer(Modifier.width(9.dp))
             }
             Text(text, fontSize = 14.5.sp, fontWeight = FontWeight.SemiBold, color = Ink)
@@ -353,7 +361,7 @@ fun FieldRow(text: String, icon: ImageVector?, onClick: () -> Unit) {
 
 @Composable
 fun BottomBar(tab: Int, onTab: (Int) -> Unit) {
-    Surface(color = Color.White, shadowElevation = 8.dp) {
+    Surface(color = Card, shadowElevation = 8.dp) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()

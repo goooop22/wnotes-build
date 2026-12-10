@@ -57,7 +57,7 @@ private fun countMatches(text: String, q: String): Int {
     return n
 }
 
-private fun highlight(text: String, q: String, active: Int): AnnotatedString {
+private fun highlight(text: String, q: String, active: Int, hl: Color, hlActive: Color): AnnotatedString {
     if (q.isBlank()) return AnnotatedString(text)
     return buildAnnotatedString {
         append(text)
@@ -67,7 +67,7 @@ private fun highlight(text: String, q: String, active: Int): AnnotatedString {
             val k = text.indexOf(q, i, ignoreCase = true)
             if (k < 0) break
             addStyle(
-                SpanStyle(background = if (n == active) Color(0xFFFFD666) else Color(0xFFFFEDB0)),
+                SpanStyle(background = if (n == active) hlActive else hl),
                 k,
                 k + q.length
             )
@@ -160,7 +160,7 @@ fun NoteEditScreen(db: Db, id: Long, onBack: () -> Unit, onSaved: () -> Unit) {
                         modifier = Modifier.padding(bottom = 10.dp)
                     )
                     Text(
-                        highlight(body, query, hit),
+                        highlight(body, query, hit, Hl, HlActive),
                         fontSize = 14.5.sp,
                         lineHeight = 30.sp,
                         color = Ink2
@@ -201,7 +201,7 @@ fun NoteEditScreen(db: Db, id: Long, onBack: () -> Unit, onSaved: () -> Unit) {
                 ) {
                     Box(
                         modifier = Modifier
-                            .background(if (pinned) BlueSoft else Color(0xFFF2F4F8), RoundedCornerShape(50))
+                            .background(if (pinned) BlueSoft else Card2, RoundedCornerShape(50))
                             .clickable { pinned = !pinned }
                             .padding(horizontal = 14.dp, vertical = 8.dp)
                     ) {
@@ -216,7 +216,7 @@ fun NoteEditScreen(db: Db, id: Long, onBack: () -> Unit, onSaved: () -> Unit) {
                     if (existing != null) {
                         Box(
                             modifier = Modifier
-                                .background(Color(0xFFFDECEC), RoundedCornerShape(50))
+                                .background(RedBg, RoundedCornerShape(50))
                                 .clickable {
                                     db.deleteNote(existing.id)
                                     onSaved()

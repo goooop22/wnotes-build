@@ -2,9 +2,11 @@ package com.Wannoous.wnotes
 
 import android.Manifest
 import android.content.Intent
+import android.graphics.drawable.ColorDrawable
 import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Bundle
+import android.app.Activity
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -37,6 +39,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -48,26 +51,55 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
+import androidx.core.view.WindowCompat
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         Alarms.ensureChannel(this)
         setContent {
-            WNotesTheme {
-                AppRoot()
-            }
+            AppRoot()
         }
     }
 }
 
 @Composable
 fun AppRoot() {
+    val ctx = LocalContext.current
+    val prefs = remember { Prefs(ctx) }
+    var themeMode by remember { mutableIntStateOf(prefs.themeMode) }
+    val dark = when (themeMode) {
+        1 -> false
+        2 -> true
+        else -> isSystemInDarkTheme()
+    }
+    val view = LocalView.current
+    LaunchedEffect(dark) {
+        val win = (ctx as? Activity)?.window ?: return@LaunchedEffect
+        win.setBackgroundDrawable(ColorDrawable(if (dark) 0xFF0D1117.toInt() else 0xFFF4F6FB.toInt()))
+        win.statusBarColor = if (dark) 0xFF0D1117.toInt() else 0xFFF4F6FB.toInt()
+        win.navigationBarColor = if (dark) 0xFF0D1117.toInt() else 0xFFFFFFFF.toInt()
+        val c = WindowCompat.getInsetsController(win, view)
+        c.isAppearanceLightStatusBars = !dark
+        c.isAppearanceLightNavigationBars = !dark
+    }
+    WNotesTheme(dark) {
+        AppContent(themeMode) { mode ->
+            themeMode = mode
+            prefs.themeMode = mode
+            WidgetProvider.refreshAll(ctx)
+        }
+    }
+}
+
+@Composable
+fun AppContent(themeMode: Int, onTheme: (Int) -> Unit) {
     val ctx = LocalContext.current
     val db = remember { Db(ctx) }
     val prefs = remember { Prefs(ctx) }
@@ -101,7 +133,7 @@ fun AppRoot() {
         Dest.Cats -> CatsScreen(db, { dest = Dest.Root }) { bump() }
         Dest.LogSettings -> LogSettingsScreen(prefs, { dest = Dest.Root })
         Dest.Backup -> BackupScreen(db, prefs, { dest = Dest.Root })
-        Dest.Settings -> SettingsScreen(db, prefs, { dest = Dest.Root }) { dest = it }
+        Dest.Settings -> SettingsScreen(db, prefs, themeMode, onTheme, { dest = Dest.Root }) { dest = it }
         Dest.NotifAccess -> NotifAccessScreen({ dest = Dest.Settings })
         Dest.Battery -> BatteryScreen({ dest = Dest.Settings })
     }
@@ -246,7 +278,7 @@ fun NotesTab(db: Db, ver: Int, nav: (Dest) -> Unit) {
                             Text(
                                 n.body,
                                 fontSize = 12.5.sp,
-                                color = Color(0xFF5F6878),
+                                color = ChipInk,
                                 lineHeight = 21.sp,
                                 maxLines = 3,
                                 overflow = TextOverflow.Ellipsis,
@@ -257,7 +289,7 @@ fun NotesTab(db: Db, ver: Int, nav: (Dest) -> Unit) {
                             Icon(
                                 Icons.Filled.Star,
                                 contentDescription = null,
-                                tint = Color(0xFFC3CAD8),
+                                tint = Line2,
                                 modifier = Modifier
                                     .align(Alignment.TopEnd)
                                     .size(16.dp)
@@ -276,14 +308,14 @@ fun PermissionBanner(text: String, onClick: () -> Unit) {
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = 16.dp, vertical = 6.dp)
-            .background(Color(0xFFFFF7E6), RoundedCornerShape(14.dp))
+            .background(WarnBg, RoundedCornerShape(14.dp))
             .clickable { onClick() }
             .padding(horizontal = 13.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Icon(Icons.Filled.Warning, contentDescription = null, tint = Color(0xFFB07A00), modifier = Modifier.size(18.dp))
+        Icon(Icons.Filled.Warning, contentDescription = null, tint = WarnIcon, modifier = Modifier.size(18.dp))
         Spacer(Modifier.width(9.dp))
-        Text(text, fontSize = 12.sp, color = Color(0xFF6B5200), fontWeight = FontWeight.SemiBold)
+        Text(text, fontSize = 12.sp, color = WarnInk, fontWeight = FontWeight.SemiBold)
     }
 }
 

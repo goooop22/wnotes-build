@@ -70,15 +70,14 @@ import java.util.Date
 import java.util.Locale
 
 @Composable
-fun SettingsScreen(db: Db, prefs: Prefs, onBack: () -> Unit, nav: (Dest) -> Unit) {
-    val ctx = LocalContext.current
-    val notifOn = hasNotifAccess(ctx)
-    val pm = ctx.getSystemService(PowerManager::class.java)
-    val batteryOk = pm != null && pm.isIgnoringBatteryOptimizations(ctx.packageName)
-    val am = ctx.getSystemService(AlarmManager::class.java)
-    var exactOk = true
-    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && am != null) exactOk = am.canScheduleExactAlarms()
-
+fun SettingsScreen(
+    db: Db,
+    prefs: Prefs,
+    themeMode: Int,
+    onTheme: (Int) -> Unit,
+    onBack: () -> Unit,
+    nav: (Dest) -> Unit
+) {
     Column(Modifier.fillMaxSize()) {
         TopBackBar("الإعدادات", onBack)
         Column(
@@ -87,6 +86,20 @@ fun SettingsScreen(db: Db, prefs: Prefs, onBack: () -> Unit, nav: (Dest) -> Unit
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = 16.dp)
         ) {
+            Spacer(Modifier.height(16.dp))
+            Text("المظهر", fontSize = 11.5.sp, fontWeight = FontWeight.Bold, color = Grey2, modifier = Modifier.padding(start = 6.dp, bottom = 6.dp))
+            SegRow(listOf("حسب النظام", "فاتح", "داكن"), themeMode) { onTheme(it) }
+            Text(
+                when (themeMode) {
+                    1 -> "التطبيق فاتح دايمًا."
+                    2 -> "التطبيق داكن دايمًا."
+                    else -> "التطبيق بيتبع الوضع الداكن في الموبايل."
+                },
+                fontSize = 11.sp,
+                color = Grey2,
+                modifier = Modifier.padding(start = 6.dp, top = 6.dp)
+            )
+
             Spacer(Modifier.height(16.dp))
             Text("التطبيق", fontSize = 11.5.sp, fontWeight = FontWeight.Bold, color = Grey2, modifier = Modifier.padding(start = 6.dp, bottom = 6.dp))
             SettingRow(Icons.Filled.Category, "التصنيفات", "أسماء وألوان من اختيارك", tint = Purple, onClick = { nav(Dest.Cats) })
@@ -171,7 +184,7 @@ fun CatsScreen(db: Db, onBack: () -> Unit, onChange: () -> Unit) {
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(48.dp)
-                    .background(Color(0xFFF7F9FF), RoundedCornerShape(16.dp))
+                    .background(Card2, RoundedCornerShape(16.dp))
                     .clickable {
                         name = ""
                         color = swatches[0]
@@ -355,7 +368,7 @@ fun BackupScreen(db: Db, prefs: Prefs, onBack: () -> Unit) {
                         modifier = Modifier
                             .fillMaxWidth()
                             .height(42.dp)
-                            .background(Color.White, RoundedCornerShape(12.dp))
+                            .background(Card, RoundedCornerShape(12.dp))
                             .clickable { confirmExport = true },
                         contentAlignment = Alignment.Center
                     ) {
@@ -538,7 +551,7 @@ fun SearchScreen(db: Db, onBack: () -> Unit, nav: (Dest) -> Unit) {
                 Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Icon(Icons.Filled.Search, contentDescription = null, tint = Color(0xFF5B77E8), modifier = Modifier.size(19.dp))
+                Icon(Icons.Filled.Search, contentDescription = null, tint = Blue, modifier = Modifier.size(19.dp))
                 Spacer(Modifier.width(9.dp))
                 androidx.compose.foundation.text.BasicTextField(
                     value = q,
@@ -593,7 +606,7 @@ fun SearchScreen(db: Db, onBack: () -> Unit, nav: (Dest) -> Unit) {
                             Text(
                                 n.body,
                                 fontSize = 12.5.sp,
-                                color = Color(0xFF5F6878),
+                                color = ChipInk,
                                 lineHeight = 20.sp,
                                 maxLines = 2,
                                 overflow = TextOverflow.Ellipsis,

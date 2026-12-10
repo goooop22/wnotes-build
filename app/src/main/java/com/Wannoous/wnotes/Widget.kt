@@ -47,7 +47,18 @@ class WidgetProvider : AppWidgetProvider() {
         }
 
         private fun build(ctx: Context): RemoteViews {
+            val dark = isDarkNow(ctx)
             val rv = RemoteViews(ctx.packageName, R.layout.widget_today)
+            val inkMain = if (dark) 0xFFEDF1F8.toInt() else 0xFF0F1420.toInt()
+            val inkRow = if (dark) 0xFFC6CEDB.toInt() else 0xFF2B3446.toInt()
+            val inkDone = if (dark) 0xFF818B9D.toInt() else 0xFF98A1B2.toInt()
+            val inkTime = if (dark) 0xFF818B9D.toInt() else 0xFF8A93A6.toInt()
+            val accent = if (dark) 0xFF5A82FF.toInt() else 0xFF2F5BE0.toInt()
+            rv.setInt(R.id.wroot, "setBackgroundResource", if (dark) R.drawable.widget_bg_dark else R.drawable.widget_bg)
+            rv.setTextColor(R.id.wtitle, inkMain)
+            rv.setInt(R.id.wcount, "setBackgroundColor", if (dark) 0xFF1B2440.toInt() else 0xFFE8EDFD.toInt())
+            rv.setTextColor(R.id.wcount, accent)
+            rv.setTextColor(R.id.wadd, accent)
             val db = Db(ctx)
             val now = System.currentTimeMillis()
             val today = db.tasks().filter { sameDay(it.dueAt, now) || (!it.done && it.dueAt < now) }
@@ -72,14 +83,18 @@ class WidgetProvider : AppWidgetProvider() {
                     rv.setViewVisibility(rowIds[i], View.VISIBLE)
                     rv.setTextViewText(txtIds[i], t.title)
                     rv.setTextViewText(timeIds[i], fmtClock(t.dueAt))
+                    rv.setTextColor(timeIds[i], inkTime)
                     if (t.done) {
                         rv.setImageViewResource(circIds[i], R.drawable.wc_on)
                         rv.setInt(txtIds[i], "setPaintFlags", Paint.STRIKE_THRU_TEXT_FLAG or Paint.ANTI_ALIAS_FLAG)
-                        rv.setTextColor(txtIds[i], 0xFF98A1B2.toInt())
+                        rv.setTextColor(txtIds[i], inkDone)
                     } else {
-                        rv.setImageViewResource(circIds[i], R.drawable.wc_ring)
+                        rv.setImageViewResource(
+                            circIds[i],
+                            if (dark) R.drawable.wc_ring_dark else R.drawable.wc_ring
+                        )
                         rv.setInt(txtIds[i], "setPaintFlags", Paint.ANTI_ALIAS_FLAG)
-                        rv.setTextColor(txtIds[i], 0xFF2B3446.toInt())
+                        rv.setTextColor(txtIds[i], inkRow)
                     }
                     val bi = Intent(ctx, WidgetProvider::class.java)
                     bi.action = ACTION_DONE

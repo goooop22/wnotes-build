@@ -60,7 +60,7 @@ private fun DatePickButton(text: String, icon: androidx.compose.ui.graphics.vect
             Modifier.padding(horizontal = 16.dp, vertical = 13.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Icon(icon, contentDescription = null, tint = Color(0xFF5B77E8), modifier = Modifier.size(19.dp))
+            Icon(icon, contentDescription = null, tint = Blue, modifier = Modifier.size(19.dp))
             Spacer(Modifier.width(9.dp))
             Text(text, fontSize = 14.5.sp, fontWeight = FontWeight.SemiBold, color = Ink)
         }
@@ -143,7 +143,7 @@ fun TaskEditScreen(db: Db, id: Long, ver: Int, onBack: () -> Unit, onSaved: () -
                 .padding(horizontal = 16.dp)
         ) {
             FieldLabel("العنوان")
-            Surface(shape = RoundedCornerShape(16.dp), color = Color.White, shadowElevation = 1.dp) {
+            Surface(shape = RoundedCornerShape(16.dp), color = Card, shadowElevation = 1.dp) {
                 androidx.compose.foundation.text.BasicTextField(
                     value = title,
                     onValueChange = { title = it },
@@ -204,7 +204,7 @@ fun TaskEditScreen(db: Db, id: Long, ver: Int, onBack: () -> Unit, onSaved: () -
             }
 
             FieldLabel("التصنيف")
-            Surface(shape = RoundedCornerShape(16.dp), color = Color.White, shadowElevation = 1.dp) {
+            Surface(shape = RoundedCornerShape(16.dp), color = Card, shadowElevation = 1.dp) {
                 Row(
                     Modifier.padding(8.dp),
                     horizontalArrangement = Arrangement.spacedBy(7.dp)
@@ -226,7 +226,7 @@ fun TaskEditScreen(db: Db, id: Long, ver: Int, onBack: () -> Unit, onSaved: () -
                                 c.name,
                                 fontSize = 11.5.sp,
                                 fontWeight = FontWeight.SemiBold,
-                                color = if (on) Color.White else Color(0xFF5F6878)
+                                color = if (on) Color.White else ChipInk
                             )
                         }
                     }
@@ -260,7 +260,7 @@ fun TaskEditScreen(db: Db, id: Long, ver: Int, onBack: () -> Unit, onSaved: () -
             Text(
                 readinessText(ready),
                 fontSize = 11.5.sp,
-                color = if (ready.ok) Green else Color(0xFFB07A00),
+                color = if (ready.ok) Green else WarnIcon,
                 lineHeight = 18.sp,
                 modifier = Modifier.padding(start = 6.dp, top = 8.dp, end = 6.dp)
             )
@@ -455,7 +455,7 @@ fun TaskDetailScreen(
             }
 
             FieldLabel("التصنيف")
-            Surface(shape = RoundedCornerShape(16.dp), color = Color.White, shadowElevation = 1.dp) {
+            Surface(shape = RoundedCornerShape(16.dp), color = Card, shadowElevation = 1.dp) {
                 Row(Modifier.padding(8.dp), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
                     cats.forEach { c ->
                         val on = c.id == task.catId
@@ -475,7 +475,7 @@ fun TaskDetailScreen(
                                 c.name,
                                 fontSize = 11.5.sp,
                                 fontWeight = FontWeight.SemiBold,
-                                color = if (on) Color.White else Color(0xFF5F6878)
+                                color = if (on) Color.White else ChipInk
                             )
                         }
                     }
@@ -500,7 +500,7 @@ fun TaskDetailScreen(
             Text(
                 readinessText(ready),
                 fontSize = 11.5.sp,
-                color = if (ready.ok) Green else Color(0xFFB07A00),
+                color = if (ready.ok) Green else WarnIcon,
                 lineHeight = 18.sp,
                 modifier = Modifier.padding(start = 6.dp, top = 8.dp, end = 6.dp)
             )
@@ -540,7 +540,7 @@ fun TaskDetailScreen(
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(44.dp)
-                    .background(Color(0xFFFDECEC), RoundedCornerShape(14.dp))
+                    .background(RedBg, RoundedCornerShape(14.dp))
                     .clickable { showDelete = true },
                 contentAlignment = Alignment.Center
             ) {
@@ -583,7 +583,7 @@ private fun QuickDate(text: String, icon: androidx.compose.ui.graphics.vector.Im
             Modifier.padding(horizontal = 12.dp, vertical = 11.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Icon(icon, contentDescription = null, tint = Color(0xFF5B77E8), modifier = Modifier.size(16.dp))
+            Icon(icon, contentDescription = null, tint = Blue, modifier = Modifier.size(16.dp))
             Spacer(Modifier.width(7.dp))
             Text(text, fontSize = 12.5.sp, fontWeight = FontWeight.SemiBold, color = Ink2)
         }

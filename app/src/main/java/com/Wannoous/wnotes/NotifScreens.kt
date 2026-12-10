@@ -67,7 +67,7 @@ fun hasNotifAccess(ctx: Context): Boolean =
 fun PillChip(text: String, on: Boolean, onClick: () -> Unit) {
     Box(
         modifier = Modifier
-            .background(if (on) Blue else Color.White, RoundedCornerShape(50))
+            .background(if (on) Blue else TrackOff, RoundedCornerShape(50))
             .clickable { onClick() }
             .padding(horizontal = 13.dp, vertical = 6.dp)
     ) {
@@ -75,7 +75,7 @@ fun PillChip(text: String, on: Boolean, onClick: () -> Unit) {
             text,
             fontSize = 12.sp,
             fontWeight = FontWeight.SemiBold,
-            color = if (on) Color.White else Color(0xFF5F6878)
+            color = if (on) Color.White else ChipInk
         )
     }
 }
@@ -93,7 +93,7 @@ fun AppIcon(pkg: String, label: String) {
     Box(
         modifier = Modifier
             .size(34.dp)
-            .background(Color(0xFFEDF0F6), RoundedCornerShape(11.dp)),
+            .background(Card2, RoundedCornerShape(11.dp)),
         contentAlignment = Alignment.Center
     ) {
         if (bmp != null) {
@@ -159,7 +159,7 @@ fun NotifTab(db: Db, prefs: Prefs, ver: Int, bump: () -> Unit, nav: (Dest) -> Un
                 Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Icon(Icons.Filled.Search, contentDescription = null, tint = Color(0xFF5B77E8), modifier = Modifier.size(19.dp))
+                Icon(Icons.Filled.Search, contentDescription = null, tint = Blue, modifier = Modifier.size(19.dp))
                 Spacer(Modifier.width(9.dp))
                 androidx.compose.foundation.text.BasicTextField(
                     value = q,
@@ -230,7 +230,7 @@ fun NotifTab(db: Db, prefs: Prefs, ver: Int, bump: () -> Unit, nav: (Dest) -> Un
                                     r.appLabel,
                                     fontSize = 12.sp,
                                     fontWeight = FontWeight.Bold,
-                                    color = Color(0xFF3A4356),
+                                    color = Ink2,
                                     modifier = Modifier.weight(1f),
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis
@@ -329,7 +329,7 @@ fun LogSettingsScreen(prefs: Prefs, onBack: () -> Unit) {
                 Text(
                     if (ready.ok) "الصلاحيات مكتملة" else "ناقص: " + ready.issues().joinToString("، "),
                     fontSize = 11.5.sp,
-                    color = if (ready.ok) Grey2 else Color(0xFFB07A00),
+                    color = if (ready.ok) Grey2 else WarnIcon,
                     lineHeight = 17.sp,
                     modifier = Modifier.weight(1f)
                 )
@@ -461,7 +461,7 @@ fun NotifAccessScreen(onBack: () -> Unit) {
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = 16.dp)
         ) {
-            Surface(shape = RoundedCornerShape(20.dp), color = Color.White, shadowElevation = 1.dp) {
+            Surface(shape = RoundedCornerShape(20.dp), color = Card, shadowElevation = 1.dp) {
                 Column(Modifier.padding(18.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                     Box(
                         Modifier
@@ -489,12 +489,12 @@ fun NotifAccessScreen(onBack: () -> Unit) {
                         Modifier
                             .fillMaxWidth()
                             .padding(top = 12.dp)
-                            .background(Color(0xFFF6F8FD), RoundedCornerShape(14.dp))
+                            .background(Card2, RoundedCornerShape(14.dp))
                             .padding(horizontal = 14.dp, vertical = 10.dp)
                     ) {
-                        Text("1  اضغط «فتح الإعدادات».", fontSize = 11.5.sp, color = Color(0xFF4A5468), lineHeight = 21.sp)
-                        Text("2  اختر «W Notes» من قائمة التطبيقات.", fontSize = 11.5.sp, color = Color(0xFF4A5468), lineHeight = 21.sp)
-                        Text("3  فعّل «السماح بالوصول إلى الإشعارات».", fontSize = 11.5.sp, color = Color(0xFF4A5468), lineHeight = 21.sp)
+                        Text("1  اضغط «فتح الإعدادات».", fontSize = 11.5.sp, color = Ink2, lineHeight = 21.sp)
+                        Text("2  اختر «W Notes» من قائمة التطبيقات.", fontSize = 11.5.sp, color = Ink2, lineHeight = 21.sp)
+                        Text("3  فعّل «السماح بالوصول إلى الإشعارات».", fontSize = 11.5.sp, color = Ink2, lineHeight = 21.sp)
                     }
                 }
             }
@@ -531,7 +531,7 @@ fun BatteryScreen(onBack: () -> Unit) {
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = 16.dp)
         ) {
-            Surface(shape = RoundedCornerShape(20.dp), color = Color.White, shadowElevation = 1.dp) {
+            Surface(shape = RoundedCornerShape(20.dp), color = Card, shadowElevation = 1.dp) {
                 Column(Modifier.padding(18.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                     Box(
                         Modifier
@@ -559,12 +559,12 @@ fun BatteryScreen(onBack: () -> Unit) {
                         Modifier
                             .fillMaxWidth()
                             .padding(top = 12.dp)
-                            .background(Color(0xFFF6F8FD), RoundedCornerShape(14.dp))
+                            .background(Card2, RoundedCornerShape(14.dp))
                             .padding(horizontal = 14.dp, vertical = 10.dp)
                     ) {
-                        Text("1  اضغط «فتح الإعدادات».", fontSize = 11.5.sp, color = Color(0xFF4A5468), lineHeight = 21.sp)
-                        Text("2  اختر «البطارية».", fontSize = 11.5.sp, color = Color(0xFF4A5468), lineHeight = 21.sp)
-                        Text("3  اختر «بلا قيود».", fontSize = 11.5.sp, color = Color(0xFF4A5468), lineHeight = 21.sp)
+                        Text("1  اضغط «فتح الإعدادات».", fontSize = 11.5.sp, color = Ink2, lineHeight = 21.sp)
+                        Text("2  اختر «البطارية».", fontSize = 11.5.sp, color = Ink2, lineHeight = 21.sp)
+                        Text("3  اختر «بلا قيود».", fontSize = 11.5.sp, color = Ink2, lineHeight = 21.sp)
                     }
                 }
             }

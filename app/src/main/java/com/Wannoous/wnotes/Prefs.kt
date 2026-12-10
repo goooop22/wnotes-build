@@ -13,6 +13,10 @@ class Prefs(ctx: Context) {
         get() = sp.getInt("auto_clear_days", 7)
         set(v) { sp.edit().putInt("auto_clear_days", v).apply() }
 
+    var themeMode: Int
+        get() = sp.getInt("theme_mode", 0)
+        set(v) { sp.edit().putInt("theme_mode", v).apply() }
+
     var onboarded: Boolean
         get() = sp.getBoolean("onboarded", false)
         set(v) { sp.edit().putBoolean("onboarded", v).apply() }

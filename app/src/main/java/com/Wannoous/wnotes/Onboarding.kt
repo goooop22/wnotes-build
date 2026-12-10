@@ -167,7 +167,7 @@ private fun PermissionCard(
     action: String,
     onClick: () -> Unit
 ) {
-    Surface(shape = RoundedCornerShape(18.dp), color = Color.White, shadowElevation = 1.dp) {
+    Surface(shape = RoundedCornerShape(18.dp), color = Card, shadowElevation = 1.dp) {
         Row(
             Modifier.padding(horizontal = 15.dp, vertical = 14.dp),
             verticalAlignment = Alignment.CenterVertically
