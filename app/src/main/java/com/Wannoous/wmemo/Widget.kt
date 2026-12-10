@@ -186,6 +186,7 @@ class WidgetProvider : AppWidgetProvider() {
                 rv.setViewVisibility(R.id.wdots, View.GONE)
                 rv.setViewVisibility(R.id.wundo, View.GONE)
                 rv.setViewVisibility(R.id.wtitle, View.VISIBLE)
+                rv.setViewVisibility(R.id.wcount, View.GONE)
                 rv.setTextViewText(R.id.wtitle, SECTION_TITLES[section])
                 rv.setViewPadding(R.id.wroot, dp(ctx, 10), dp(ctx, 8), dp(ctx, 10), dp(ctx, 8))
             } else {
@@ -195,7 +196,10 @@ class WidgetProvider : AppWidgetProvider() {
                 rv.setViewVisibility(R.id.wtitle, View.VISIBLE)
                 rv.setTextViewText(R.id.wtitle, SECTION_TITLES[section])
                 rv.setViewVisibility(R.id.wadd, View.VISIBLE)
-                rv.setViewVisibility(R.id.wdots, View.VISIBLE)
+                rv.setViewVisibility(R.id.wdots, View.GONE)
+                // Text only: no count pill. The header shows the section name and the add
+                // button, and nothing else.
+                rv.setViewVisibility(R.id.wcount, View.GONE)
                 rv.setViewPadding(R.id.wroot, dp(ctx, 14), dp(ctx, 14), dp(ctx, 14), dp(ctx, 14))
             }
 
@@ -278,14 +282,16 @@ class WidgetProvider : AppWidgetProvider() {
             val delIds = intArrayOf(R.id.wdel1, R.id.wdel2, R.id.wdel3, R.id.wdel4)
             for (i in 0 until 4) {
                 // While «تراجع» is on screen it takes the place of the rows.
-                if (i < shown.size && i < rows) {
+                // While «تراجع» is up it takes the place of the rows, the way his video does it.
+                if (i < shown.size && i < rows && !undoLive) {
                     val t = shown[i]
                     rv.setViewVisibility(rowIds[i], View.VISIBLE)
                     rv.setTextViewText(txtIds[i], t.title)
                     rv.setTextViewText(timeIds[i], fmtClock(t.dueAt))
                     rv.setTextColor(timeIds[i], inkTime)
+                    // No circle: the row is text. A done task reads as struck-through text.
+                    rv.setViewVisibility(circIds[i], View.GONE)
                     if (t.done) {
-                        rv.setImageViewResource(circIds[i], R.drawable.wc_on)
                         rv.setInt(txtIds[i], "setPaintFlags", Paint.STRIKE_THRU_TEXT_FLAG or Paint.ANTI_ALIAS_FLAG)
                         rv.setTextColor(txtIds[i], inkDone)
                     } else {
