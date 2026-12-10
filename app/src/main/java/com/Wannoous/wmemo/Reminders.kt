@@ -29,11 +29,23 @@ data class Readiness(
 }
 
 fun readiness(ctx: Context): Readiness {
-    val notif = if (Build.VERSION.SDK_INT >= 33) {
+    // The permission alone is not the answer: notifications can be switched off for the
+    // app, or the reminder channel itself can be silenced, while the permission still
+    // reads as granted. All three have to be true for a reminder to actually arrive.
+    val permOk = if (Build.VERSION.SDK_INT >= 33) {
         ContextCompat.checkSelfPermission(ctx, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
-    } else {
-        NotificationManagerCompat.from(ctx).areNotificationsEnabled()
+    } else true
+    val enabled = NotificationManagerCompat.from(ctx).areNotificationsEnabled()
+    var channelsOk = true
+    try {
+        val nm = ctx.getSystemService(android.app.NotificationManager::class.java)
+        val chans = nm?.notificationChannels ?: emptyList()
+        if (chans.isNotEmpty()) {
+            channelsOk = chans.any { it.importance != android.app.NotificationManager.IMPORTANCE_NONE }
+        }
+    } catch (e: Exception) {
     }
+    val notif = permOk && enabled && channelsOk
     var exact = true
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
         val am = ctx.getSystemService(AlarmManager::class.java)
@@ -48,21 +60,56 @@ fun readinessText(r: Readiness): String =
     if (r.ok) s("الصلاحيات مكتملة: التنبيه يوصل في وقته حتى لو كان التطبيق مغلقاً.", "All permissions are set: the reminder arrives on time even if the app is closed.")
     else s("التنبيه قد يتأخر أو لا يصل: ", "The reminder may be late or may not arrive: ") + r.issues().joinToString(s("، ", ", ")) + "."
 
-/** Opens the screen that fixes the first missing permission. */
+/** Opens the system screen that fixes the first missing permission, never the app's own settings. */
 fun openFix(ctx: Context, r: Readiness) {
+    when {
+        !r.notifications -> openNotificationSettings(ctx)
+        !r.exact -> openExactAlarmSettings(ctx)
+        !r.battery -> openBatteryFix(ctx)
+    }
+}
+
+fun openNotificationSettings(ctx: Context) {
     try {
-        when {
-            !r.notifications -> ctx.startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS))
-            !r.exact -> ctx.startActivity(
-                Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, Uri.parse("package:" + ctx.packageName))
-            )
-            !r.battery -> ctx.startActivity(
-                Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.parse("package:" + ctx.packageName))
-            )
-        }
+        ctx.startActivity(
+            Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+                .putExtra(Settings.EXTRA_APP_PACKAGE, ctx.packageName)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        )
     } catch (e: Exception) {
         try {
-            ctx.startActivity(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS))
+            ctx.startActivity(
+                Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + ctx.packageName))
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            )
+        } catch (e2: Exception) {
+        }
+    }
+}
+
+fun openExactAlarmSettings(ctx: Context) {
+    try {
+        ctx.startActivity(
+            Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, Uri.parse("package:" + ctx.packageName))
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        )
+    } catch (e: Exception) {
+        openNotificationSettings(ctx)
+    }
+}
+
+fun openBatteryFix(ctx: Context) {
+    try {
+        ctx.startActivity(
+            Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.parse("package:" + ctx.packageName))
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        )
+    } catch (e: Exception) {
+        try {
+            ctx.startActivity(
+                Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            )
         } catch (e2: Exception) {
         }
     }

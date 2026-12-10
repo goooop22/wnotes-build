@@ -36,6 +36,10 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.ui.platform.LocalLifecycleOwner
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
@@ -126,7 +130,16 @@ fun TaskEditScreen(db: Db, id: Long, ver: Int, onBack: () -> Unit, onSaved: () -
     var catName by remember { mutableStateOf("") }
     var catColor by remember { mutableIntStateOf(swatches[0]) }
     var askPerm by remember { mutableStateOf(false) }
-    val ready = remember { readiness(ctx) }
+    // Re-checked on every resume, so the banner goes the moment he grants the permission
+    // instead of waiting for a restart.
+    var readyTick by remember { mutableIntStateOf(0) }
+    val lifeOwner = LocalLifecycleOwner.current
+    DisposableEffect(lifeOwner) {
+        val obs = LifecycleEventObserver { _, e -> if (e == Lifecycle.Event.ON_RESUME) readyTick++ }
+        lifeOwner.lifecycle.addObserver(obs)
+        onDispose { lifeOwner.lifecycle.removeObserver(obs) }
+    }
+    val ready = remember(readyTick) { readiness(ctx) }
 
     val save = {
         // An empty title is the one thing he cannot see: the field turns red and says

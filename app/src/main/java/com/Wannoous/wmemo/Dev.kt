@@ -148,7 +148,7 @@ fun DevScreen(onBack: () -> Unit) {
                                     .clickable { open(ctx, u) },
                                 contentAlignment = Alignment.Center
                             ) {
-                                BrandLogo(n, 39.dp, ink)
+                                BrandLogo(n, 54.dp, ink)
                             }
                         }
                     }

@@ -57,6 +57,8 @@ for m in re.finditer(r'<node[^>]*>', s):
 PYEOF
 }
 
+echo "== commit $(git rev-parse --short HEAD 2>/dev/null || echo unknown)"
+
 echo "== quiet the system dialogs"
 adb shell settings put global hide_error_dialogs 1
 adb shell settings put global window_animation_scale 0
