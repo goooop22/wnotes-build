@@ -266,23 +266,29 @@ fun SwipeToDelete(
                 )
             }
     ) {
-        Box(
-            Modifier
-                .matchParentSize()
-                .background(RedSolid, shape)
-                .padding(horizontal = 18.dp),
-            contentAlignment = if (LocalLayoutDirection.current == LayoutDirection.Rtl)
-                Alignment.CenterStart else Alignment.CenterEnd
-        ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(
-                    Icons.Filled.Delete,
-                    contentDescription = null,
-                    tint = Color.White,
-                    modifier = Modifier.size(20.dp)
-                )
-                Spacer(Modifier.width(7.dp))
-                Text(s("مسح", "Clear"), fontSize = 12.5.sp, fontWeight = FontWeight.Bold, color = Color.White)
+        // The trash sits on the side the row uncovers, which is the right edge for a
+        // leftward drag. It is pinned in LTR so its place does not flip with the app's
+        // direction, and it is drawn on the red itself rather than inside the row.
+        CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+            Box(
+                Modifier
+                    .matchParentSize()
+                    .background(RedSolid, shape),
+                contentAlignment = Alignment.CenterEnd
+            ) {
+                Row(
+                    Modifier.padding(end = 18.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Icon(
+                        Icons.Filled.Delete,
+                        contentDescription = null,
+                        tint = Color.White,
+                        modifier = Modifier.size(22.dp)
+                    )
+                    Spacer(Modifier.width(7.dp))
+                    Text(s("مسح", "Clear"), fontSize = 13.sp, fontWeight = FontWeight.Bold, color = Color.White)
+                }
             }
         }
         Box(
