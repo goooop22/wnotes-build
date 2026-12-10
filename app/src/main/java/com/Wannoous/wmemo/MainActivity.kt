@@ -92,7 +92,7 @@ fun AppRoot() {
     val ctx = LocalContext.current
     val prefs = remember { Prefs(ctx) }
     var themeMode by remember { mutableIntStateOf(prefs.themeMode) }
-    var fontStep by remember { mutableIntStateOf(prefs.fontStep) }
+    var fontPct by remember { mutableIntStateOf(prefs.fontPct) }
     var langMode by remember { mutableIntStateOf(prefs.lang) }
     val resolvedLang = resolveLang(langMode)
     if (uiLang.value != resolvedLang) uiLang.value = resolvedLang
@@ -112,12 +112,7 @@ fun AppRoot() {
         c.isAppearanceLightNavigationBars = !dark
     }
     val base = LocalDensity.current
-    val scale = when (fontStep) {
-        0 -> 0.9f
-        2 -> 1.15f
-        3 -> 1.3f
-        else -> 1f
-    }
+    val scale = fontPct / 100f
     WNotesTheme(dark) {
         CompositionLocalProvider(
             LocalLayoutDirection provides if (resolvedLang == "en") LayoutDirection.Ltr else LayoutDirection.Rtl
@@ -132,10 +127,10 @@ fun AppRoot() {
                         prefs.themeMode = mode
                         WidgetProvider.refreshAll(ctx)
                     },
-                    fontStep = fontStep,
-                    onFont = { step ->
-                        fontStep = step
-                        prefs.fontStep = step
+                    fontPct = fontPct,
+                    onFontPct = { pct ->
+                        fontPct = pct
+                        prefs.fontPct = pct
                     },
                     langMode = langMode,
                     onLang = { mode ->
@@ -155,8 +150,8 @@ fun AppRoot() {
 fun AppContent(
     themeMode: Int,
     onTheme: (Int) -> Unit,
-    fontStep: Int,
-    onFont: (Int) -> Unit,
+    fontPct: Int,
+    onFontPct: (Int) -> Unit,
     langMode: Int,
     onLang: (Int) -> Unit
 ) {
@@ -212,7 +207,7 @@ fun AppContent(
         Dest.Cats -> CatsScreen(db, back) { bump() }
         Dest.LogSettings -> LogSettingsScreen(prefs, back)
         Dest.Backup -> BackupScreen(db, prefs, back)
-        Dest.Settings -> SettingsScreen(db, prefs, themeMode, onTheme, fontStep, onFont, langMode, onLang, back, go)
+        Dest.Settings -> SettingsScreen(db, prefs, themeMode, onTheme, fontPct, onFontPct, langMode, onLang, back, go)
         Dest.AppOrder -> AppOrderScreen(prefs, back) { bump() }
         is Dest.NotifDetail -> NotifDetailScreen(d.id, back)
         Dest.NotifAccess -> NotifAccessScreen(back)

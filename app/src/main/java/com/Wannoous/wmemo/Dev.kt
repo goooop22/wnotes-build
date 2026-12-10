@@ -19,10 +19,14 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.filled.Link
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -31,9 +35,11 @@ import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.vector.addPathNodes
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
@@ -79,14 +85,15 @@ fun DevScreen(onBack: () -> Unit) {
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = 16.dp)
         ) {
-            Spacer(Modifier.height(8.dp))
+            Spacer(Modifier.height(10.dp))
+
+            // The developer card: avatar, name, and the handle on its own line so the
+            // full handle always shows, whatever the width or the text size.
             Surface(
                 shape = RoundedCornerShape(18.dp),
                 color = Card,
                 shadowElevation = 1.dp,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clickable { open(ctx, "https://linktr.ee/wannoous") }
+                modifier = Modifier.fillMaxWidth()
             ) {
                 Row(
                     Modifier.padding(14.dp),
@@ -103,26 +110,24 @@ fun DevScreen(onBack: () -> Unit) {
                     Column(Modifier.weight(1f)) {
                         Text(
                             "Wannoous",
-                            fontSize = 15.sp,
+                            fontSize = 16.sp,
                             fontWeight = FontWeight.Bold,
                             color = Ink,
                             maxLines = 1
                         )
-                        Text(
-                            "@Wannoous",
-                            fontSize = 12.5.sp,
-                            fontWeight = FontWeight.SemiBold,
-                            color = Blue,
-                            maxLines = 1,
-                            modifier = Modifier.padding(top = 2.dp)
-                        )
+                        // The handle is Latin, so it is laid out left to right on its own,
+                        // otherwise the @ jumps to the end in Arabic.
+                        CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+                            Text(
+                                "@Wannoous",
+                                fontSize = 13.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                color = Blue,
+                                maxLines = 1,
+                                modifier = Modifier.padding(top = 3.dp)
+                            )
+                        }
                     }
-                    Text(
-                        s("كل الروابط", "All links"),
-                        fontSize = 11.5.sp,
-                        color = Grey2,
-                        maxLines = 1
-                    )
                 }
             }
 
@@ -133,29 +138,40 @@ fun DevScreen(onBack: () -> Unit) {
                 color = Grey2,
                 modifier = Modifier.padding(start = 6.dp, top = 18.dp, bottom = 6.dp)
             )
-            Row(horizontalArrangement = Arrangement.spacedBy(9.dp)) {
-                BrandTile(
-                    name = s("واتساب", "WhatsApp"),
-                    icon = brandVector("whatsapp", WA_PATH, WA_COLOR),
-                    color = WA_COLOR,
-                    modifier = Modifier.weight(1f)
-                ) { open(ctx, "https://wa.me/Wannoous") }
-                BrandTile(
-                    name = s("تليجرام", "Telegram"),
-                    icon = brandVector("telegram", TG_PATH, TG_COLOR),
-                    color = TG_COLOR,
-                    modifier = Modifier.weight(1f)
-                ) { open(ctx, "https://t.me/Wannoous") }
-            }
-            Spacer(Modifier.height(9.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(9.dp)) {
-                BrandTile(
-                    name = s("يوتيوب", "YouTube"),
-                    icon = brandVector("youtube", YT_PATH, YT_COLOR),
-                    color = YT_COLOR,
-                    modifier = Modifier.weight(1f)
-                ) { open(ctx, "https://www.youtube.com/@Wannoous") }
-                Spacer(Modifier.weight(1f))
+
+            // One grouped list, one row per link: the same shape whether there are three
+            // links or seven, so nothing is ever left alone on a second row.
+            Surface(
+                shape = RoundedCornerShape(18.dp),
+                color = Card,
+                shadowElevation = 1.dp,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Column {
+                    DevRow(
+                        name = s("واتساب", "WhatsApp"),
+                        icon = brandVector("whatsapp", WA_PATH, WA_COLOR),
+                        color = Color(WA_COLOR)
+                    ) { open(ctx, "https://wa.me/Wannoous") }
+                    DevDivider()
+                    DevRow(
+                        name = s("تليجرام", "Telegram"),
+                        icon = brandVector("telegram", TG_PATH, TG_COLOR),
+                        color = Color(TG_COLOR)
+                    ) { open(ctx, "https://t.me/Wannoous") }
+                    DevDivider()
+                    DevRow(
+                        name = s("يوتيوب", "YouTube"),
+                        icon = brandVector("youtube", YT_PATH, YT_COLOR),
+                        color = Color(YT_COLOR)
+                    ) { open(ctx, "https://www.youtube.com/@Wannoous") }
+                    DevDivider()
+                    DevRow(
+                        name = s("كل الروابط", "All links"),
+                        icon = Icons.Filled.Link,
+                        color = Blue
+                    ) { open(ctx, "https://linktr.ee/wannoous") }
+                }
             }
 
             Text(
@@ -170,40 +186,52 @@ fun DevScreen(onBack: () -> Unit) {
 }
 
 @Composable
-private fun BrandTile(
+private fun DevDivider() {
+    Box(
+        Modifier
+            .fillMaxWidth()
+            .padding(start = 60.dp)
+            .height(1.dp)
+            .background(Line)
+    )
+}
+
+@Composable
+private fun DevRow(
     name: String,
     icon: ImageVector,
-    color: Long,
-    modifier: Modifier = Modifier,
+    color: Color,
     onClick: () -> Unit
 ) {
-    Surface(
-        shape = RoundedCornerShape(18.dp),
-        color = Card,
-        shadowElevation = 1.dp,
-        modifier = modifier.clickable { onClick() }
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable { onClick() }
+            .padding(horizontal = 14.dp, vertical = 13.dp),
+        verticalAlignment = Alignment.CenterVertically
     ) {
-        Column(
-            Modifier.padding(vertical = 14.dp),
-            horizontalAlignment = Alignment.CenterHorizontally
+        Box(
+            modifier = Modifier
+                .size(34.dp)
+                .background(color.copy(alpha = 0.14f), RoundedCornerShape(11.dp)),
+            contentAlignment = Alignment.Center
         ) {
-            Box(
-                modifier = Modifier
-                    .size(44.dp)
-                    .background(Color(color).copy(alpha = 0.14f), RoundedCornerShape(14.dp)),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(icon, contentDescription = null, tint = Color(color), modifier = Modifier.size(24.dp))
-            }
-            Text(
-                name,
-                fontSize = 12.sp,
-                fontWeight = FontWeight.SemiBold,
-                color = Ink,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.padding(top = 8.dp)
-            )
+            Icon(icon, contentDescription = null, tint = color, modifier = Modifier.size(19.dp))
         }
+        Spacer(Modifier.width(12.dp))
+        Text(
+            name,
+            fontSize = 13.5.sp,
+            fontWeight = FontWeight.SemiBold,
+            color = Ink,
+            maxLines = 1,
+            modifier = Modifier.weight(1f)
+        )
+        Icon(
+            Icons.AutoMirrored.Filled.KeyboardArrowRight,
+            contentDescription = null,
+            tint = Grey2,
+            modifier = Modifier.size(20.dp)
+        )
     }
 }

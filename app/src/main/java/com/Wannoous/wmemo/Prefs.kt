@@ -23,10 +23,20 @@ class Prefs(ctx: Context) {
         set(v) { sp.edit().putInt("theme_mode", v).apply() }
 
 
-    // 0 صغير, 1 عادي, 2 كبير, 3 أكبر. clamped so an old stored value can never break the layout.
-    var fontStep: Int
-        get() = sp.getInt("font_step", 1).coerceIn(0, 3)
-        set(v) { sp.edit().putInt("font_step", v.coerceIn(0, 3)).apply() }
+    // Text scale in percent, 85..130. The four old steps map to the nearest percentage
+    // once, so an update keeps whatever size he had chosen before.
+    var fontPct: Int
+        get() = if (sp.contains("font_pct")) {
+            sp.getInt("font_pct", 100).coerceIn(85, 130)
+        } else {
+            when (sp.getInt("font_step", 1)) {
+                0 -> 90
+                2 -> 115
+                3 -> 130
+                else -> 100
+            }
+        }
+        set(v) { sp.edit().putInt("font_pct", v.coerceIn(85, 130)).apply() }
 
     var onboarded: Boolean
         get() = sp.getBoolean("onboarded", false)

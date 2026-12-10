@@ -15,6 +15,26 @@ holdswipe() {
   wait $pid
   sleep 2; shot "$6-after"
 }
+slider_set() { # $1 = fraction from the low end (0 = 85%, 1 = 130%). RTL: the low end is on the right.
+  python3 - "$1" <<'PYEOF' > /tmp/slider.txt
+import re,sys
+f=float(sys.argv[1])
+s=open('/tmp/u.xml',encoding='utf-8',errors='ignore').read()
+m=re.search(r'class="android.widget.SeekBar"[^>]*bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"',s)
+if not m:
+    print("NONE"); raise SystemExit
+x0,y0,x1,y1=[int(v) for v in m.groups()]
+y=(y0+y1)//2
+x=int(x1-(x1-x0)*f)
+print(x,y)
+PYEOF
+  read X Y < /tmp/slider.txt
+  if [ "$X" = "NONE" ] || [ -z "$X" ]; then echo "SKIP slider (not on screen)"; return 1; fi
+  echo "slider tap $X $Y"
+  adb shell input swipe $X $Y $X $Y 150
+  sleep 1
+}
+
 dump_ui() {
   local i
   for i in 1 2 3; do
@@ -402,6 +422,10 @@ tour() { # $1 = prefix
   t 890 2280; sleep 1
   tapdesc "Settings"; sleep 1
   shot "$s-41-english-settings-again"
+  adb shell input swipe 540 1700 540 900 300; sleep 1
+  taptext "About the developer"; sleep 2; shot "$s-41b-english-dev"
+  goback
+  adb shell input swipe 540 900 540 1700 300; sleep 1
   taptext "العربية"; sleep 3
   goback
   t 190 2280; sleep 1
@@ -435,7 +459,8 @@ tour() { # $1 = prefix
 
   echo "== largest font"
   t 157 211; sleep 1
-  taptext "أكبر"
+  dump_ui
+  slider_set 1.0
   sleep 1; shot "$s-17-settings-largest"
   goback
   t 890 2280; sleep 1; shot "$s-18-tasks-largest"
@@ -446,8 +471,9 @@ tour() { # $1 = prefix
   goback
   t 190 2280; sleep 1
   t 157 211; sleep 1
-  taptext "عادي"
-  sleep 1
+  dump_ui
+  slider_set 0.34
+  sleep 1; shot "$s-20e-settings-back-to-normal"
 
   echo "== log settings and the exclusion dialog"
   taptext "إعدادات السجل"

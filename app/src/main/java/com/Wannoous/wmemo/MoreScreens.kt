@@ -50,6 +50,8 @@ import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Slider
+import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -59,13 +61,19 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import kotlin.math.roundToInt
 import androidx.compose.ui.unit.sp
 import org.json.JSONArray
 import org.json.JSONObject
@@ -91,13 +99,26 @@ fun SettingsScreen(
     prefs: Prefs,
     themeMode: Int,
     onTheme: (Int) -> Unit,
-    fontStep: Int,
-    onFont: (Int) -> Unit,
+    fontPct: Int,
+    onFontPct: (Int) -> Unit,
     langMode: Int,
     onLang: (Int) -> Unit,
     onBack: () -> Unit,
     nav: (Dest) -> Unit
 ) {
+    val ctx = LocalContext.current
+    // The permission rows only exist while something is actually missing. Coming back
+    // from the Android screen refreshes them, so a granted permission removes its row
+    // and a revoked one brings it back.
+    var tick by remember { mutableStateOf(0) }
+    val owner = LocalLifecycleOwner.current
+    DisposableEffect(owner) {
+        val obs = LifecycleEventObserver { _, e -> if (e == Lifecycle.Event.ON_RESUME) tick++ }
+        owner.lifecycle.addObserver(obs)
+        onDispose { owner.lifecycle.removeObserver(obs) }
+    }
+    val notifAccess = remember(tick) { hasNotifAccess(ctx) }
+
     Column(Modifier.fillMaxSize()) {
         TopBackBar(s("الإعدادات", "Settings"), onBack)
         Column(
@@ -142,14 +163,7 @@ fun SettingsScreen(
 
             Spacer(Modifier.height(16.dp))
             Text(s("حجم الخط", "Text size"), fontSize = 11.5.sp, fontWeight = FontWeight.Bold, color = Grey2, modifier = Modifier.padding(start = 6.dp, bottom = 6.dp))
-            SegRow(listOf(s("صغير", "Small"), s("عادي", "Normal"), s("كبير", "Large"), s("أكبر", "Largest")), fontStep) { onFont(it) }
-            Text(
-                s("يكبّر المحتوى فقط: صفوف المهام والمذكرات والإشعارات ونصوصها، أما الشريط العلوي وعناوين الشاشات وشريط التبويبات فتبقى كما هي.", "Grows the content only: task, note and notification rows and their text. The top bar, screen titles and the tab bar stay as they are."),
-                fontSize = 11.sp,
-                color = Grey2,
-                lineHeight = 17.sp,
-                modifier = Modifier.padding(start = 6.dp, top = 6.dp)
-            )
+            FontSizeBar(fontPct, onFontPct)
 
             Spacer(Modifier.height(16.dp))
             Text(s("إعدادات التطبيق", "App settings"), fontSize = 11.5.sp, fontWeight = FontWeight.Bold, color = Grey2, modifier = Modifier.padding(start = 6.dp, bottom = 6.dp))
@@ -160,14 +174,57 @@ fun SettingsScreen(
             Spacer(Modifier.height(20.dp))
             Text(s("الإشعارات", "Notifications"), fontSize = 11.5.sp, fontWeight = FontWeight.Bold, color = Grey2, modifier = Modifier.padding(start = 6.dp, bottom = 6.dp))
             SettingRow(Icons.Filled.NotificationsActive, s("إعدادات الإشعارات", "Notification settings"), s("مسح تلقائي واستثناء تطبيقات", "Auto-clear and app exclusions"), tint = Blue, onClick = { nav(Dest.LogSettings) })
-            Spacer(Modifier.height(9.dp))
-            SettingRow(Icons.Filled.Notifications, s("السماح بقراءة الإشعارات", "Allow reading notifications"), s("من إعدادات أندرويد مرة واحدة", "Once, from Android settings"), tint = Amber, onClick = { nav(Dest.NotifAccess) })
+            if (!notifAccess) {
+                Spacer(Modifier.height(9.dp))
+                SettingRow(Icons.Filled.Notifications, s("السماح بقراءة الإشعارات", "Allow reading notifications"), s("من إعدادات أندرويد مرة واحدة", "Once, from Android settings"), tint = Amber, onClick = { nav(Dest.NotifAccess) })
+            }
 
             Spacer(Modifier.height(16.dp))
-            SettingRow(Icons.Filled.Info, "W Memo 1.0", s("من Wannoous", "by Wannoous"), tint = Grey2)
-            Spacer(Modifier.height(9.dp))
             SettingRow(Icons.Filled.Person, s("عن المطور", "About the developer"), s("@Wannoous وروابط التواصل", "@Wannoous and social links"), tint = Blue, onClick = { nav(Dest.Dev) })
             Spacer(Modifier.height(30.dp))
+        }
+    }
+}
+
+/**
+ * The text size control: one continuous bar from 85% to 130%, with the current
+ * percentage beside it. The app's text scales relatively as it moves, and the value
+ * is kept, so the size he settles on is the size he gets back.
+ */
+@Composable
+private fun FontSizeBar(pct: Int, onChange: (Int) -> Unit) {
+    Surface(
+        shape = RoundedCornerShape(18.dp),
+        color = Card,
+        shadowElevation = 1.dp,
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Row(
+            Modifier.padding(start = 14.dp, end = 18.dp, top = 4.dp, bottom = 4.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                "$pct%",
+                fontSize = 13.sp,
+                fontWeight = FontWeight.Bold,
+                color = Blue,
+                maxLines = 1,
+                modifier = Modifier.width(46.dp)
+            )
+            Slider(
+                value = pct.toFloat(),
+                onValueChange = { onChange(it.roundToInt()) },
+                valueRange = 85f..130f,
+                steps = 44,
+                colors = SliderDefaults.colors(
+                    thumbColor = Blue,
+                    activeTrackColor = Blue,
+                    inactiveTrackColor = BlueSoft,
+                    activeTickColor = Color.Transparent,
+                    inactiveTickColor = Color.Transparent
+                ),
+                modifier = Modifier.weight(1f)
+            )
         }
     }
 }
