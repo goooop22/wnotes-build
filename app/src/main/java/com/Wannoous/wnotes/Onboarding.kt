@@ -87,7 +87,7 @@ fun OnboardingScreen(onDone: () -> Unit) {
                 Text("W", color = Color.White, fontSize = 24.sp, fontWeight = FontWeight.ExtraBold)
             }
             Text(
-                "مرحباً في W Notes",
+                "مرحباً في W Memo",
                 fontSize = 24.sp,
                 fontWeight = FontWeight.ExtraBold,
                 color = Ink,

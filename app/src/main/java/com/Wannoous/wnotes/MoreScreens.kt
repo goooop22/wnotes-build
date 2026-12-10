@@ -129,7 +129,7 @@ fun SettingsScreen(
             SettingRow(Icons.Filled.Notifications, "السماح بقراءة الإشعارات", "من إعدادات أندرويد مرة واحدة", tint = Amber, onClick = { nav(Dest.NotifAccess) })
 
             Spacer(Modifier.height(16.dp))
-            SettingRow(Icons.Filled.Info, "W Notes 1.0", "من Wannoous", tint = Grey2)
+            SettingRow(Icons.Filled.Info, "W Memo 1.0", "من Wannoous", tint = Grey2)
             Spacer(Modifier.height(30.dp))
         }
     }
@@ -309,12 +309,12 @@ fun BackupScreen(db: Db, prefs: Prefs, onBack: () -> Unit) {
 
     val doExport: () -> Unit = {
         val json = exportJson(db, log, prefs)
-        val name = "WNotes-" + SimpleDateFormat("yyyy-MM-dd-HHmm", Locale.US).format(Date()) + ".json"
+        val name = "WMemo-" + SimpleDateFormat("yyyy-MM-dd-HHmm", Locale.US).format(Date()) + ".json"
         try {
             val values = ContentValues()
             values.put(MediaStore.Downloads.DISPLAY_NAME, name)
             values.put(MediaStore.Downloads.MIME_TYPE, "application/json")
-            values.put(MediaStore.Downloads.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS + "/W Notes")
+            values.put(MediaStore.Downloads.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS + "/W Memo")
             val uri = ctx.contentResolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values)
             if (uri != null) {
                 ctx.contentResolver.openOutputStream(uri)?.use { it.write(json.toByteArray()) }
@@ -440,7 +440,7 @@ fun BackupScreen(db: Db, prefs: Prefs, onBack: () -> Unit) {
                         lineHeight = 21.sp
                     )
                     Text(
-                        "مكان الحفظ: مجلد التنزيلات › W Notes › WNotes-<التاريخ>.json",
+                        "مكان الحفظ: مجلد التنزيلات › W Memo › WMemo-<التاريخ>.json",
                         fontSize = 12.5.sp,
                         color = Grey,
                         lineHeight = 21.sp,

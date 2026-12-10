@@ -1235,7 +1235,7 @@ fun NotifAccessScreen(onBack: () -> Unit) {
                             .padding(horizontal = 14.dp, vertical = 10.dp)
                     ) {
                         Text("1  اضغط «فتح الإعدادات».", fontSize = 11.5.sp, color = Ink2, lineHeight = 21.sp)
-                        Text("2  اختر «W Notes» من قائمة التطبيقات.", fontSize = 11.5.sp, color = Ink2, lineHeight = 21.sp)
+                        Text("2  اختر «W Memo» من قائمة التطبيقات.", fontSize = 11.5.sp, color = Ink2, lineHeight = 21.sp)
                         Text("3  فعّل «السماح بالوصول إلى الإشعارات».", fontSize = 11.5.sp, color = Ink2, lineHeight = 21.sp)
                     }
                 }
@@ -1291,7 +1291,7 @@ fun BatteryScreen(onBack: () -> Unit) {
                         modifier = Modifier.padding(top = 12.dp)
                     )
                     Text(
-                        "قد يؤجل أندرويد تنبيهات التطبيق أو يمنعها وهو مغلق. اسمح لـ W Notes بالعمل بلا قيود البطارية ليوصل التنبيه في وقته بالضبط.",
+                        "قد يؤجل أندرويد تنبيهات التطبيق أو يمنعها وهو مغلق. اسمح لـ W Memo بالعمل بلا قيود البطارية ليوصل التنبيه في وقته بالضبط.",
                         fontSize = 12.5.sp,
                         color = Grey,
                         lineHeight = 21.sp,

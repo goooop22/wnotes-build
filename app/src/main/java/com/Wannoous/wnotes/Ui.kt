@@ -107,7 +107,7 @@ fun BrandBar(
         Text(
             buildAnnotatedString {
                 withStyle(SpanStyle(color = Ink, fontWeight = FontWeight.ExtraBold)) { append("W ") }
-                withStyle(SpanStyle(color = Grey, fontWeight = FontWeight.Medium)) { append("Notes") }
+                withStyle(SpanStyle(color = Grey, fontWeight = FontWeight.Medium)) { append("Memo") }
             },
             fontSize = 19.sp
         )
