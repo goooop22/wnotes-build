@@ -155,6 +155,22 @@ class Db(ctx: Context) : SQLiteOpenHelper(ctx.applicationContext, "wnotes.db", n
         }
     }
 
+    // Puts a deleted task back exactly as it was, keeping its id so the reminder and any
+    // repeating series it belongs to carry on instead of starting over.
+    fun restoreTask(t: Task): Long {
+        val v = ContentValues()
+        v.put("id", t.id)
+        v.put("title", t.title)
+        v.put("due_at", t.dueAt)
+        v.put("repeat", t.repeat)
+        v.put("cat_id", t.catId)
+        v.put("pre_min", t.preMin)
+        v.put("alarm", if (t.alarm) 1 else 0)
+        v.put("done", if (t.done) 1 else 0)
+        v.put("created_at", System.currentTimeMillis())
+        return writableDatabase.insertWithOnConflict("tasks", null, v, android.database.sqlite.SQLiteDatabase.CONFLICT_REPLACE)
+    }
+
     fun deleteTask(id: Long) {
         writableDatabase.delete("tasks", "id = ?", arrayOf(id.toString()))
     }

@@ -81,6 +81,14 @@ class Prefs(ctx: Context) {
         get() = sp.getLong("widget_undo_cat", 0L)
         set(v) { sp.edit().putLong("widget_undo_cat", v).apply() }
 
+    var undoTaskAlarm: Boolean
+        get() = sp.getBoolean("widget_undo_alarm", false)
+        set(v) { sp.edit().putBoolean("widget_undo_alarm", v).apply() }
+
+    var undoTaskPreMin: Int
+        get() = sp.getInt("widget_undo_pre", 0)
+        set(v) { sp.edit().putInt("widget_undo_pre", v).apply() }
+
     var undoAt: Long
         get() = sp.getLong("widget_undo_at", 0L)
         set(v) { sp.edit().putLong("widget_undo_at", v).apply() }

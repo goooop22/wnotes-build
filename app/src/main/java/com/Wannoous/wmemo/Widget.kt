@@ -70,8 +70,12 @@ class WidgetProvider : AppWidgetProvider() {
                     p.undoTaskDue = t.dueAt
                     p.undoTaskRepeat = t.repeat
                     p.undoTaskCat = t.catId
+                    p.undoTaskAlarm = t.alarm
+                    p.undoTaskPreMin = t.preMin
                     p.undoAt = System.currentTimeMillis()
                     db.deleteTask(t.id)
+                    // A deleted task must not remind him afterwards.
+                    Alarms.cancel(context, t.id)
                 }
                 refreshAll(context)
                 return
@@ -79,14 +83,19 @@ class WidgetProvider : AppWidgetProvider() {
             ACTION_UNDO -> {
                 val p = Prefs(context)
                 if (p.undoTaskId != 0L && System.currentTimeMillis() - p.undoAt < UNDO_WINDOW) {
-                    Db(context).saveTask(
-                        Task(
-                            title = p.undoTaskTitle,
-                            dueAt = p.undoTaskDue,
-                            repeat = p.undoTaskRepeat,
-                            catId = p.undoTaskCat
-                        )
+                    val back = Task(
+                        id = p.undoTaskId,
+                        title = p.undoTaskTitle,
+                        dueAt = p.undoTaskDue,
+                        repeat = p.undoTaskRepeat,
+                        catId = p.undoTaskCat,
+                        preMin = p.undoTaskPreMin,
+                        alarm = p.undoTaskAlarm
                     )
+                    Db(context).restoreTask(back)
+                    // Put the reminder back too, otherwise «تراجع» returns a task that
+                    // never reminds him again.
+                    if (back.alarm) Alarms.schedule(context, back)
                 }
                 p.undoTaskId = 0L
                 p.undoTaskTitle = ""
@@ -269,7 +278,7 @@ class WidgetProvider : AppWidgetProvider() {
             val delIds = intArrayOf(R.id.wdel1, R.id.wdel2, R.id.wdel3, R.id.wdel4)
             for (i in 0 until 4) {
                 // While «تراجع» is on screen it takes the place of the rows.
-                if (i < shown.size && i < rows && !undoLive) {
+                if (i < shown.size && i < rows) {
                     val t = shown[i]
                     rv.setViewVisibility(rowIds[i], View.VISIBLE)
                     rv.setTextViewText(txtIds[i], t.title)
