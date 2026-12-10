@@ -282,7 +282,7 @@ fun TasksTab(db: Db, ver: Int, bump: () -> Unit, nav: (Dest) -> Unit) {
     }
     Column(Modifier.fillMaxSize()) {
         BrandBar({ nav(Dest.Settings) })
-        BigTitle("المهام", fmtDate(now))
+        BigTitle("المهام")
         LazyColumn(
             modifier = Modifier.weight(1f),
             contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 96.dp),
@@ -349,7 +349,7 @@ fun NotesTab(db: Db, ver: Int, nav: (Dest) -> Unit, bump: () -> Unit) {
     var undoLeft by remember { mutableIntStateOf(0) }
     Column(Modifier.fillMaxSize()) {
         BrandBar({ nav(Dest.Settings) })
-        BigTitle("المذكرات", "كل مذكراتك في مكان واحد")
+        BigTitle("المذكرات")
         LazyColumn(
             modifier = Modifier.weight(1f),
             contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 10.dp, bottom = 96.dp),

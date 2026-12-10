@@ -210,7 +210,7 @@ fun NotifTab(db: Db, prefs: Prefs, ver: Int, bump: () -> Unit, nav: (Dest) -> Un
             icon = Icons.Filled.NotificationsActive,
             desc = "إعدادات الإشعارات"
         )
-        BigTitle("الإشعارات", "كل إشعارات تطبيقاتك في مكان واحد")
+        BigTitle("الإشعارات")
         Surface(
             shape = RoundedCornerShape(15.dp),
             color = Card,
