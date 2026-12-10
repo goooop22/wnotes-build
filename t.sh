@@ -78,6 +78,9 @@ t 540 550
 shot 13-note-editor-dark
 adb shell input keyevent 4
 sleep 2
+t 190 2280
+shot 15-notifs-dark
+holdswipe 950 700 320 700 6000 sw-notifs-dark
 t 157 211
 shot 14-settings-dark
 

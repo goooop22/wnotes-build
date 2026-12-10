@@ -119,7 +119,6 @@ fun AppIcon(pkg: String, label: String) {
 fun NotifTab(db: Db, prefs: Prefs, ver: Int, bump: () -> Unit, nav: (Dest) -> Unit) {
     val ctx = LocalContext.current
     var q by remember { mutableStateOf("") }
-    var onlyUnread by remember { mutableStateOf(false) }
     var appFilter by remember { mutableStateOf<String?>(null) }
     var appMenu by remember { mutableStateOf(false) }
     var confirm by remember { mutableStateOf(false) }
@@ -131,7 +130,6 @@ fun NotifTab(db: Db, prefs: Prefs, ver: Int, bump: () -> Unit, nav: (Dest) -> Un
     val apps = remember(ver) { log.logApps() }
     val filtered = all.filter { r ->
         (appFilter == null || r.pkg == appFilter) &&
-            (!onlyUnread || !r.read) &&
             (q.isBlank() || r.title.contains(q, true) || r.text.contains(q, true) || r.appLabel.contains(q, true))
     }
     val appName = apps.firstOrNull { it.first == appFilter }?.second ?: "كل التطبيقات"
@@ -184,11 +182,7 @@ fun NotifTab(db: Db, prefs: Prefs, ver: Int, bump: () -> Unit, nav: (Dest) -> Un
             horizontalArrangement = Arrangement.spacedBy(7.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            PillChip("الكل", appFilter == null && !onlyUnread) {
-                onlyUnread = false
-                appFilter = null
-            }
-            PillChip("غير مقروء", onlyUnread) { onlyUnread = true }
+            PillChip("الكل", appFilter == null) { appFilter = null }
             Box {
                 PillChip(appName, appFilter != null) { appMenu = true }
                 DropdownMenu(expanded = appMenu, onDismissRequest = { appMenu = false }) {
