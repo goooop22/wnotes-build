@@ -260,7 +260,7 @@ echo "== pinned note"
 adb shell am start -n $PKG/.MainActivity >/dev/null 2>&1
 sleep 3
 t 190 2280
-shot P-01-add-pill
+shot P-01-empty-fab
 taptext "تثبيت ملاحظة" 540 640
 sleep 1; shot P-02-dialog-empty
 taptext "اكتب الملاحظة" 540 900
@@ -380,7 +380,7 @@ t 190 2280
 shot P-10-before-delete
 taptext "حذف" 300 640
 sleep 1; shot P-11-deleted
-sleep 1; shot P-12-add-pill-back
+sleep 1; shot P-12-fab-still-there
 
 echo "== reboot check: alarms restored after boot"
 adb reboot

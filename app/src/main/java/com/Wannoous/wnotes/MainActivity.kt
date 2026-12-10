@@ -31,6 +31,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.PushPin
 import androidx.compose.material.icons.filled.EditNote
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.Warning
@@ -209,6 +210,7 @@ fun RootScaffold(
     bump: () -> Unit,
     nav: (Dest) -> Unit
 ) {
+    var pinRequest by remember { mutableIntStateOf(0) }
     Scaffold(
         containerColor = Bg,
         bottomBar = { BottomBar(tab, onTab) },
@@ -229,6 +231,14 @@ fun RootScaffold(
                     icon = { Icon(Icons.Filled.Add, contentDescription = null) },
                     text = { Text("مذكرة جديدة", fontSize = 13.5.sp, fontWeight = FontWeight.Bold) }
                 )
+            } else {
+                ExtendedFloatingActionButton(
+                    onClick = { pinRequest = pinRequest + 1 },
+                    containerColor = Blue,
+                    contentColor = Color.White,
+                    icon = { Icon(Icons.Filled.PushPin, contentDescription = null) },
+                    text = { Text("تثبيت ملاحظة", fontSize = 13.5.sp, fontWeight = FontWeight.Bold) }
+                )
             }
         }
     ) { inner ->
@@ -236,7 +246,7 @@ fun RootScaffold(
             when (tab) {
                 0 -> TasksTab(db, ver, bump, nav)
                 1 -> NotesTab(db, ver, nav, bump)
-                else -> NotifTab(db, prefs, ver, bump, nav)
+                else -> NotifTab(db, prefs, ver, bump, nav, pinRequest)
             }
         }
     }

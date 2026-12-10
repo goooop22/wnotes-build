@@ -160,7 +160,7 @@ fun AppIcon(pkg: String, label: String) {
 }
 
 @Composable
-fun NotifTab(db: Db, prefs: Prefs, ver: Int, bump: () -> Unit, nav: (Dest) -> Unit) {
+fun NotifTab(db: Db, prefs: Prefs, ver: Int, bump: () -> Unit, nav: (Dest) -> Unit, addPin: Int = 0) {
     val ctx = LocalContext.current
     var q by remember { mutableStateOf("") }
     var appFilter by remember { mutableStateOf<String?>(null) }
@@ -169,6 +169,12 @@ fun NotifTab(db: Db, prefs: Prefs, ver: Int, bump: () -> Unit, nav: (Dest) -> Un
     var pinned by remember { mutableStateOf(prefs.pinnedNote) }
     var editPin by remember { mutableStateOf(false) }
     var pinDraft by remember { mutableStateOf("") }
+    LaunchedEffect(addPin) {
+        if (addPin > 0) {
+            pinDraft = prefs.pinnedNote
+            editPin = true
+        }
+    }
     var lastDeleted by remember { mutableStateOf<Logged?>(null) }
     var undoLeft by remember { mutableIntStateOf(0) }
     val log = remember { Log(ctx) }
@@ -340,8 +346,8 @@ fun NotifTab(db: Db, prefs: Prefs, ver: Int, bump: () -> Unit, nav: (Dest) -> Un
             contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 10.dp, bottom = 96.dp),
             verticalArrangement = Arrangement.spacedBy(6.dp)
         ) {
-            item {
-                if (pinned.isNotBlank()) {
+            if (pinned.isNotBlank()) {
+                item {
                     PinnedCard(
                         pinned,
                         onEdit = { pinDraft = pinned; editPin = true },
@@ -350,11 +356,6 @@ fun NotifTab(db: Db, prefs: Prefs, ver: Int, bump: () -> Unit, nav: (Dest) -> Un
                             pinned = ""
                         }
                     )
-                } else {
-                    PinAddRow {
-                        pinDraft = ""
-                        editPin = true
-                    }
                 }
             }
             if (filtered.isEmpty()) {
@@ -746,35 +747,6 @@ fun PinnedCard(text: String, onEdit: () -> Unit, onDelete: () -> Unit) {
                 color = Ink,
                 lineHeight = 21.sp,
                 modifier = Modifier.padding(top = 4.dp)
-            )
-        }
-    }
-}
-
-@Composable
-fun PinAddRow(onClick: () -> Unit) {
-    Box(
-        modifier = Modifier
-            .height(34.dp)
-            .border(1.dp, Line, RoundedCornerShape(50))
-            .clickable { onClick() }
-            .padding(horizontal = 13.dp),
-        contentAlignment = Alignment.Center
-    ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Icon(
-                Icons.Filled.PinOn,
-                contentDescription = null,
-                tint = Grey2,
-                modifier = Modifier.size(13.dp)
-            )
-            Spacer(Modifier.width(5.dp))
-            Text(
-                "تثبيت ملاحظة",
-                fontSize = 11.5.sp,
-                fontWeight = FontWeight.SemiBold,
-                color = Grey2,
-                maxLines = 1
             )
         }
     }
