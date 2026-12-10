@@ -336,7 +336,7 @@ fun TaskEditScreen(db: Db, id: Long, ver: Int, onBack: () -> Unit, onSaved: () -
                 decorationBox = { inner ->
                     if (title.isEmpty()) {
                         Text(
-                            s("اكتب عنوان المهمة", "Write the task title"),
+                            s("عنوان المهمة", "Task title"),
                             color = Grey2,
                             fontSize = 18.sp,
                             fontWeight = FontWeight.Bold
