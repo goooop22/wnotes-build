@@ -91,7 +91,11 @@ object Pinned {
             .setCategory(NotificationCompat.CATEGORY_STATUS)
             .setContentIntent(openPi(ctx))
         try {
-            NotificationManagerCompat.from(ctx).notify(tag(r.id), NID, b.build())
+            val n = b.build()
+            // Ongoing alone still lets the shade swipe it away on some builds; FLAG_NO_CLEAR
+            // keeps it out of the swipe and out of "clear all" until he unpins it.
+            n.flags = n.flags or android.app.Notification.FLAG_NO_CLEAR or android.app.Notification.FLAG_ONGOING_EVENT
+            NotificationManagerCompat.from(ctx).notify(tag(r.id), NID, n)
         } catch (e: SecurityException) {
         }
     }
