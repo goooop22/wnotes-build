@@ -1,10 +1,14 @@
 name: verify
 on:
   workflow_dispatch:
+  push:
+    branches: [main]
 permissions:
   contents: write
 jobs:
   v:
+    # The emulator tour is expensive, so a push only runs it when the commit message asks for it.
+    if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[tour]')
     timeout-minutes: 60
     runs-on: ubuntu-latest
     steps:
