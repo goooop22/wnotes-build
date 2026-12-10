@@ -66,15 +66,28 @@ adb shell "chmod 660 /data/data/$PKG/shared_prefs/wnotes.xml"
 adb shell "restorecon -R /data/data/$PKG/shared_prefs" >/dev/null 2>&1
 adb unroot >/dev/null 2>&1; adb wait-for-device; sleep 2
 
+echo "== screen size"
+read SW SH <<< $(adb shell wm size | tr -d '\r' | awk -F'[: x]+' '{print $(NF-1), $NF}')
+echo "screen $SW x $SH"
+TABY=$((SH - 120))
+NOTESX=$((SW * 50 / 100))
+TASKSX=$((SW * 82 / 100))
+NOTIFX=$((SW * 18 / 100))
+GEARX=$((SW * 15 / 100))
+GEARY=$((SH * 9 / 100))
+SWIPE_Y=$((SH * 35 / 100))
+SWIPE_FROM=$((SW * 86 / 100))
+SWIPE_TO=$((SW * 28 / 100))
+echo "tabs y=$TABY tasks=$TASKSX notes=$NOTESX notifs=$NOTIFX gear=$GEARX,$GEARY swipe=$SWIPE_FROM->$SWIPE_TO at y=$SWIPE_Y"
+
 echo "== launch"
 # The launcher ANR dialog covers the app and swallows every tap; drop it before starting.
 adb shell am force-stop com.google.android.apps.nexuslauncher >/dev/null 2>&1
 adb shell am start -n $PKG/.MainActivity >/dev/null; sleep 8
-adb shell input keyevent 4 >/dev/null 2>&1; sleep 1
 shot 01-tasks
 
 echo "== make a note so there is something to swipe"
-t 540 2280
+t $NOTESX $TABY
 sleep 1
 taptext "مذكرة جديدة" || taptext "New note" || echo "SKIP new note button"
 sleep 1
@@ -84,7 +97,7 @@ sleep 2
 shot 02-notes
 
 echo "== hold a leftward swipe on the first note"
-adb shell input swipe 930 550 300 550 6000 &
+adb shell input swipe $SWIPE_FROM $SWIPE_Y $SWIPE_TO $SWIPE_Y 6000 &
 sleep 1.5; shot 03-swipe-a
 sleep 1.5; shot 04-swipe-b
 sleep 1.5; shot 05-swipe-c
@@ -92,11 +105,11 @@ wait
 sleep 2; shot 06-after
 
 echo "== notifications tab"
-t 190 2280; shot 07-notifs
+t $NOTIFX $TABY; shot 07-notifs
 
 echo "== developer page"
-t 540 2280; sleep 1
-t 157 211
+t $NOTESX $TABY; sleep 1
+t $GEARX $GEARY
 sleep 1
 taptext "عن المطور" || taptext "About the developer" || echo "SKIP dev row"
 sleep 2; shot 08-dev
