@@ -36,6 +36,31 @@ PY
   if [ -n "$xy" ]; then echo "tap '$1' at $xy"; adb shell input tap $xy; else echo "tap '$1' fallback"; adb shell input tap $2 $3; fi
   sleep 2
 }
+tapdesc() {
+  adb shell uiautomator dump /sdcard/u.xml >/dev/null 2>&1
+  adb shell cat /sdcard/u.xml > /tmp/u.xml 2>/dev/null
+  local xy=$(python3 - "$1" <<'PYEOF'
+import sys, re
+txt = sys.argv[1]
+try:
+    s = open('/tmp/u.xml', encoding='utf-8', errors='ignore').read()
+except Exception:
+    s = ''
+out = ''
+for m in re.finditer(r'<node\b[^>]*>', s):
+    tag = m.group(0)
+    d = re.search(r'content-desc="([^"]*)"', tag)
+    b = re.search(r'bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', tag)
+    if d and b and d.group(1).strip() == txt:
+        x1, y1, x2, y2 = map(int, b.groups())
+        out = '%d %d' % ((x1 + x2) // 2, (y1 + y2) // 2)
+        break
+print(out)
+PYEOF
+)
+  if [ -n "$xy" ]; then echo "tapdesc '$1' at $xy"; adb shell input tap $xy; else echo "tapdesc '$1' NOT FOUND"; fi
+  sleep 2
+}
 type_text() {
   if [ "$HAVE_ADBK" = "1" ]; then
     adb shell am broadcast -a ADB_INPUT_TEXT --es msg "$1" >/dev/null 2>&1
@@ -241,6 +266,31 @@ type_text " بعد التعديل"
 sleep 1
 taptext "حفظ" 800 1400
 sleep 1; shot P-09-edited
+
+echo "== pinned notifications"
+tapdesc "تثبيت محمد"
+sleep 1; shot P-20-one-pinned
+tapdesc "تثبيت منبه"
+sleep 1; shot P-21-two-pinned
+startapp
+t 190 2280
+sleep 1; shot P-22-pinned-after-restart
+tapdesc "تثبيت فاتورة جديدة"
+sleep 1; shot P-23-three-pinned
+taptext "كل التطبيقات" 900 520
+taptext "Gmail" 540 700
+sleep 1; shot P-24-pinned-with-filter
+tapdesc "إلغاء تثبيت فاتورة جديدة"
+sleep 1; shot P-25-unpinned-with-filter
+taptext "Gmail" 900 520
+taptext "كل التطبيقات" 540 700
+taptext "ابحث في الإشعارات" 540 400
+type_text "what"
+sleep 2; shot P-26-pinned-with-search
+tapdesc "إلغاء تثبيت محمد"
+sleep 1; shot P-27-unpinned-in-search
+adb shell input keyevent 67 67 67 67 67 67 67
+sleep 1; shot P-28-search-cleared
 
 echo "== backup contains the pinned note"
 t 157 211

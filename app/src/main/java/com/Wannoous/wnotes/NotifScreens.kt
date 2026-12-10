@@ -37,6 +37,8 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material.icons.filled.PushPin
+import androidx.compose.material.icons.outlined.PushPin as PushPinOff
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.material.icons.filled.DragHandle
 import androidx.compose.material.icons.filled.Apps
 import androidx.compose.material.icons.filled.ArrowDropDown
@@ -185,6 +187,11 @@ fun NotifTab(db: Db, prefs: Prefs, ver: Int, bump: () -> Unit, nav: (Dest) -> Un
     val filtered = all.filterIndexed { i, r ->
         (appFilter == null || r.pkg == appFilter) && matchesAll(hay[i], tokens)
     }
+    val shown = filtered.sortedWith(
+        compareByDescending<Logged> { it.pinTs > 0 }
+            .thenBy { if (it.pinTs > 0) it.pinTs else 0L }
+            .thenByDescending { it.ts }
+    )
     val listState = rememberLazyListState()
     val appName = apps.firstOrNull { it.first == appFilter }?.second ?: "كل التطبيقات"
 
@@ -351,7 +358,7 @@ fun NotifTab(db: Db, prefs: Prefs, ver: Int, bump: () -> Unit, nav: (Dest) -> Un
             if (filtered.isEmpty()) {
                 item { EmptyLine(if (all.isEmpty()) "لا إشعارات في السجل بعد" else "لا نتائج") }
             }
-            items(filtered, key = { it.id }) { r ->
+            items(shown, key = { it.id }) { r ->
                 SwipeToDelete(
                     shape = RoundedCornerShape(15.dp),
                     onDelete = {
@@ -361,12 +368,17 @@ fun NotifTab(db: Db, prefs: Prefs, ver: Int, bump: () -> Unit, nav: (Dest) -> Un
                         bump()
                     }
                 ) {
+                    val on = r.pinTs > 0
                     Surface(
                     shape = RoundedCornerShape(15.dp),
-                    color = Card,
+                    color = if (on) lerp(Card, Amber, 0.10f) else Card,
                     shadowElevation = 1.dp,
                     modifier = Modifier
                         .fillMaxWidth()
+                        .then(
+                            if (on) Modifier.border(1.dp, Amber.copy(alpha = 0.35f), RoundedCornerShape(15.dp))
+                            else Modifier
+                        )
                         .clickable {
                             log.logMarkRead(r.id)
                             bump()
@@ -388,6 +400,14 @@ fun NotifTab(db: Db, prefs: Prefs, ver: Int, bump: () -> Unit, nav: (Dest) -> Un
                                     overflow = TextOverflow.Ellipsis
                                 )
                                 Text(fmtClock(r.ts), fontSize = 10.5.sp, color = Grey2)
+                                Spacer(Modifier.width(3.dp))
+                                RowPin(
+                                    on,
+                                    if (r.title.isNotBlank()) r.title else r.appLabel
+                                ) {
+                                    log.logSetPin(r.id, if (on) 0L else System.currentTimeMillis())
+                                    bump()
+                                }
                             }
                             if (r.title.isNotBlank()) {
                                 Text(
@@ -657,6 +677,24 @@ fun AppOrderScreen(prefs: Prefs, onBack: () -> Unit, onChanged: () -> Unit) {
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun RowPin(pinned: Boolean, label: String, onToggle: () -> Unit) {
+    Box(
+        modifier = Modifier
+            .size(28.dp)
+            .clip(CircleShape)
+            .clickable { onToggle() },
+        contentAlignment = Alignment.Center
+    ) {
+        Icon(
+            if (pinned) Icons.Filled.PushPin else PushPinOff,
+            contentDescription = if (pinned) "إلغاء تثبيت $label" else "تثبيت $label",
+            tint = if (pinned) Amber else Grey2.copy(alpha = 0.5f),
+            modifier = Modifier.size(15.dp)
+        )
     }
 }
 

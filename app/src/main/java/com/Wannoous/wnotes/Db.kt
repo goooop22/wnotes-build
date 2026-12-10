@@ -39,7 +39,8 @@ data class Logged(
     val title: String = "",
     val text: String = "",
     val ts: Long = 0L,
-    val read: Boolean = false
+    val read: Boolean = false,
+    val pinTs: Long = 0L
 )
 
 class Db(ctx: Context) : SQLiteOpenHelper(ctx.applicationContext, "wnotes.db", null, 2) {

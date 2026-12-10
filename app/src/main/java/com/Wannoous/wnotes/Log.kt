@@ -11,16 +11,20 @@ import android.database.sqlite.SQLiteOpenHelper
  * Android's automatic backup and device-to-device transfer can exclude exactly
  * this store while the user's own tasks and notes stay backed up.
  */
-class Log(ctx: Context) : SQLiteOpenHelper(ctx.applicationContext, "notif_log.db", null, 1) {
+class Log(ctx: Context) : SQLiteOpenHelper(ctx.applicationContext, "notif_log.db", null, 2) {
 
     override fun onCreate(db: SQLiteDatabase) {
         db.execSQL(
             "CREATE TABLE notif_log(id INTEGER PRIMARY KEY AUTOINCREMENT, pkg TEXT, app_label TEXT, " +
-                "title TEXT, body TEXT, ts INTEGER, read INTEGER)"
+                "title TEXT, body TEXT, ts INTEGER, read INTEGER, pinTs INTEGER NOT NULL DEFAULT 0)"
         )
     }
 
-    override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {}
+    override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
+        if (oldVersion < 2) {
+            db.execSQL("ALTER TABLE notif_log ADD COLUMN pinTs INTEGER NOT NULL DEFAULT 0")
+        }
+    }
 
     private fun <T> query(sql: String, args: Array<String> = emptyArray(), map: (Cursor) -> T): List<T> {
         val out = ArrayList<T>()
@@ -51,27 +55,31 @@ class Log(ctx: Context) : SQLiteOpenHelper(ctx.applicationContext, "notif_log.db
     }
 
     fun log(): List<Logged> = query(
-        "SELECT id, pkg, app_label, title, body, ts, read FROM notif_log ORDER BY ts DESC LIMIT 400"
+        "SELECT id, pkg, app_label, title, body, ts, read, pinTs FROM notif_log ORDER BY ts DESC LIMIT 400"
     ) { c ->
         Logged(
             c.getLong(0), c.getString(1) ?: "", c.getString(2) ?: "",
-            c.getString(3) ?: "", c.getString(4) ?: "", c.getLong(5), c.getInt(6) != 0
+            c.getString(3) ?: "", c.getString(4) ?: "", c.getLong(5), c.getInt(6) != 0, c.getLong(7)
         )
     }
 
     fun logItem(id: Long): Logged? = query(
-        "SELECT id, pkg, app_label, title, body, ts, read FROM notif_log WHERE id = ?",
+        "SELECT id, pkg, app_label, title, body, ts, read, pinTs FROM notif_log WHERE id = ?",
         arrayOf(id.toString())
     ) { c ->
         Logged(
             c.getLong(0), c.getString(1) ?: "", c.getString(2) ?: "",
-            c.getString(3) ?: "", c.getString(4) ?: "", c.getLong(5), c.getInt(6) != 0
+            c.getString(3) ?: "", c.getString(4) ?: "", c.getLong(5), c.getInt(6) != 0, c.getLong(7)
         )
     }.firstOrNull()
 
     fun logCount(): Int = query("SELECT COUNT(*) FROM notif_log") { it.getInt(0) }.firstOrNull() ?: 0
 
     fun logUnread(): Int = query("SELECT COUNT(*) FROM notif_log WHERE read = 0") { it.getInt(0) }.firstOrNull() ?: 0
+
+    fun logSetPin(id: Long, pinTs: Long) {
+        writableDatabase.execSQL("UPDATE notif_log SET pinTs = ? WHERE id = ?", arrayOf<Any>(pinTs, id))
+    }
 
     fun logMarkRead(id: Long) {
         writableDatabase.execSQL("UPDATE notif_log SET read = 1 WHERE id = ?", arrayOf<Any>(id))
