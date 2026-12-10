@@ -232,9 +232,73 @@ fun TaskEditScreen(db: Db, id: Long, ver: Int, onBack: () -> Unit, onSaved: () -
         try { titleFocus.requestFocus() } catch (e: Exception) { }
     }
 
+    var daysOpen by remember { mutableStateOf(false) }
+    val repDaysLabel = WEEK_ORDER.filter { repDays.contains(it) }.joinToString(s(" و", " and ")) { weekName(it) }
     val dueWeekday = isoWeekday(cal(due).get(Calendar.DAY_OF_WEEK))
     val firstOcc = if (repeat == "days" && repDays.isNotEmpty() && !repDays.contains(dueWeekday))
         nextOnChosenDays(due, repDays) else due
+    // The repeat is always spelled out, so the control, the words and the alarm agree.
+    val repeatWords = when {
+        repeat == "daily" -> s("كل يوم", "Every day")
+        repeat == "weekly" -> s("كل ", "Every ") + fmtWeekday(due)
+        repeat == "days" -> if (repDays.isEmpty()) s("اختر الأيام", "Choose the days") else repDaysLabel
+        else -> s("مرة واحدة", "Once")
+    }
+
+    // أيام محددة opens a real picker: he ticks the weekdays and the row reads them back.
+    if (daysOpen) {
+        AlertDialog(
+            onDismissRequest = { daysOpen = false },
+            containerColor = Card,
+            confirmButton = {
+                TextButton(onClick = {
+                    if (repDays.isEmpty()) repeat = "none"
+                    daysOpen = false
+                }) { Text(s("تم", "Done"), color = Blue, fontWeight = FontWeight.Bold) }
+            },
+            dismissButton = {
+                TextButton(onClick = {
+                    if (repDays.isEmpty()) repeat = "none"
+                    daysOpen = false
+                }) { Text(s("إلغاء", "Cancel"), color = Grey) }
+            },
+            title = { DlgTitle(s("أيام التكرار", "Repeat days")) },
+            text = {
+                Column {
+                    WEEK_ORDER.chunked(4).forEach { rowDays ->
+                        Row(
+                            Modifier
+                                .fillMaxWidth()
+                                .padding(bottom = 8.dp),
+                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            rowDays.forEach { d ->
+                                val on = repDays.contains(d)
+                                Box(
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .height(38.dp)
+                                        .background(if (on) Blue else Card2, RoundedCornerShape(50))
+                                        .clickable { repDays = if (on) repDays - d else repDays + d },
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Text(
+                                        weekName(d),
+                                        fontSize = 11.5.sp,
+                                        fontWeight = FontWeight.SemiBold,
+                                        color = if (on) Color.White else ChipInk,
+                                        maxLines = 1
+                                    )
+                                }
+                            }
+                            repeat(4 - rowDays.size) { Spacer(Modifier.weight(1f)) }
+                        }
+                    }
+                }
+            }
+        )
+    }
+
 
     Column(Modifier.fillMaxSize()) {
         TopBackBar(if (existing == null) s("مهمة جديدة", "New task") else s("تعديل المهمة", "Edit the task"), onBack) {
@@ -314,6 +378,7 @@ fun TaskEditScreen(db: Db, id: Long, ver: Int, onBack: () -> Unit, onSaved: () -
                     TaskDivider()
                     TaskSegRow(
                         s("التكرار", "Repeat"),
+                        repeatWords,
                         listOf(s("مرة", "Once"), s("يومي", "Daily"), s("أسبوعي", "Weekly"), s("أيام", "Days")),
                         when (repeat) {
                             "daily" -> 1
@@ -322,11 +387,11 @@ fun TaskEditScreen(db: Db, id: Long, ver: Int, onBack: () -> Unit, onSaved: () -
                             else -> 0
                         }
                     ) { i ->
-                        repeat = when (i) {
-                            1 -> "daily"
-                            2 -> "weekly"
-                            3 -> "days"
-                            else -> "none"
+                        when (i) {
+                            1 -> repeat = "daily"
+                            2 -> repeat = "weekly"
+                            3 -> { repeat = "days"; daysOpen = true }
+                            else -> repeat = "none"
                         }
                     }
                     TaskDivider()
@@ -348,41 +413,11 @@ fun TaskEditScreen(db: Db, id: Long, ver: Int, onBack: () -> Unit, onSaved: () -
                 }
             }
 
-            // The chosen days only exist when the repeat needs them.
-            if (repeat == "days") {
-                Spacer(Modifier.height(8.dp))
-                Row(
-                    Modifier
-                        .fillMaxWidth()
-                        .horizontalScroll(rememberScrollState()),
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)
-                ) {
-                    WEEK_ORDER.forEach { d ->
-                        val on = repDays.contains(d)
-                        Box(
-                            modifier = Modifier
-                                .height(32.dp)
-                                .background(if (on) Blue else Card2, RoundedCornerShape(50))
-                                .clickable { repDays = if (on) repDays - d else repDays + d }
-                                .padding(horizontal = 12.dp),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Text(
-                                weekName(d),
-                                fontSize = 11.sp,
-                                fontWeight = FontWeight.SemiBold,
-                                color = if (on) Color.White else ChipInk,
-                                maxLines = 1
-                            )
-                        }
-                    }
-                }
-            }
-
             // One line, once: when the first alarm actually is.
             Spacer(Modifier.height(12.dp))
             Text(
-                s("أول تنبيه: ", "First reminder: ") + fmtDayMonth(firstOcc) + s("، ", ", ") + fmtTime(firstOcc),
+                s("أول تنبيه: ", "First reminder: ") + fmtDayMonth(firstOcc) + s("، ", ", ") + fmtTime(firstOcc) +
+                    if (repeat == "none") "" else " · " + repeatWords,
                 fontSize = 12.5.sp,
                 fontWeight = FontWeight.SemiBold,
                 color = Blue,
@@ -523,9 +558,28 @@ private fun TaskPickRow(icon: androidx.compose.ui.graphics.vector.ImageVector, v
 }
 
 @Composable
-private fun TaskSegRow(label: String, options: List<String>, selected: Int, onPick: (Int) -> Unit) {
+private fun TaskSegRow(
+    label: String,
+    value: String? = null,
+    options: List<String>,
+    selected: Int,
+    onPick: (Int) -> Unit
+) {
     Column(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 11.dp)) {
-        Text(label, fontSize = 11.5.sp, fontWeight = FontWeight.SemiBold, color = Grey2)
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Text(label, fontSize = 11.5.sp, fontWeight = FontWeight.SemiBold, color = Grey2)
+            if (value != null) {
+                Spacer(Modifier.weight(1f))
+                Text(
+                    value,
+                    fontSize = 12.5.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = Ink,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+        }
         Spacer(Modifier.height(7.dp))
         Row(
             Modifier
