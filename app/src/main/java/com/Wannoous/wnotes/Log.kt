@@ -1,0 +1,82 @@
+package com.Wannoous.wnotes
+
+import android.content.ContentValues
+import android.content.Context
+import android.database.Cursor
+import android.database.sqlite.SQLiteDatabase
+import android.database.sqlite.SQLiteOpenHelper
+
+/**
+ * Captured notifications live in their own database file (notif_log.db) so that
+ * Android's automatic backup and device-to-device transfer can exclude exactly
+ * this store while the user's own tasks and notes stay backed up.
+ */
+class Log(ctx: Context) : SQLiteOpenHelper(ctx.applicationContext, "notif_log.db", null, 1) {
+
+    override fun onCreate(db: SQLiteDatabase) {
+        db.execSQL(
+            "CREATE TABLE notif_log(id INTEGER PRIMARY KEY AUTOINCREMENT, pkg TEXT, app_label TEXT, " +
+                "title TEXT, body TEXT, ts INTEGER, read INTEGER)"
+        )
+    }
+
+    override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {}
+
+    private fun <T> query(sql: String, args: Array<String> = emptyArray(), map: (Cursor) -> T): List<T> {
+        val out = ArrayList<T>()
+        val c = readableDatabase.rawQuery(sql, args)
+        try {
+            while (c.moveToNext()) out.add(map(c))
+        } finally {
+            c.close()
+        }
+        return out
+    }
+
+    fun logInsert(pkg: String, label: String, title: String, text: String, ts: Long) {
+        val v = ContentValues()
+        v.put("pkg", pkg)
+        v.put("app_label", label)
+        v.put("title", title)
+        v.put("body", text)
+        v.put("ts", ts)
+        v.put("read", 0)
+        writableDatabase.insert("notif_log", null, v)
+    }
+
+    fun logTrim(keep: Int) {
+        writableDatabase.execSQL(
+            "DELETE FROM notif_log WHERE id NOT IN (SELECT id FROM notif_log ORDER BY ts DESC LIMIT " + keep + ")"
+        )
+    }
+
+    fun log(): List<Logged> = query(
+        "SELECT id, pkg, app_label, title, body, ts, read FROM notif_log ORDER BY ts DESC LIMIT 400"
+    ) { c ->
+        Logged(
+            c.getLong(0), c.getString(1) ?: "", c.getString(2) ?: "",
+            c.getString(3) ?: "", c.getString(4) ?: "", c.getLong(5), c.getInt(6) != 0
+        )
+    }
+
+    fun logCount(): Int = query("SELECT COUNT(*) FROM notif_log") { it.getInt(0) }.firstOrNull() ?: 0
+
+    fun logUnread(): Int = query("SELECT COUNT(*) FROM notif_log WHERE read = 0") { it.getInt(0) }.firstOrNull() ?: 0
+
+    fun logMarkRead(id: Long) {
+        writableDatabase.execSQL("UPDATE notif_log SET read = 1 WHERE id = ?", arrayOf<Any>(id))
+    }
+
+    fun logClear() {
+        writableDatabase.execSQL("DELETE FROM notif_log")
+    }
+
+    fun logAutoClear(days: Int) {
+        val cut = System.currentTimeMillis() - days * 86400000L
+        writableDatabase.execSQL("DELETE FROM notif_log WHERE ts < ?", arrayOf<Any>(cut))
+    }
+
+    fun logApps(): List<Pair<String, String>> = query(
+        "SELECT pkg, app_label FROM notif_log GROUP BY pkg ORDER BY COUNT(*) DESC"
+    ) { c -> (c.getString(0) ?: "") to (c.getString(1) ?: "") }
+}

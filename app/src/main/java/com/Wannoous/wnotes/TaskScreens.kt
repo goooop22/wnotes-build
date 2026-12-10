@@ -68,7 +68,7 @@ private fun DatePickButton(text: String, icon: androidx.compose.ui.graphics.vect
 }
 
 @Composable
-fun TaskEditScreen(db: Db, id: Long, ver: Int, onBack: () -> Unit, onSaved: () -> Unit) {
+fun TaskEditScreen(db: Db, id: Long, ver: Int, onBack: () -> Unit, onSaved: () -> Unit, nav: (Dest) -> Unit) {
     val ctx = LocalContext.current
     val existing = remember(id) { if (id == 0L) null else db.task(id) }
     var title by remember { mutableStateOf(existing?.title ?: "") }
@@ -225,13 +225,25 @@ fun TaskEditScreen(db: Db, id: Long, ver: Int, onBack: () -> Unit, onSaved: () -
                 Switch(checked = alarm, onCheckedChange = { alarm = it })
             }
 
+            val ready = readiness(ctx)
             Text(
-                "مسموح له بالعمل بلا قيود البطارية، فلا يتأجل التنبيه ولا يُلغى.",
+                readinessText(ready),
                 fontSize = 11.5.sp,
-                color = Grey2,
+                color = if (ready.ok) Green else Color(0xFFB07A00),
                 lineHeight = 18.sp,
                 modifier = Modifier.padding(start = 6.dp, top = 8.dp, end = 6.dp)
             )
+            if (!ready.ok) {
+                Text(
+                    "إصلاح الصلاحيات",
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = Blue,
+                    modifier = Modifier
+                        .padding(start = 6.dp, top = 4.dp)
+                        .clickable { nav(Dest.Settings) }
+                )
+            }
 
             Spacer(Modifier.height(14.dp))
             Box(
@@ -453,13 +465,25 @@ fun TaskDetailScreen(
                     onChange()
                 })
             }
+            val ready = readiness(ctx)
             Text(
-                "مسموح له بالعمل بلا قيود البطارية، فلا يتأجل التنبيه ولا يُلغى.",
+                readinessText(ready),
                 fontSize = 11.5.sp,
-                color = Grey2,
+                color = if (ready.ok) Green else Color(0xFFB07A00),
                 lineHeight = 18.sp,
                 modifier = Modifier.padding(start = 6.dp, top = 8.dp, end = 6.dp)
             )
+            if (!ready.ok) {
+                Text(
+                    "إصلاح الصلاحيات",
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = Blue,
+                    modifier = Modifier
+                        .padding(start = 6.dp, top = 4.dp)
+                        .clickable { nav(Dest.Settings) }
+                )
+            }
 
             Spacer(Modifier.height(16.dp))
             Box(

@@ -302,13 +302,38 @@ fun BackupScreen(db: Db, prefs: Prefs, onBack: () -> Unit) {
     val ctx = LocalContext.current
     var info by remember { mutableStateOf("") }
     var ver by remember { mutableStateOf(0) }
+    var confirmExport by remember { mutableStateOf(false) }
+    val log = remember { Log(ctx) }
+    val catCount = remember(ver) { db.cats().size }
+
+    val doExport: () -> Unit = {
+        val json = exportJson(db, log)
+        val name = "WNotes-" + SimpleDateFormat("yyyy-MM-dd-HHmm", Locale.US).format(Date()) + ".json"
+        try {
+            val values = ContentValues()
+            values.put(MediaStore.Downloads.DISPLAY_NAME, name)
+            values.put(MediaStore.Downloads.MIME_TYPE, "application/json")
+            values.put(MediaStore.Downloads.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS + "/W Notes")
+            val uri = ctx.contentResolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values)
+            if (uri != null) {
+                ctx.contentResolver.openOutputStream(uri)?.use { it.write(json.toByteArray()) }
+                prefs.lastBackup = System.currentTimeMillis()
+                info = "تم الحفظ في مجلد التنزيلات: " + name
+                ver++
+            } else {
+                info = "تعذر الحفظ."
+            }
+        } catch (e: Exception) {
+            info = "تعذر الحفظ."
+        }
+    }
 
     val importer = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) {
             try {
                 val text = ctx.contentResolver.openInputStream(uri)?.bufferedReader()?.use { it.readText() }
                 if (text != null) {
-                    val n = importJson(db, text)
+                    val n = importJson(db, log, text)
                     WidgetProvider.refreshAll(ctx)
                     ver++
                     info = "تم استيراد $n عنصراً."
@@ -321,7 +346,7 @@ fun BackupScreen(db: Db, prefs: Prefs, onBack: () -> Unit) {
 
     val taskCount = remember(ver) { db.tasks().size }
     val noteCount = remember(ver) { db.notes().size }
-    val logCount = remember(ver) { db.logCount() }
+    val logCount = remember(ver) { log.logCount() }
 
     Column(Modifier.fillMaxSize()) {
         TopBackBar("النسخ الاحتياطي", onBack)
@@ -363,27 +388,7 @@ fun BackupScreen(db: Db, prefs: Prefs, onBack: () -> Unit) {
                             .fillMaxWidth()
                             .height(42.dp)
                             .background(Color.White, RoundedCornerShape(12.dp))
-                            .clickable {
-                                val json = exportJson(db)
-                                val name = "WNotes-" + SimpleDateFormat("yyyy-MM-dd-HHmm", Locale.US).format(Date()) + ".json"
-                                try {
-                                    val values = ContentValues()
-                                    values.put(MediaStore.Downloads.DISPLAY_NAME, name)
-                                    values.put(MediaStore.Downloads.MIME_TYPE, "application/json")
-                                    values.put(MediaStore.Downloads.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS + "/W Notes")
-                                    val uri = ctx.contentResolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values)
-                                    if (uri != null) {
-                                        ctx.contentResolver.openOutputStream(uri)?.use { it.write(json.toByteArray()) }
-                                        prefs.lastBackup = System.currentTimeMillis()
-                                        info = "تم الحفظ في مجلد التنزيلات: " + name
-                                        ver++
-                                    } else {
-                                        info = "تعذر الحفظ."
-                                    }
-                                } catch (e: Exception) {
-                                    info = "تعذر الحفظ."
-                                }
-                            },
+                            .clickable { confirmExport = true },
                         contentAlignment = Alignment.Center
                     ) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -402,7 +407,7 @@ fun BackupScreen(db: Db, prefs: Prefs, onBack: () -> Unit) {
                 Text(info, fontSize = 12.sp, color = Green, modifier = Modifier.padding(start = 6.dp, top = 10.dp))
             }
             Text(
-                "النسخة تشمل المهام والمذكرات والتصنيفات وسجل الإشعارات.",
+                "النسخة تشمل المهام والمذكرات والتصنيفات وسجل الإشعارات. تسألك عن المحتوى ومكان الحفظ قبل الكتابة.",
                 fontSize = 11.5.sp,
                 color = Grey2,
                 lineHeight = 18.sp,
@@ -411,9 +416,42 @@ fun BackupScreen(db: Db, prefs: Prefs, onBack: () -> Unit) {
             Spacer(Modifier.height(30.dp))
         }
     }
+
+    if (confirmExport) {
+        AlertDialog(
+            onDismissRequest = { confirmExport = false },
+            confirmButton = {
+                TextButton(onClick = {
+                    confirmExport = false
+                    doExport()
+                }) { Text("نسخ الآن", color = Blue, fontWeight = FontWeight.Bold) }
+            },
+            dismissButton = {
+                TextButton(onClick = { confirmExport = false }) { Text("إلغاء", color = Grey) }
+            },
+            title = { Text("نسخ احتياطي", fontWeight = FontWeight.Bold) },
+            text = {
+                Column {
+                    Text(
+                        "تشمل النسخة: $taskCount مهمة، $noteCount مذكرة، $catCount تصنيفاً، $logCount إشعاراً.",
+                        fontSize = 13.sp,
+                        color = Ink2,
+                        lineHeight = 21.sp
+                    )
+                    Text(
+                        "مكان الحفظ: مجلد التنزيلات › W Notes › WNotes-<التاريخ>.json",
+                        fontSize = 12.5.sp,
+                        color = Grey,
+                        lineHeight = 21.sp,
+                        modifier = Modifier.padding(top = 8.dp)
+                    )
+                }
+            }
+        )
+    }
 }
 
-private fun exportJson(db: Db): String {
+private fun exportJson(db: Db, log: Log): String {
     val root = JSONObject()
     val tasks = JSONArray()
     db.tasks().forEach { t ->
@@ -446,7 +484,7 @@ private fun exportJson(db: Db): String {
     }
     root.put("cats", cats)
     val logs = JSONArray()
-    db.log().forEach { l ->
+    log.log().forEach { l ->
         val o = JSONObject()
         o.put("pkg", l.pkg)
         o.put("label", l.appLabel)
@@ -459,7 +497,7 @@ private fun exportJson(db: Db): String {
     return root.toString()
 }
 
-private fun importJson(db: Db, text: String): Int {
+private fun importJson(db: Db, log: Log, text: String): Int {
     var count = 0
     val root = JSONObject(text)
     val tasks = root.optJSONArray("tasks")
@@ -501,7 +539,7 @@ private fun importJson(db: Db, text: String): Int {
     if (logs != null) {
         for (i in 0 until logs.length()) {
             val o = logs.getJSONObject(i)
-            db.logInsert(o.optString("pkg"), o.optString("label"), o.optString("title"), o.optString("text"), o.optLong("ts", System.currentTimeMillis()))
+            log.logInsert(o.optString("pkg"), o.optString("label"), o.optString("title"), o.optString("text"), o.optLong("ts", System.currentTimeMillis()))
             count++
         }
     }

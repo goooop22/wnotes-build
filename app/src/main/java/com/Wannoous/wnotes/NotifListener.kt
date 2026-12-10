@@ -23,9 +23,9 @@ class NotifListener : NotificationListenerService() {
                 if (big.isNotEmpty()) text = big
             }
             if (title.isEmpty() && text.isEmpty()) return
-            val db = Db(this)
-            db.logInsert(s.packageName, label(s.packageName), title, text, s.postTime)
-            db.logTrim(500)
+            val log = Log(this)
+            log.logInsert(s.packageName, label(s.packageName), title, text, s.postTime)
+            log.logTrim(500)
         } catch (e: Exception) {
         }
     }

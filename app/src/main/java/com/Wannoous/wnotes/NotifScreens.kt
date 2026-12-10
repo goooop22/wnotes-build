@@ -118,9 +118,10 @@ fun NotifTab(db: Db, prefs: Prefs, ver: Int, bump: () -> Unit, nav: (Dest) -> Un
     var appFilter by remember { mutableStateOf<String?>(null) }
     var appMenu by remember { mutableStateOf(false) }
     var confirm by remember { mutableStateOf(false) }
+    val log = remember { Log(ctx) }
     val access = remember(ver) { hasNotifAccess(ctx) }
-    val all = remember(ver) { db.log() }
-    val apps = remember(ver) { db.logApps() }
+    val all = remember(ver) { log.log() }
+    val apps = remember(ver) { log.logApps() }
     val filtered = all.filter { r ->
         (appFilter == null || r.pkg == appFilter) &&
             (!onlyUnread || !r.read) &&
@@ -216,7 +217,7 @@ fun NotifTab(db: Db, prefs: Prefs, ver: Int, bump: () -> Unit, nav: (Dest) -> Un
                     modifier = Modifier
                         .fillMaxWidth()
                         .clickable {
-                            db.logMarkRead(r.id)
+                            log.logMarkRead(r.id)
                             bump()
                         }
                 ) {
@@ -278,7 +279,7 @@ fun NotifTab(db: Db, prefs: Prefs, ver: Int, bump: () -> Unit, nav: (Dest) -> Un
             onDismissRequest = { confirm = false },
             confirmButton = {
                 TextButton(onClick = {
-                    db.logClear()
+                    log.logClear()
                     confirm = false
                     bump()
                 }) { Text("مسح الكل", color = RedInk, fontWeight = FontWeight.Bold) }
@@ -300,13 +301,15 @@ fun NotifTab(db: Db, prefs: Prefs, ver: Int, bump: () -> Unit, nav: (Dest) -> Un
 }
 
 @Composable
-fun LogSettingsScreen(db: Db, prefs: Prefs, onBack: () -> Unit) {
+fun LogSettingsScreen(prefs: Prefs, onBack: () -> Unit) {
+    val ctx = LocalContext.current
+    val log = remember { Log(ctx) }
     var auto by remember { mutableStateOf(prefs.autoClear) }
     var days by remember { mutableIntStateOf(prefs.autoClearDays) }
     var showDays by remember { mutableStateOf(false) }
     var showExcl by remember { mutableStateOf(false) }
     var excluded by remember { mutableStateOf(prefs.excluded()) }
-    val apps = remember { db.logApps() }
+    val apps = remember { log.logApps() }
 
     Column(Modifier.fillMaxSize()) {
         TopBackBar("إعدادات السجل", onBack)
@@ -320,7 +323,7 @@ fun LogSettingsScreen(db: Db, prefs: Prefs, onBack: () -> Unit) {
                 Switch(checked = auto, onCheckedChange = {
                     auto = it
                     prefs.autoClear = it
-                    if (it) db.logAutoClear(days)
+                    if (it) log.logAutoClear(days)
                 })
             }
             Spacer(Modifier.height(9.dp))

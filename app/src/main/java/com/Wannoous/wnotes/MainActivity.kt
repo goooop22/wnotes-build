@@ -83,7 +83,8 @@ fun AppRoot() {
         ) {
             notifPerm.launch(Manifest.permission.POST_NOTIFICATIONS)
         }
-        if (prefs.autoClear) db.logAutoClear(prefs.autoClearDays)
+        if (prefs.autoClear) Log(ctx).logAutoClear(prefs.autoClearDays)
+        askExactAlarmOnce(ctx, prefs)
         bump()
     }
 
@@ -91,12 +92,12 @@ fun AppRoot() {
 
     when (val d = dest) {
         Dest.Root -> RootScaffold(db, prefs, tab, { tab = it }, ver, bump) { dest = it }
-        is Dest.TaskEdit -> TaskEditScreen(db, d.id, ver, { dest = Dest.Root }, { bump(); dest = Dest.Root })
+        is Dest.TaskEdit -> TaskEditScreen(db, d.id, ver, { dest = Dest.Root }, { bump(); dest = Dest.Root }) { dest = it }
         is Dest.TaskDetail -> TaskDetailScreen(db, d.id, ver, { dest = Dest.Root }, { bump(); dest = Dest.Root }) { dest = it }
         is Dest.NoteEdit -> NoteEditScreen(db, d.id, { dest = Dest.Root }, { bump(); dest = Dest.Root })
         Dest.Search -> SearchScreen(db, { dest = Dest.Root }) { dest = it }
         Dest.Cats -> CatsScreen(db, { dest = Dest.Root }) { bump() }
-        Dest.LogSettings -> LogSettingsScreen(db, prefs, { dest = Dest.Root })
+        Dest.LogSettings -> LogSettingsScreen(prefs, { dest = Dest.Root })
         Dest.Backup -> BackupScreen(db, prefs, { dest = Dest.Root })
         Dest.Settings -> SettingsScreen(db, prefs, { dest = Dest.Root }) { dest = it }
         Dest.NotifAccess -> NotifAccessScreen({ dest = Dest.Settings })
@@ -169,6 +170,10 @@ fun TasksTab(db: Db, ver: Int, bump: () -> Unit, nav: (Dest) -> Unit) {
     Column(Modifier.fillMaxSize()) {
         BrandBar({ nav(Dest.Search) }, { nav(Dest.Settings) })
         BigTitle("المهام", fmtDate(now))
+        val ready = readiness(ctx)
+        if (!ready.ok) {
+            PermissionBanner("التنبيهات غير مكتملة: " + ready.issues().joinToString("، ")) { nav(Dest.Settings) }
+        }
         LazyColumn(
             modifier = Modifier.weight(1f),
             contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 96.dp),

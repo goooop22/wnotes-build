@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Android 12+ (dataExtractionRules).
+  The captured-notifications store is excluded from BOTH cloud backup and
+  device-to-device transfer, which allowBackup alone does not stop on 12+.
+-->
+<data-extraction-rules>
+    <cloud-backup>
+        <exclude domain="database" path="notif_log.db" />
+        <exclude domain="database" path="notif_log.db-journal" />
+        <exclude domain="database" path="notif_log.db-wal" />
+        <exclude domain="database" path="notif_log.db-shm" />
+    </cloud-backup>
+    <device-transfer>
+        <exclude domain="database" path="notif_log.db" />
+        <exclude domain="database" path="notif_log.db-journal" />
+        <exclude domain="database" path="notif_log.db-wal" />
+        <exclude domain="database" path="notif_log.db-shm" />
+    </device-transfer>
+</data-extraction-rules>

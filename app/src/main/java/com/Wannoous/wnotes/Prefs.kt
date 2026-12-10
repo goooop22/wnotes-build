@@ -13,6 +13,10 @@ class Prefs(ctx: Context) {
         get() = sp.getInt("auto_clear_days", 7)
         set(v) { sp.edit().putInt("auto_clear_days", v).apply() }
 
+    var askedExact: Boolean
+        get() = sp.getBoolean("asked_exact", false)
+        set(v) { sp.edit().putBoolean("asked_exact", v).apply() }
+
     var lastBackup: Long
         get() = sp.getLong("last_backup", 0L)
         set(v) { sp.edit().putLong("last_backup", v).apply() }
