@@ -31,6 +31,7 @@ class WPal(
     val line2: Color,
     val redInk: Color,
     val redBg: Color,
+    val redSolid: Color,
     val green: Color,
     val amber: Color,
     val purple: Color,
@@ -57,6 +58,7 @@ val LightPal = WPal(
     line2 = Color(0xFFC9D0DE),
     redInk = Color(0xFFB3261E),
     redBg = Color(0xFFFFF5F5),
+    redSolid = Color(0xFFD92D2D),
     green = Color(0xFF12A150),
     amber = Color(0xFFE0A11B),
     purple = Color(0xFF7C5CE0),
@@ -83,6 +85,7 @@ val DarkPal = WPal(
     line2 = Color(0xFF3A4250),
     redInk = Color(0xFFFF8A80),
     redBg = Color(0xFF2A1719),
+    redSolid = Color(0xFFB03131),
     green = Color(0xFF4FD08A),
     amber = Color(0xFFF0B840),
     purple = Color(0xFFA78BFF),
@@ -161,6 +164,11 @@ val RedBg: Color
     @Composable
     @ReadOnlyComposable
     get() = LocalWPal.current.redBg
+
+val RedSolid: Color
+    @Composable
+    @ReadOnlyComposable
+    get() = LocalWPal.current.redSolid
 
 val Green: Color
     @Composable

@@ -233,7 +233,7 @@ fun RootScaffold(
         Column(Modifier.padding(inner).fillMaxSize()) {
             when (tab) {
                 0 -> TasksTab(db, ver, bump, nav)
-                1 -> NotesTab(db, ver, nav)
+                1 -> NotesTab(db, ver, nav, bump)
                 else -> NotifTab(db, prefs, ver, bump, nav)
             }
         }
@@ -259,6 +259,15 @@ fun TasksTab(db: Db, ver: Int, bump: () -> Unit, nav: (Dest) -> Unit) {
         }
         bump()
     }
+    var delTask by remember { mutableStateOf<Task?>(null) }
+    var undoLeft by remember { mutableIntStateOf(0) }
+    val removeTask: (Task) -> Unit = { t ->
+        Alarms.cancel(ctx, t.id)
+        db.deleteTask(t.id)
+        delTask = t
+        undoLeft = 5
+        bump()
+    }
     Column(Modifier.fillMaxSize()) {
         BrandBar({ nav(Dest.Search) }, { nav(Dest.Settings) })
         BigTitle("المهام", fmtDate(now))
@@ -270,7 +279,9 @@ fun TasksTab(db: Db, ver: Int, bump: () -> Unit, nav: (Dest) -> Unit) {
             if (overdue.isNotEmpty()) {
                 item { SectHeader("فات ميعادها", overdue.size, true) }
                 items(overdue) { t ->
-                    TaskCard(t, catOf(t), { toggle(t) }, { nav(Dest.TaskDetail(t.id)) })
+                    SwipeToDelete(onDelete = { removeTask(t) }) {
+                        TaskCard(t, catOf(t), { toggle(t) }, { nav(Dest.TaskDetail(t.id)) })
+                    }
                 }
             }
             item { SectHeader("اليوم", today.size) }
@@ -278,13 +289,32 @@ fun TasksTab(db: Db, ver: Int, bump: () -> Unit, nav: (Dest) -> Unit) {
                 item { EmptyLine("لا مهام اليوم") }
             }
             items(today) { t ->
-                TaskCard(t, catOf(t), { toggle(t) }, { nav(Dest.TaskDetail(t.id)) })
+                SwipeToDelete(onDelete = { removeTask(t) }) {
+                    TaskCard(t, catOf(t), { toggle(t) }, { nav(Dest.TaskDetail(t.id)) })
+                }
             }
             if (upcoming.isNotEmpty()) {
                 item { SectHeader("قادم", upcoming.size) }
                 items(upcoming) { t ->
-                    TaskCard(t, catOf(t), { toggle(t) }, { nav(Dest.TaskDetail(t.id)) })
+                    SwipeToDelete(onDelete = { removeTask(t) }) {
+                        TaskCard(t, catOf(t), { toggle(t) }, { nav(Dest.TaskDetail(t.id)) })
+                    }
                 }
+            }
+        }
+        val dt = delTask
+        if (dt != null && undoLeft > 0) {
+            LaunchedEffect(dt.id, undoLeft) {
+                kotlinx.coroutines.delay(1000)
+                undoLeft = undoLeft - 1
+                if (undoLeft == 0) delTask = null
+            }
+            UndoBar("تم مسح المهمة") {
+                val back = db.saveTask(dt.copy(id = 0L))
+                Alarms.schedule(ctx, dt.copy(id = back))
+                delTask = null
+                undoLeft = 0
+                bump()
             }
         }
     }
@@ -301,8 +331,10 @@ fun EmptyLine(text: String) {
 }
 
 @Composable
-fun NotesTab(db: Db, ver: Int, nav: (Dest) -> Unit) {
+fun NotesTab(db: Db, ver: Int, nav: (Dest) -> Unit, bump: () -> Unit) {
     val notes = remember(ver) { db.notes() }
+    var delNote by remember { mutableStateOf<Note?>(null) }
+    var undoLeft by remember { mutableIntStateOf(0) }
     Column(Modifier.fillMaxSize()) {
         BrandBar({ nav(Dest.Search) }, { nav(Dest.Settings) })
         BigTitle("المذكرات", "كل مذكراتك في مكان واحد")
@@ -315,6 +347,15 @@ fun NotesTab(db: Db, ver: Int, nav: (Dest) -> Unit) {
                 item { EmptyLine("لا مذكرات بعد") }
             }
             items(notes) { n ->
+              SwipeToDelete(
+                shape = RoundedCornerShape(16.dp),
+                onDelete = {
+                    db.deleteNote(n.id)
+                    delNote = n
+                    undoLeft = 5
+                    bump()
+                }
+              ) {
                 Surface(
                     shape = RoundedCornerShape(16.dp),
                     color = Color.White,
@@ -355,6 +396,21 @@ fun NotesTab(db: Db, ver: Int, nav: (Dest) -> Unit) {
                         }
                     }
                 }
+              }
+            }
+        }
+        val dn = delNote
+        if (dn != null && undoLeft > 0) {
+            LaunchedEffect(dn.id, undoLeft) {
+                kotlinx.coroutines.delay(1000)
+                undoLeft = undoLeft - 1
+                if (undoLeft == 0) delNote = null
+            }
+            UndoBar("تم مسح المذكرة") {
+                db.saveNote(dn.copy(id = 0L))
+                delNote = null
+                undoLeft = 0
+                bump()
             }
         }
     }
