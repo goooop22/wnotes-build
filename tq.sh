@@ -75,7 +75,7 @@ TASKSX=$((SW * 82 / 100))
 NOTIFX=$((SW * 18 / 100))
 GEARX=$((SW * 6 / 100))
 GEARY=$((SH * 9 / 100))
-SWIPE_Y=$((SH * 35 / 100))
+SWIPE_Y=$((SH * 21 / 100))
 SWIPE_FROM=$((SW * 86 / 100))
 SWIPE_TO=$((SW * 28 / 100))
 echo "tabs y=$TABY tasks=$TASKSX notes=$NOTESX notifs=$NOTIFX gear=$GEARX,$GEARY swipe=$SWIPE_FROM->$SWIPE_TO at y=$SWIPE_Y"
@@ -116,12 +116,27 @@ sleep 2; shot 06-after
 echo "== notifications tab"
 t $NOTIFX $TABY; shot 07-notifs
 
-echo "== developer page"
+echo "== settings"
 t $NOTESX $TABY; sleep 1
 t $GEARX $GEARY
 sleep 2
-shot 09-settings
-taptext "عن المطور" || taptext "About the developer" || echo "SKIP dev row"
+shot 09-settings-top
+echo "== settings text nodes"
+if dump_ui; then python3 - <<'PYEOF'
+import re
+s=open('/tmp/u.xml',encoding='utf-8',errors='ignore').read()
+for m in re.finditer(r'<node[^>]*>', s):
+    t=re.search(r'text="([^"]*)"', m.group(0))
+    d=re.search(r'content-desc="([^"]*)"', m.group(0))
+    b=re.search(r'bounds="([^"]*)"', m.group(0))
+    if (t and t.group(1)) or (d and d.group(1)):
+        print('node', repr(t.group(1) if t else ''), repr(d.group(1) if d else ''), b.group(1) if b else '')
+PYEOF
+fi
+echo "== scroll settings to the bottom"
+for i in 1 2 3; do adb shell input swipe $((SW * 50 / 100)) $((SH * 75 / 100)) $((SW * 50 / 100)) $((SH * 25 / 100)) 300; sleep 1; done
+sleep 1; shot 10-settings-bottom
+taptext "المطور" || taptext "About" || echo "SKIP dev row"
 sleep 2; shot 08-dev
 
 echo "== done"
