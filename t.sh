@@ -15,33 +15,29 @@ holdswipe() {
   wait $pid
   sleep 2; shot "$6-after"
 }
-taptext() {
-  adb shell uiautomator dump /sdcard/u.xml >/dev/null 2>&1
-  adb shell cat /sdcard/u.xml > /tmp/u.xml 2>/dev/null
-  local xy=$(python3 - "$1" <<'PY'
-import sys, re
-txt=sys.argv[1]
-try:
-    s=open('/tmp/u.xml',encoding='utf-8',errors='ignore').read()
-except Exception:
-    s=''
-out=''
-for m in re.finditer(r'text="([^"]*)"[^>]*bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', s):
-    if m.group(1).strip()==txt:
-        x1,y1,x2,y2=map(int,m.groups()[1:])
-        out='%d %d'%((x1+x2)//2,(y1+y2)//2); break
-print(out)
-PY
-)
-  if [ -n "$xy" ]; then echo "tap '$1' at $xy"; adb shell input tap $xy; else echo "tap '$1' fallback"; adb shell input tap $2 $3; fi
-  sleep 2
+dump_ui() {
+  local i
+  for i in 1 2 3; do
+    adb shell rm -f /sdcard/u.xml >/dev/null 2>&1
+    adb shell uiautomator dump /sdcard/u.xml > /tmp/dump.out 2>&1
+    adb shell cat /sdcard/u.xml > /tmp/u.xml 2>/dev/null
+    if grep -q "<hierarchy" /tmp/u.xml 2>/dev/null; then
+      echo "dump ok (try $i)"
+      return 0
+    fi
+    echo "dump retry $i: $(tr '\n' ' ' < /tmp/dump.out | cut -c1-160)"
+    sleep 2
+  done
+  echo "dump FAILED: $(tr '\n' ' ' < /tmp/dump.out | cut -c1-200)"
+  return 1
 }
-tapdesc() {
-  adb shell uiautomator dump /sdcard/u.xml >/dev/null 2>&1
-  adb shell cat /sdcard/u.xml > /tmp/u.xml 2>/dev/null
-  local xy=$(python3 - "$1" <<'PYEOF'
+
+tapfind() { # $1 = text or content-desc value, $2 = text|desc
+  if ! dump_ui; then echo "SKIP '$1' (no dump)"; return 1; fi
+  local xy=$(python3 - "$1" "$2" <<'PYEOF'
 import sys, re
 txt = sys.argv[1]
+mode = sys.argv[2]
 try:
     s = open('/tmp/u.xml', encoding='utf-8', errors='ignore').read()
 except Exception:
@@ -49,18 +45,26 @@ except Exception:
 out = ''
 for m in re.finditer(r'<node\b[^>]*>', s):
     tag = m.group(0)
-    d = re.search(r'content-desc="([^"]*)"', tag)
+    attr = 'content-desc' if mode == 'desc' else 'text'
+    d = re.search(attr + r'="([^"]*)"', tag)
     b = re.search(r'bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', tag)
     if d and b and d.group(1).strip() == txt:
         x1, y1, x2, y2 = map(int, b.groups())
-        out = '%d %d' % ((x1 + x2) // 2, (y1 + y2) // 2)
-        break
+        if x2 > x1 and y2 > y1:
+            out = '%d %d' % ((x1 + x2) // 2, (y1 + y2) // 2)
+            break
 print(out)
 PYEOF
 )
-  if [ -n "$xy" ]; then echo "tapdesc '$1' at $xy"; adb shell input tap $xy; else echo "tapdesc '$1' NOT FOUND"; fi
+  if [ -z "$xy" ]; then echo "SKIP '$1' (not on screen)"; return 1; fi
+  echo "tap $2 '$1' at $xy"
+  adb shell input tap $xy
   sleep 2
+  return 0
 }
+
+taptext() { tapfind "$1" text; }
+tapdesc() { tapfind "$1" desc; }
 type_text() {
   if [ "$HAVE_ADBK" = "1" ]; then
     adb shell am broadcast -a ADB_INPUT_TEXT --es msg "$1" >/dev/null 2>&1
@@ -214,6 +218,12 @@ sleep 9
 t 540 2213
 sleep 2
 
+echo "== dump diagnostic"
+adb shell uiautomator dump /sdcard/u0.xml 2>&1 | tail -2
+adb shell ls -l /sdcard/u0.xml 2>&1 | tail -1
+adb shell cat /sdcard/u0.xml 2>/dev/null | head -c 500
+echo
+
 echo "== seed"
 adb root; adb wait-for-device; sleep 4
 adb shell am force-stop $PKG
@@ -246,6 +256,8 @@ echo "== TOUR LIGHT (follow system, system light)"
 tour L
 
 echo "== pinned note"
+adb shell am start -n $PKG/.MainActivity >/dev/null 2>&1
+sleep 3
 t 190 2280
 shot P-01-add-pill
 taptext "تثبيت ملاحظة" 540 640
@@ -276,6 +288,9 @@ taptext "حفظ" 800 1400
 sleep 1; shot P-09-edited
 
 echo "== pinned notifications"
+adb shell am start -n $PKG/.MainActivity >/dev/null 2>&1
+sleep 3
+t 190 2280
 tapdesc "تثبيت محمد"
 sleep 1; shot P-20-one-pinned
 tapdesc "تثبيت منبه"
@@ -301,6 +316,8 @@ adb shell input keyevent 67 67 67 67 67 67 67
 sleep 1; shot P-28-search-cleared
 
 echo "== backup contains the pinned note"
+adb shell am start -n $PKG/.MainActivity >/dev/null 2>&1
+sleep 3
 t 157 211
 taptext "النسخ الاحتياطي" 540 890
 sleep 1; shot P-13-backup-screen
