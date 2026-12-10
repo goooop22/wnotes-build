@@ -201,6 +201,32 @@ tour() { # $1 = suffix
   t 157 211
   sleep 1; shot "$s-13b-settings-open"
   goback
+  echo "== swipe thresholds: notes"
+  t 540 2280
+  sleep 1
+  adb shell input swipe 950 550 780 550 400
+  sleep 1; shot "$s-16a-notes-short-snapback"
+  adb shell input swipe 540 1500 540 800 300
+  sleep 1; shot "$s-16b-notes-scroll-no-panel"
+  adb shell input swipe 950 550 300 550 500
+  sleep 1; shot "$s-16c-notes-full-delete"
+  sleep 3; shot "$s-16d-notes-after-delete"
+  echo "== swipe thresholds: tasks"
+  t 890 2280
+  sleep 1
+  adb shell input swipe 950 700 780 700 400
+  sleep 1; shot "$s-16e-tasks-short-snapback"
+  adb shell input swipe 950 700 300 700 500
+  sleep 1; shot "$s-16f-tasks-full-delete"
+  sleep 3
+  echo "== swipe thresholds: notifications"
+  t 190 2280
+  sleep 1
+  adb shell input swipe 950 900 780 900 400
+  sleep 1; shot "$s-16g-notifs-short-snapback"
+  adb shell input swipe 950 900 300 900 500
+  sleep 1; shot "$s-16h-notifs-full-delete"
+  sleep 3
   t 540 2280
   holdswipe 950 550 320 550 6000 "$s-15-swipe-undo"
 }

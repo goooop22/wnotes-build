@@ -3,6 +3,7 @@ package com.Wannoous.wnotes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -11,6 +12,8 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.matchParentSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -30,14 +33,21 @@ import androidx.compose.material.icons.filled.TaskAlt
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
-import androidx.compose.material3.SwipeToDismissBox
-import androidx.compose.material3.SwipeToDismissBoxValue
-import androidx.compose.material3.rememberSwipeToDismissBoxState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.tween
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.SpanStyle
@@ -48,6 +58,8 @@ import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import kotlin.math.roundToInt
+import kotlinx.coroutines.launch
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Density
@@ -104,39 +116,92 @@ fun SwipeToDelete(
     onDelete: () -> Unit,
     content: @Composable () -> Unit
 ) {
-    val state = rememberSwipeToDismissBoxState(
-        confirmValueChange = { v ->
-            if (v != SwipeToDismissBoxValue.Settled) {
-                onDelete()
-                true
-            } else false
+    // A swipe only becomes a delete on a deliberate drag: nothing moves for the
+    // first stretch, the row returns if he lets go early, and it only goes when
+    // the drag passes most of the row's width.
+    val density = LocalDensity.current
+    val scope = rememberCoroutineScope()
+    val widthPx = remember { mutableFloatStateOf(1f) }
+    val dx = remember { mutableFloatStateOf(0f) }
+    val armed = remember { mutableStateOf(false) }
+    val deadZone = with(density) { 48.dp.toPx() }
+    val travel = remember { mutableFloatStateOf(0f) }
+
+    fun settle(to: Float, then: () -> Unit = {}) {
+        val from = dx.floatValue
+        scope.launch {
+            val a = Animatable(from)
+            a.animateTo(to, tween(170)) { dx.floatValue = value }
+            then()
         }
-    )
-    SwipeToDismissBox(
-        state = state,
-        enableDismissFromStartToEnd = true,
-        enableDismissFromEndToStart = false,
-        backgroundContent = {
-            Box(
-                Modifier
-                    .fillMaxSize()
-                    .background(RedSolid, shape)
-                    .padding(horizontal = 18.dp),
-                contentAlignment = Alignment.CenterStart
-            ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(
-                        Icons.Filled.Delete,
-                        contentDescription = null,
-                        tint = Color.White,
-                        modifier = Modifier.size(20.dp)
-                    )
-                    Spacer(Modifier.width(7.dp))
-                    Text("مسح", fontSize = 12.5.sp, fontWeight = FontWeight.Bold, color = Color.White)
-                }
+    }
+
+    Box(
+        Modifier
+            .fillMaxWidth()
+            .onSizeChanged { widthPx.floatValue = it.width.toFloat().coerceAtLeast(1f) }
+            .pointerInput(Unit) {
+                detectHorizontalDragGestures(
+                    onDragStart = {
+                        travel.floatValue = 0f
+                        armed.value = false
+                    },
+                    onDragEnd = {
+                        val w = widthPx.floatValue
+                        val went = -dx.floatValue
+                        if (went > w * 0.62f) {
+                            settle(-w) {
+                                onDelete()
+                                dx.floatValue = 0f
+                            }
+                        } else {
+                            settle(0f)
+                        }
+                        travel.floatValue = 0f
+                        armed.value = false
+                    },
+                    onDragCancel = {
+                        settle(0f)
+                        travel.floatValue = 0f
+                        armed.value = false
+                    },
+                    onHorizontalDrag = { change, dragAmount ->
+                        travel.floatValue = travel.floatValue + kotlin.math.abs(dragAmount)
+                        if (!armed.value) {
+                            if (travel.floatValue < deadZone) {
+                                return@detectHorizontalDragGestures
+                            }
+                            armed.value = true
+                        }
+                        change.consume()
+                        val next = (dx.floatValue + dragAmount).coerceIn(-widthPx.floatValue, 0f)
+                        dx.floatValue = next
+                    }
+                )
+            }
+    ) {
+        Box(
+            Modifier
+                .matchParentSize()
+                .background(RedSolid, shape)
+                .padding(horizontal = 18.dp),
+            contentAlignment = Alignment.CenterStart
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(
+                    Icons.Filled.Delete,
+                    contentDescription = null,
+                    tint = Color.White,
+                    modifier = Modifier.size(20.dp)
+                )
+                Spacer(Modifier.width(7.dp))
+                Text("مسح", fontSize = 12.5.sp, fontWeight = FontWeight.Bold, color = Color.White)
             }
         }
-    ) { content() }
+        Box(
+            Modifier.offset { IntOffset(dx.floatValue.roundToInt(), 0) }
+        ) { content() }
+    }
 }
 
 @Composable
