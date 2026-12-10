@@ -1,0 +1,96 @@
+#!/bin/bash
+# A short tour: install, force Arabic and dark, take the three tabs, hold a leftward
+# swipe on a note, and open the developer page. It exists because the long tour has
+# never finished inside the emulator step's timeout; this one is meant to finish in
+# a few minutes and prove the screens, then grow again from there.
+mkdir -p shots
+exec > >(tee vlog.txt) 2>&1
+PKG=com.Wannoous.wmemo
+APK=app/build/outputs/apk/release/app-release.apk
+
+shot() { adb exec-out screencap -p > "shots/$1.png"; echo "shot $1"; }
+t() { adb shell input tap $1 $2; sleep 2; }
+
+dump_ui() {
+  adb shell rm -f /sdcard/u.xml >/dev/null 2>&1
+  adb shell uiautomator dump /sdcard/u.xml >/dev/null 2>&1
+  adb shell cat /sdcard/u.xml > /tmp/u.xml 2>/dev/null
+  grep -q "<hierarchy" /tmp/u.xml 2>/dev/null
+}
+
+taptext() { # tap the first view whose text contains $1
+  if ! dump_ui; then echo "SKIP taptext '$1' (no dump)"; return 1; fi
+  local xy
+  xy=$(python3 - "$1" <<'PYEOF'
+import sys, re
+t = sys.argv[1]
+s = open('/tmp/u.xml', encoding='utf-8', errors='ignore').read()
+for m in re.finditer(r'text="([^"]*)"[^>]*bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', s):
+    if t in m.group(1):
+        x = (int(m.group(2)) + int(m.group(4))) // 2
+        y = (int(m.group(3)) + int(m.group(5))) // 2
+        print(x, y)
+        break
+PYEOF
+)
+  if [ -z "$xy" ]; then echo "SKIP taptext '$1' (not on screen)"; return 1; fi
+  echo "taptext '$1' at $xy"
+  adb shell input tap $xy
+  sleep 2
+}
+
+echo "== install"
+adb install -r -g "$APK" || exit 1
+
+echo "== prefs: onboarded, Arabic, dark"
+adb root >/dev/null 2>&1; adb wait-for-device; sleep 3
+cat > /tmp/wnotes_prefs.xml <<'X'
+<?xml version='1.0' encoding='utf-8' standalone='yes' ?>
+<map>
+    <boolean name="onboarded" value="true" />
+    <int name="lang" value="1" />
+    <int name="theme_mode" value="2" />
+</map>
+X
+adb push /tmp/wnotes_prefs.xml /data/local/tmp/wnotes_prefs.xml >/dev/null
+adb shell "mkdir -p /data/data/$PKG/shared_prefs"
+adb shell "cp /data/local/tmp/wnotes_prefs.xml /data/data/$PKG/shared_prefs/wnotes.xml"
+adb shell "chown \$(stat -c %u:%g /data/data/$PKG) /data/data/$PKG/shared_prefs/wnotes.xml"
+adb shell "chmod 660 /data/data/$PKG/shared_prefs/wnotes.xml"
+adb shell "restorecon -R /data/data/$PKG/shared_prefs" >/dev/null 2>&1
+adb unroot >/dev/null 2>&1; adb wait-for-device; sleep 2
+
+echo "== launch"
+adb shell am start -n $PKG/.MainActivity >/dev/null; sleep 6
+shot 01-tasks
+
+echo "== make a note so there is something to swipe"
+t 540 2280
+sleep 1
+taptext "مذكرة جديدة" || taptext "New note" || echo "SKIP new note button"
+sleep 1
+adb shell input text "test" >/dev/null 2>&1
+taptext "حفظ" || taptext "Save" || echo "SKIP save"
+sleep 2
+shot 02-notes
+
+echo "== hold a leftward swipe on the first note"
+adb shell input swipe 930 550 300 550 6000 &
+sleep 1.5; shot 03-swipe-a
+sleep 1.5; shot 04-swipe-b
+sleep 1.5; shot 05-swipe-c
+wait
+sleep 2; shot 06-after
+
+echo "== notifications tab"
+t 190 2280; shot 07-notifs
+
+echo "== developer page"
+t 540 2280; sleep 1
+t 157 211
+sleep 1
+taptext "عن المطور" || taptext "About the developer" || echo "SKIP dev row"
+sleep 2; shot 08-dev
+
+echo "== done"
+ls -l shots | tail -5

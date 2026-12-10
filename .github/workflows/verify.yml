@@ -46,9 +46,9 @@ jobs:
           disable-animations: true
           ram-size: 2048M
           cores: 4
-          emulator-boot-timeout: 1500
+          emulator-boot-timeout: 900
           emulator-options: -no-window -no-snapshot -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
-          script: bash t.sh
+          script: bash tq.sh
       - name: out
         if: always()
         run: |
