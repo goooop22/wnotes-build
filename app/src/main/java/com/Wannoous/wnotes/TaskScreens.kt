@@ -133,10 +133,10 @@ fun TaskEditScreen(db: Db, id: Long, ver: Int, onBack: () -> Unit, onSaved: () -
             dismissButton = {
                 TextButton(onClick = { askPerm = false; onSaved() }) { Text("لاحقاً", color = Grey) }
             },
-            title = { Text("التنبيه مش مضمون في وقته", fontWeight = FontWeight.Bold) },
+            title = { Text("التنبيه غير مضمون في وقته", fontWeight = FontWeight.Bold) },
             text = {
                 Text(
-                    "المهمة اتحفظت، بس التنبيه ممكن يتأخر: " + ready.issues().joinToString("، ") + ". تقدر تسمح دلوقتي.",
+                    "حُفظت المهمة، لكن التنبيه قد يتأخر: " + ready.issues().joinToString("، ") + ". يمكنك السماح الآن.",
                     fontSize = 13.sp,
                     color = Grey,
                     lineHeight = 21.sp
@@ -284,7 +284,7 @@ fun TaskEditScreen(db: Db, id: Long, ver: Int, onBack: () -> Unit, onSaved: () -
                         }
                     }
                     Text(
-                        "المهمة تتكرر في الأيام المختارة فقط. لو ما اخترت أي يوم، تبقى مرة واحدة.",
+                        "تتكرر المهمة في الأيام المختارة، وإن لم تختر أي يوم فهي مرة واحدة.",
                         fontSize = 11.5.sp,
                         color = Grey2,
                         lineHeight = 18.sp,

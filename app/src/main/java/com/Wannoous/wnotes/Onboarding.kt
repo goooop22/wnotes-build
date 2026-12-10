@@ -94,8 +94,8 @@ fun OnboardingScreen(onDone: () -> Unit) {
                 modifier = Modifier.padding(top = 16.dp)
             )
             Text(
-                if (anyMissing) "كام صلاحية قبل ما تبدأ. تقدر تسمح دلوقتي أو تسيبها، وهنسألك وقت الحاجة بس."
-                else "كل حاجة جاهزة. ابدأ الاستخدام.",
+                if (anyMissing) "بعض الصلاحيات مطلوبة قبل البدء. يمكنك السماح بها الآن أو تركها، وسنسألك عنها عند الحاجة فقط."
+                else "كل شيء جاهز. ابدأ الاستخدام.",
                 fontSize = 13.sp,
                 color = Grey,
                 lineHeight = 22.sp,
@@ -105,7 +105,7 @@ fun OnboardingScreen(onDone: () -> Unit) {
             if (!r.notifications) PermissionCard(
                 Icons.Filled.Notifications,
                 "الإشعارات",
-                "عشان التذكير يوصل في وقته.",
+                "لكي يصل التذكير في وقته.",
                 r.notifications,
                 "السماح"
             ) {
@@ -117,7 +117,7 @@ fun OnboardingScreen(onDone: () -> Unit) {
             PermissionCard(
                 Icons.Filled.Timer,
                 "التنبيهات الدقيقة",
-                "أندرويد ممكن يأخر التذكير من غيرها.",
+                "قد يؤخر أندرويد التذكير بدونها.",
                 r.exact,
                 "السماح"
             ) {
@@ -134,7 +134,7 @@ fun OnboardingScreen(onDone: () -> Unit) {
             PermissionCard(
                 Icons.Filled.BatteryAlert,
                 "تحسين البطارية",
-                "توفير البطارية ممكن يمنع التنبيه والتطبيق مغلق.",
+                "قد يمنع توفير البطارية التنبيه والتطبيق مغلق.",
                 r.battery,
                 "السماح"
             ) {
@@ -154,7 +154,7 @@ fun OnboardingScreen(onDone: () -> Unit) {
             PermissionCard(
                 Icons.Filled.NotificationsActive,
                 "سجل الإشعارات",
-                "صلاحية «الوصول إلى الإشعارات» عشان إشعارات تطبيقاتك تظهر في مكان واحد.",
+                "صلاحية «الوصول إلى الإشعارات» لكي تظهر إشعارات تطبيقاتك في مكان واحد.",
                 notifAccess,
                 "فتح الإعدادات"
             ) {
@@ -166,7 +166,7 @@ fun OnboardingScreen(onDone: () -> Unit) {
             }
             Spacer(Modifier.height(14.dp))
             Text(
-                "لو سبت صلاحية سجل الإشعارات، السجل هيفضل فاضي وتقدر تفعّلها بعدين من تبويب الإشعارات.",
+                "إذا تركت صلاحية سجل الإشعارات، يبقى السجل فارغاً، ويمكنك تفعيلها لاحقاً من تبويب الإشعارات.",
                 fontSize = 11.5.sp,
                 color = Grey2,
                 lineHeight = 19.sp

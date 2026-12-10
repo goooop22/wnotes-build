@@ -108,7 +108,7 @@ fun SettingsScreen(
             Text("حجم الخط", fontSize = 11.5.sp, fontWeight = FontWeight.Bold, color = Grey2, modifier = Modifier.padding(start = 6.dp, bottom = 6.dp))
             SegRow(listOf("صغير", "عادي", "كبير", "أكبر"), fontStep) { onFont(it) }
             Text(
-                "يكبّر المحتوى بس: صفوف المهام والمذكرات والإشعارات ونصها. الشريط العلوي وعناوين الشاشات وشريط التبويبات تفضل زي ما هي.",
+                "يكبّر المحتوى فقط: صفوف المهام والمذكرات والإشعارات ونصوصها، أما الشريط العلوي وعناوين الشاشات وشريط التبويبات فتبقى كما هي.",
                 fontSize = 11.sp,
                 color = Grey2,
                 lineHeight = 17.sp,

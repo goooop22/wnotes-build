@@ -887,7 +887,7 @@ fun NotifDetailScreen(id: Long, onBack: () -> Unit) {
                                 li.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                                 ctx.startActivity(li)
                             } catch (e: Exception) {
-                                note = "ما قدرنا نفتح التطبيق: " + (e.message ?: "خطأ غير معروف")
+                                note = "تعذّر فتح التطبيق: " + (e.message ?: "خطأ غير معروف")
                             }
                         }
                     }
@@ -903,7 +903,7 @@ fun NotifDetailScreen(id: Long, onBack: () -> Unit) {
                                     ).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                                 )
                             } catch (e: Exception) {
-                                note = "ما قدرنا نفتح معلومات التطبيق."
+                                note = "تعذّر فتح معلومات التطبيق."
                             }
                         }
                     }
