@@ -66,6 +66,15 @@ import kotlinx.coroutines.launch
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Density
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.text.TextStyle
 
 sealed interface Dest {
     data object Root : Dest
@@ -91,6 +100,60 @@ fun FixedType(content: @Composable () -> Unit) {
     CompositionLocalProvider(LocalDensity provides Density(d.density, 1f)) { content() }
 }
 
+
+/**
+ * The header wordmark: silver metal with a white shine sweeping across it.
+ * The shine runs in the draw phase, so it costs a redraw and never recomposes the bar.
+ */
+@Composable
+fun Wordmark() {
+    val dark = LocalDark.current
+    val deep = if (dark) Color(0xFF9AA4B6) else Color(0xFF7C8598)
+    val light = if (dark) Color(0xFFE7ECF5) else Color(0xFFD7DDE8)
+    val edge = if (dark) Color(0xFF6C7688) else Color(0xFF5E6779)
+    val t = rememberInfiniteTransition(label = "wordmark")
+    val phase by t.animateFloat(
+        initialValue = 0f,
+        targetValue = 1f,
+        animationSpec = infiniteRepeatable(tween(3400, easing = LinearEasing), RepeatMode.Restart),
+        label = "shine"
+    )
+    Text(
+        "W Memo",
+        style = TextStyle(
+            fontSize = 19.sp,
+            fontWeight = FontWeight.ExtraBold,
+            color = Color.White
+        ),
+        maxLines = 1,
+        softWrap = false,
+        modifier = Modifier.drawWithContent {
+            drawContent()
+            val w = size.width
+            val h = size.height
+            val metal = Brush.linearGradient(
+                colors = listOf(edge, deep, light, Color.White, light, deep, edge),
+                start = Offset(0f, 0f),
+                end = Offset(0f, h)
+            )
+            drawRect(brush = metal, blendMode = BlendMode.SrcAtop)
+            val x = -w * 0.6f + phase * (w * 2.2f)
+            val band = Brush.linearGradient(
+                colors = listOf(
+                    Color.White.copy(alpha = 0f),
+                    Color.White.copy(alpha = 0.55f),
+                    Color.White.copy(alpha = 0.95f),
+                    Color.White.copy(alpha = 0.55f),
+                    Color.White.copy(alpha = 0f)
+                ),
+                start = Offset(x - w * 0.30f, 0f),
+                end = Offset(x + w * 0.30f, 0f)
+            )
+            drawRect(brush = band, blendMode = BlendMode.SrcAtop)
+        }
+    )
+}
+
 @Composable
 fun BrandBar(
     onSettings: () -> Unit,
@@ -105,13 +168,7 @@ fun BrandBar(
             .padding(start = 16.dp, end = 6.dp, top = 6.dp, bottom = 2.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Text(
-            buildAnnotatedString {
-                withStyle(SpanStyle(color = Ink, fontWeight = FontWeight.ExtraBold)) { append("W ") }
-                withStyle(SpanStyle(color = Grey, fontWeight = FontWeight.Medium)) { append("Memo") }
-            },
-            fontSize = 19.sp
-        )
+        Wordmark()
         Spacer(Modifier.weight(1f))
         if (extra != null) extra()
         RoundIconBtn(icon, desc, onSettings)

@@ -99,6 +99,7 @@ val DarkPal = WPal(
 )
 
 val LocalWPal = staticCompositionLocalOf { LightPal }
+val LocalDark = staticCompositionLocalOf { false }
 
 val Blue: Color
     @Composable
@@ -275,7 +276,7 @@ private val typo = Typography(
 @Composable
 fun WNotesTheme(dark: Boolean, content: @Composable () -> Unit) {
     val pal = if (dark) DarkPal else LightPal
-    CompositionLocalProvider(LocalWPal provides pal) {
+    CompositionLocalProvider(LocalWPal provides pal, LocalDark provides dark) {
         MaterialTheme(colorScheme = schemeOf(pal, dark), typography = typo, content = content)
     }
 }
