@@ -326,6 +326,9 @@ adb shell "cp /data/local/tmp/wnotes_prefs.xml /data/data/$PKG/shared_prefs/wnot
 adb shell "chown $APPUID:$APPUID /data/data/$PKG/shared_prefs/wnotes.xml"
 adb shell "chmod 660 /data/data/$PKG/shared_prefs/wnotes.xml"
 adb shell "restorecon -R /data/data/$PKG/shared_prefs" 2>/dev/null
+echo "== allow posting notifications, which pinning now needs"
+adb shell pm grant $PKG android.permission.POST_NOTIFICATIONS 2>&1
+adb shell cmd appops set $PKG POST_NOTIFICATION allow 2>&1
 adb unroot; adb wait-for-device; sleep 3
 
 echo "== arabic input ime"
