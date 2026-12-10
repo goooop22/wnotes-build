@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -72,8 +73,10 @@ import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.text.TextStyle
 
@@ -109,9 +112,10 @@ fun FixedType(content: @Composable () -> Unit) {
 @Composable
 fun Wordmark() {
     val dark = LocalDark.current
-    val deep = if (dark) Color(0xFF9AA4B6) else Color(0xFF7C8598)
-    val light = if (dark) Color(0xFFE7ECF5) else Color(0xFFD7DDE8)
-    val edge = if (dark) Color(0xFF6C7688) else Color(0xFF5E6779)
+    // Light theme uses a darker metal so the word still reads on the near-white bar.
+    val deep = if (dark) Color(0xFF9AA4B6) else Color(0xFF79839B)
+    val light = if (dark) Color(0xFFE7ECF5) else Color(0xFFAEB8C9)
+    val edge = if (dark) Color(0xFF6C7688) else Color(0xFF4E5768)
     val t = rememberInfiniteTransition(label = "wordmark")
     val phase by t.animateFloat(
         initialValue = 0f,
@@ -128,7 +132,12 @@ fun Wordmark() {
         ),
         maxLines = 1,
         softWrap = false,
-        modifier = Modifier.drawWithContent {
+        // The offscreen layer is what keeps the metal inside the letters. Without it
+        // SrcAtop blends with whatever is already on screen, so the whole rectangle
+        // gets painted and the wordmark reads as a white smear instead of a word.
+        modifier = Modifier
+            .graphicsLayer(compositingStrategy = CompositingStrategy.Offscreen)
+            .drawWithContent {
             drawContent()
             val w = size.width
             val h = size.height
@@ -142,13 +151,13 @@ fun Wordmark() {
             val band = Brush.linearGradient(
                 colors = listOf(
                     Color.White.copy(alpha = 0f),
-                    Color.White.copy(alpha = 0.55f),
-                    Color.White.copy(alpha = 0.95f),
-                    Color.White.copy(alpha = 0.55f),
+                    Color.White.copy(alpha = 0.20f),
+                    Color.White.copy(alpha = 0.42f),
+                    Color.White.copy(alpha = 0.20f),
                     Color.White.copy(alpha = 0f)
                 ),
-                start = Offset(x - w * 0.30f, 0f),
-                end = Offset(x + w * 0.30f, 0f)
+                start = Offset(x - w * 0.22f, 0f),
+                end = Offset(x + w * 0.22f, 0f)
             )
             drawRect(brush = band, blendMode = BlendMode.SrcAtop)
         }
@@ -163,10 +172,14 @@ fun BrandBar(
     desc: String = s("الإعدادات", "Settings")
 ) {
     FixedType {
+    // The wordmark gets a row of its own: a fixed minimum height so the gear and the
+    // wordmark share one line, and enough top and bottom room that the row never
+    // touches the status bar and the title below never runs into it, at any font size.
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(start = 16.dp, end = 6.dp, top = 6.dp, bottom = 2.dp),
+            .heightIn(min = 40.dp)
+            .padding(start = 18.dp, end = 8.dp, top = 8.dp, bottom = 6.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Wordmark()
@@ -307,7 +320,7 @@ fun RoundIconBtn(icon: ImageVector, desc: String? = null, onClick: () -> Unit) {
 @Composable
 fun BigTitle(title: String, sub: String? = null) {
     FixedType {
-        Column(Modifier.padding(start = 18.dp, end = 18.dp, top = 4.dp)) {
+        Column(Modifier.fillMaxWidth().padding(start = 18.dp, end = 18.dp, top = 8.dp)) {
             Text(title, style = MaterialTheme.typography.headlineSmall, color = Ink)
             if (sub != null) {
                 Text(sub, style = MaterialTheme.typography.bodySmall, color = Grey, modifier = Modifier.padding(top = 2.dp))
