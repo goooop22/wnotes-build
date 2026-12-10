@@ -34,6 +34,16 @@ fun fmtDate(millis: Long): String {
     return western(f.format(Date(millis)))
 }
 
+fun fmtDayMonth(millis: Long): String {
+    val f = SimpleDateFormat("EEEE d MMMM", AR)
+    return western(f.format(Date(millis)))
+}
+
+fun fmtDayMonthOnly(millis: Long): String {
+    val f = SimpleDateFormat("d MMMM", AR)
+    return western(f.format(Date(millis)))
+}
+
 fun fmtDateShort(millis: Long): String {
     val f = SimpleDateFormat("d MMMM yyyy", AR)
     return western(f.format(Date(millis)))

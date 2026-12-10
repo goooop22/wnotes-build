@@ -48,8 +48,29 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.sp
 import java.util.Calendar
+
+@Composable
+private fun DetailRow(label: String, value: String) {
+    Row(
+        Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(label, fontSize = 11.5.sp, color = Grey2, maxLines = 1)
+        Text(
+            value,
+            fontSize = 12.5.sp,
+            fontWeight = FontWeight.SemiBold,
+            color = Ink,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.padding(start = 10.dp)
+        )
+    }
+}
 
 @Composable
 private fun DatePickButton(text: String, icon: androidx.compose.ui.graphics.vector.ImageVector, onClick: () -> Unit) {
@@ -267,29 +288,116 @@ fun TaskEditScreen(db: Db, id: Long, ver: Int, onBack: () -> Unit, onSaved: () -
                     else -> "none"
                 }
             }
-            if (repeat == "days") {
-                Column(Modifier.fillMaxWidth()) {
-                    WEEK_ORDER.chunked(4).forEach { rowDays ->
-                        Row(
-                            Modifier
-                                .fillMaxWidth()
-                                .padding(top = 6.dp),
-                            horizontalArrangement = Arrangement.spacedBy(6.dp)
-                        ) {
-                            rowDays.forEach { d ->
-                                PillChip(WEEK_NAME[d] ?: "", repDays.contains(d)) {
-                                    repDays = if (repDays.contains(d)) repDays - d else repDays + d
+            val repDaysLabel = WEEK_ORDER.filter { repDays.contains(it) }
+                .joinToString(" و") { WEEK_NAME[it] ?: "" }
+            val dueWeekday = isoWeekday(cal(due).get(Calendar.DAY_OF_WEEK))
+            val firstOcc = if (repeat == "days" && repDays.isNotEmpty() && !repDays.contains(dueWeekday))
+                nextOnChosenDays(due, repDays) else due
+            val modeName = when {
+                repeat == "daily" -> "كل يوم"
+                repeat == "weekly" -> "كل " + fmtWeekday(due)
+                repeat == "days" -> if (repDays.isEmpty()) "مرة واحدة" else repDaysLabel
+                else -> "مرة واحدة"
+            }
+            val modeNote = when {
+                repeat == "daily" -> "كل يوم بداية من " + fmtDayMonth(due) + "."
+                repeat == "weekly" -> "كل " + fmtWeekday(due) + " بداية من " + fmtDayMonthOnly(due) + "."
+                repeat == "days" -> "تتكرر المهمة في الأيام المختارة، وإن لم تختر أي يوم فهي مرة واحدة."
+                else -> "مرة واحدة: " + fmtDayMonth(due) + "، ولا تتكرر."
+            }
+            Spacer(Modifier.height(8.dp))
+            Surface(shape = RoundedCornerShape(16.dp), color = Card, shadowElevation = 1.dp) {
+                Column(
+                    Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 14.dp, vertical = 12.dp)
+                ) {
+                    DetailRow("البداية", if (due > 0L) fmtDate(due) else "لم يُحدَّد بعد")
+                    Spacer(Modifier.height(7.dp))
+                    DetailRow("الوقت", if (due > 0L) fmtTime(due) else "لم يُحدَّد بعد")
+                    Spacer(Modifier.height(7.dp))
+                    DetailRow("التكرار", modeName)
+                    Spacer(Modifier.height(11.dp))
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(34.dp)
+                            .background(Blue.copy(alpha = 0.10f), RoundedCornerShape(11.dp))
+                            .padding(horizontal = 10.dp),
+                        contentAlignment = Alignment.CenterStart
+                    ) {
+                        Text(
+                            if (due > 0L) "أول تنبيه: " + fmtDayMonth(firstOcc) + "، " + fmtTime(firstOcc)
+                            else "أول تنبيه: لم يُحدَّد تاريخ بعد",
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = Blue,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                    Spacer(Modifier.height(10.dp))
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(100.dp),
+                        contentAlignment = if (repeat == "days") Alignment.TopStart else Alignment.CenterStart
+                    ) {
+                        if (repeat == "days") {
+                            Column(Modifier.fillMaxWidth()) {
+                                WEEK_ORDER.chunked(4).forEachIndexed { ri, rowDays ->
+                                    Row(
+                                        Modifier
+                                            .fillMaxWidth()
+                                            .padding(top = if (ri == 0) 0.dp else 6.dp),
+                                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                    ) {
+                                        rowDays.forEach { d ->
+                                            val on = repDays.contains(d)
+                                            Box(
+                                                modifier = Modifier
+                                                    .weight(1f)
+                                                    .height(34.dp)
+                                                    .background(
+                                                        if (on) Blue else Card2,
+                                                        RoundedCornerShape(50)
+                                                    )
+                                                    .clickable {
+                                                        repDays = if (on) repDays - d else repDays + d
+                                                    },
+                                                contentAlignment = Alignment.Center
+                                            ) {
+                                                Text(
+                                                    WEEK_NAME[d] ?: "",
+                                                    fontSize = 11.sp,
+                                                    fontWeight = FontWeight.SemiBold,
+                                                    color = if (on) Color.White else ChipInk,
+                                                    maxLines = 1,
+                                                    overflow = TextOverflow.Ellipsis
+                                                )
+                                            }
+                                        }
+                                        repeat(4 - rowDays.size) { Spacer(Modifier.weight(1f)) }
+                                    }
                                 }
+                                Text(
+                                    modeNote,
+                                    fontSize = 11.5.sp,
+                                    color = Grey2,
+                                    lineHeight = 18.sp,
+                                    modifier = Modifier.padding(start = 4.dp, top = 8.dp, end = 4.dp)
+                                )
                             }
+                        } else {
+                            Text(
+                                modeNote,
+                                fontSize = 11.5.sp,
+                                color = Grey2,
+                                lineHeight = 18.sp,
+                                modifier = Modifier.padding(horizontal = 4.dp)
+                            )
                         }
                     }
-                    Text(
-                        "تتكرر المهمة في الأيام المختارة، وإن لم تختر أي يوم فهي مرة واحدة.",
-                        fontSize = 11.5.sp,
-                        color = Grey2,
-                        lineHeight = 18.sp,
-                        modifier = Modifier.padding(start = 6.dp, top = 6.dp, end = 6.dp)
-                    )
                 }
             }
 

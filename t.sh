@@ -327,6 +327,14 @@ tour() { # $1 = prefix
   echo "== other screens"
   t 890 2280; sleep 1
   t 250 1862; sleep 1; shot "$s-14-task-editor"
+  echo "== repeat section states"
+  adb shell input swipe 540 1500 540 1200 300; sleep 1
+  shot "$s-14b-repeat-once"
+  taptext "يومي"; sleep 1; shot "$s-14c-repeat-daily"
+  taptext "أسبوعي"; sleep 1; shot "$s-14d-repeat-weekly"
+  taptext "أيام محددة"; sleep 1; shot "$s-14e-repeat-days"
+  taptext "الاثنين"; sleep 1; shot "$s-14f-repeat-days-picked"
+  taptext "مرة واحدة"; sleep 1; shot "$s-14g-repeat-back-once"
   adb shell input keyevent 4; sleep 2
   t 540 2280; sleep 1
   taptext "قائمة مشتريات"
