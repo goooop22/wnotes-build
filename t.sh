@@ -406,8 +406,10 @@ tour() { # $1 = prefix
   taptext "عن المطور"; sleep 2; shot "$s-35-dev"
   goback
   goback
-  t 190 2280; sleep 1; shot "$s-30-notifs-header-bell"
-  tapdesc "إعدادات الإشعارات"; sleep 1; shot "$s-31-notif-settings"
+  t 190 2280; sleep 1; shot "$s-30-notifs-header-gear"
+  tapdesc "الإعدادات"; sleep 1
+  taptext "إعدادات الإشعارات"; sleep 1; shot "$s-31-notif-settings"
+  goback
   goback
 
   echo "== categories reorder"
