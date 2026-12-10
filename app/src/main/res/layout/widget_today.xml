@@ -28,6 +28,7 @@
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
+            android:gravity="start|center_vertical"
             android:text="مهام اليوم"
             android:textColor="#0F1420"
             android:textSize="14sp"
@@ -58,7 +59,7 @@
     </LinearLayout>
 
     <LinearLayout android:id="@+id/wrow1" android:layout_width="match_parent" android:layout_height="wrap_content"
-        android:orientation="horizontal" android:gravity="center_vertical" android:paddingTop="8dp">
+        android:orientation="horizontal" android:gravity="center_vertical" android:paddingTop="12dp">
         <ImageView android:id="@+id/wc1" android:layout_width="28dp" android:layout_height="28dp" android:padding="4dp"
             android:src="@drawable/wc_ring" android:contentDescription="@null" />
         <TextView android:id="@+id/wt1" android:layout_width="0dp" android:layout_height="wrap_content"

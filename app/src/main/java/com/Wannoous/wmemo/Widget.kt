@@ -195,11 +195,6 @@ class WidgetProvider : AppWidgetProvider() {
                 rv.setInt(R.id.wroot, "setGravity", android.view.Gravity.TOP)
                 rv.setViewVisibility(R.id.wdate, View.GONE)
                 rv.setViewVisibility(R.id.wtitle, View.VISIBLE)
-                rv.setInt(
-                    R.id.wtitle,
-                    "setGravity",
-                    android.view.Gravity.CENTER_VERTICAL or android.view.Gravity.START
-                )
                 rv.setTextViewText(R.id.wtitle, SECTION_TITLES[section])
                 rv.setViewVisibility(R.id.wadd, View.VISIBLE)
                 rv.setViewVisibility(R.id.wdots, View.GONE)
