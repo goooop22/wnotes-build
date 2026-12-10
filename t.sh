@@ -134,6 +134,24 @@ t 540 2280
 t 157 211
 taptext "زي النظام" 890 265
 
+echo "== LARGEST FONT: content scales, header and titles stay fixed"
+taptext "أكبر" 163 445
+shot F-00-settings-largest
+back
+shot F-01-notes-largest
+holdswipe 950 550 320 550 6000 F-02-swipe-largest
+t 190 2280
+shot F-03-notifs-largest
+t 890 2280
+shot F-04-tasks-largest
+t 250 1862
+shot F-05-task-editor-largest
+back
+t 540 2280
+t 157 211
+taptext "عادي" 400 445
+shot F-06-settings-reset
+
 echo "== first run screen, light and dark"
 adb shell cmd uimode night no
 adb shell pm clear $PKG

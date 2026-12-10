@@ -48,6 +48,9 @@ import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Density
 
 sealed interface Dest {
     data object Root : Dest
@@ -64,7 +67,14 @@ sealed interface Dest {
 }
 
 @Composable
+fun FixedType(content: @Composable () -> Unit) {
+    val d = LocalDensity.current
+    CompositionLocalProvider(LocalDensity provides Density(d.density, 1f)) { content() }
+}
+
+@Composable
 fun BrandBar(onSearch: () -> Unit, onSettings: () -> Unit, extra: @Composable (() -> Unit)? = null) {
+    FixedType {
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -82,6 +92,7 @@ fun BrandBar(onSearch: () -> Unit, onSettings: () -> Unit, extra: @Composable ((
         if (extra != null) extra()
         RoundIconBtn(Icons.Filled.Settings, "الإعدادات", onSettings)
         RoundIconBtn(Icons.Filled.Search, "بحث", onSearch)
+    }
     }
 }
 
@@ -163,10 +174,12 @@ fun RoundIconBtn(icon: ImageVector, desc: String? = null, onClick: () -> Unit) {
 
 @Composable
 fun BigTitle(title: String, sub: String? = null) {
-    Column(Modifier.padding(start = 18.dp, end = 18.dp, top = 4.dp)) {
-        Text(title, style = MaterialTheme.typography.headlineSmall, color = Ink)
-        if (sub != null) {
-            Text(sub, style = MaterialTheme.typography.bodySmall, color = Grey, modifier = Modifier.padding(top = 2.dp))
+    FixedType {
+        Column(Modifier.padding(start = 18.dp, end = 18.dp, top = 4.dp)) {
+            Text(title, style = MaterialTheme.typography.headlineSmall, color = Ink)
+            if (sub != null) {
+                Text(sub, style = MaterialTheme.typography.bodySmall, color = Grey, modifier = Modifier.padding(top = 2.dp))
+            }
         }
     }
 }
@@ -421,6 +434,7 @@ fun FieldRow(text: String, icon: ImageVector?, onClick: () -> Unit) {
 
 @Composable
 fun BottomBar(tab: Int, onTab: (Int) -> Unit) {
+    FixedType {
     Surface(color = Card, shadowElevation = 8.dp) {
         Row(
             modifier = Modifier
@@ -433,6 +447,7 @@ fun BottomBar(tab: Int, onTab: (Int) -> Unit) {
             TabItem("المذكرات", Icons.Filled.EditNote, tab == 1) { onTab(1) }
             TabItem("الإشعارات", Icons.Filled.Notifications, tab == 2) { onTab(2) }
         }
+    }
     }
 }
 

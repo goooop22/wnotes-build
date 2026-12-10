@@ -435,6 +435,7 @@ fun PermissionBanner(text: String, onClick: () -> Unit) {
 
 @Composable
 fun TopBackBar(title: String, onBack: () -> Unit, action: @Composable (() -> Unit)? = null) {
+    FixedType {
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -446,5 +447,6 @@ fun TopBackBar(title: String, onBack: () -> Unit, action: @Composable (() -> Uni
         Text(title, fontSize = 15.sp, fontWeight = FontWeight.ExtraBold, color = Ink)
         Spacer(Modifier.weight(1f))
         if (action != null) action()
+    }
     }
 }
