@@ -176,6 +176,7 @@ fun AppContent(themeMode: Int, onTheme: (Int) -> Unit) {
         Dest.Backup -> BackupScreen(db, prefs, back)
         Dest.Settings -> SettingsScreen(db, prefs, themeMode, onTheme, back, go)
         Dest.AppOrder -> AppOrderScreen(prefs, back) { bump() }
+        is Dest.NotifDetail -> NotifDetailScreen(d.id, back)
         Dest.NotifAccess -> NotifAccessScreen(back)
         Dest.Battery -> BatteryScreen(back)
     }

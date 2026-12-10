@@ -348,6 +348,7 @@ fun NotifTab(db: Db, prefs: Prefs, ver: Int, bump: () -> Unit, nav: (Dest) -> Un
                         .clickable {
                             log.logMarkRead(r.id)
                             bump()
+                            nav(Dest.NotifDetail(r.id))
                         }
                 ) {
                     Row(Modifier.padding(11.dp), verticalAlignment = Alignment.Top) {
@@ -594,6 +595,167 @@ fun AppOrderScreen(prefs: Prefs, onBack: () -> Unit, onChanged: () -> Unit) {
                                         modifier = Modifier.size(24.dp)
                                     )
                                 }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ActionBtn(
+    text: String,
+    bg: Color,
+    fg: Color,
+    enabled: Boolean,
+    modifier: Modifier = Modifier,
+    onClick: () -> Unit
+) {
+    Box(
+        modifier = modifier
+            .height(46.dp)
+            .background(if (enabled) bg else TrackOff, RoundedCornerShape(14.dp))
+            .clickable(enabled = enabled) { onClick() },
+        contentAlignment = Alignment.Center
+    ) {
+        Text(
+            text,
+            fontSize = 13.sp,
+            fontWeight = FontWeight.Bold,
+            color = if (enabled) fg else Grey2,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
+    }
+}
+
+@Composable
+fun NotifDetailScreen(id: Long, onBack: () -> Unit) {
+    val ctx = LocalContext.current
+    val log = remember { Log(ctx) }
+    val item = remember(id) { log.logItem(id) }
+    if (item == null) {
+        LaunchedEffect(id) { onBack() }
+        return
+    }
+    val pm = ctx.packageManager
+    val launch = remember(item.pkg) {
+        try {
+            pm.getLaunchIntentForPackage(item.pkg)
+        } catch (e: Exception) {
+            null
+        }
+    }
+    val installed = remember(item.pkg) {
+        try {
+            pm.getApplicationInfo(item.pkg, 0)
+            true
+        } catch (e: Exception) {
+            false
+        }
+    }
+    val reason = when {
+        !installed -> "التطبيق غير مثبت على الجهاز، فلا يمكن فتحه ولا عرض معلوماته."
+        launch == null -> "التطبيق مثبت لكنه لا يوفّر طريقة لفتحه من هنا."
+        else -> ""
+    }
+    var note by remember { mutableStateOf("") }
+
+    Column(Modifier.fillMaxSize()) {
+        TopBackBar("الإشعار", onBack)
+        Column(
+            Modifier
+                .weight(1f)
+                .fillMaxWidth()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 16.dp)
+        ) {
+            Surface(
+                shape = RoundedCornerShape(16.dp),
+                color = Card,
+                shadowElevation = 1.dp,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                    AppIcon(item.pkg, item.appLabel)
+                    Spacer(Modifier.width(11.dp))
+                    Column(Modifier.weight(1f)) {
+                        Text(
+                            item.appLabel,
+                            fontSize = 13.5.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = Ink,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                        Text(
+                            fmtDate(item.ts) + " · " + fmtClock(item.ts),
+                            fontSize = 11.5.sp,
+                            color = Grey2,
+                            modifier = Modifier.padding(top = 1.dp)
+                        )
+                    }
+                }
+            }
+            if (item.title.isNotBlank()) {
+                Text(
+                    item.title,
+                    fontSize = 16.sp,
+                    fontWeight = FontWeight.ExtraBold,
+                    color = Ink,
+                    lineHeight = 25.sp,
+                    modifier = Modifier.padding(start = 4.dp, end = 4.dp, top = 14.dp)
+                )
+            }
+            Text(
+                if (item.text.isBlank()) "لا يوجد نص في هذا الإشعار." else item.text,
+                fontSize = 13.5.sp,
+                color = Ink2,
+                lineHeight = 23.sp,
+                modifier = Modifier.padding(start = 4.dp, end = 4.dp, top = 8.dp, bottom = 18.dp)
+            )
+        }
+        Surface(color = Card) {
+            Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp)) {
+                val msg = if (note.isNotBlank()) note else reason
+                if (msg.isNotBlank()) {
+                    Text(
+                        msg,
+                        fontSize = 11.5.sp,
+                        color = WarnIcon,
+                        lineHeight = 17.sp,
+                        modifier = Modifier.padding(bottom = 8.dp)
+                    )
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    ActionBtn("فتح التطبيق", Blue, Color.White, launch != null, Modifier.weight(1f)) {
+                        val li = launch
+                        if (li == null) {
+                            note = reason
+                        } else {
+                            try {
+                                li.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                                ctx.startActivity(li)
+                            } catch (e: Exception) {
+                                note = "ما قدرنا نفتح التطبيق: " + (e.message ?: "خطأ غير معروف")
+                            }
+                        }
+                    }
+                    ActionBtn("معلومات التطبيق", Card2, Ink, installed, Modifier.weight(1f)) {
+                        if (!installed) {
+                            note = reason
+                        } else {
+                            try {
+                                ctx.startActivity(
+                                    Intent(
+                                        Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                                        Uri.parse("package:" + item.pkg)
+                                    ).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                                )
+                            } catch (e: Exception) {
+                                note = "ما قدرنا نفتح معلومات التطبيق."
                             }
                         }
                     }

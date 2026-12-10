@@ -62,6 +62,7 @@ sealed interface Dest {
     data object LogSettings : Dest
     data object Backup : Dest
     data object Settings : Dest
+    data class NotifDetail(val id: Long) : Dest
     data object AppOrder : Dest
     data object NotifAccess : Dest
     data object Battery : Dest

@@ -95,6 +95,14 @@ tour() { # $1 = suffix
   shot "$s-07-notifs-log"
   echo "== log rows"
   adb shell "sqlite3 /data/data/$PKG/databases/notif_log.db 'select id,app_label,title from notif_log order by ts desc'" 2>&1 | head -8
+  taptext "رسالة طويلة من الإدارة" 540 700
+  sleep 1; shot "$s-07a1-detail-long"
+  adb shell input swipe 540 1500 540 800 300
+  sleep 1; shot "$s-07a2-detail-scrolled"
+  back
+  taptext "إشعار من تطبيق غير مثبت" 540 820
+  sleep 1; shot "$s-07a3-detail-gone"
+  back
   taptext "ابحث في الإشعارات" 540 400
   type_text "what"
   sleep 2; shot "$s-07b1-search-latin"

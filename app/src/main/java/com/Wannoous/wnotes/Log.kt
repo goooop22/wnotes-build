@@ -59,6 +59,16 @@ class Log(ctx: Context) : SQLiteOpenHelper(ctx.applicationContext, "notif_log.db
         )
     }
 
+    fun logItem(id: Long): Logged? = query(
+        "SELECT id, pkg, app_label, title, body, ts, read FROM notif_log WHERE id = ?",
+        arrayOf(id.toString())
+    ) { c ->
+        Logged(
+            c.getLong(0), c.getString(1) ?: "", c.getString(2) ?: "",
+            c.getString(3) ?: "", c.getString(4) ?: "", c.getLong(5), c.getInt(6) != 0
+        )
+    }.firstOrNull()
+
     fun logCount(): Int = query("SELECT COUNT(*) FROM notif_log") { it.getInt(0) }.firstOrNull() ?: 0
 
     fun logUnread(): Int = query("SELECT COUNT(*) FROM notif_log WHERE read = 0") { it.getInt(0) }.firstOrNull() ?: 0
