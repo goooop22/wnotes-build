@@ -197,6 +197,7 @@ fun AppContent(themeMode: Int, onTheme: (Int) -> Unit, fontStep: Int, onFont: (I
         is Dest.NotifDetail -> NotifDetailScreen(d.id, back)
         Dest.NotifAccess -> NotifAccessScreen(back)
         Dest.Battery -> BatteryScreen(back)
+        Dest.Dev -> DevScreen(back)
     }
 }
 

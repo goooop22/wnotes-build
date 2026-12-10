@@ -38,6 +38,7 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Backup
 import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.NotificationsActive
+import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.BatteryAlert
 import androidx.compose.material.icons.filled.Category
 import androidx.compose.material.icons.filled.CloudDone
@@ -142,6 +143,8 @@ fun SettingsScreen(
 
             Spacer(Modifier.height(16.dp))
             SettingRow(Icons.Filled.Info, "W Memo 1.0", "من Wannoous", tint = Grey2)
+            Spacer(Modifier.height(9.dp))
+            SettingRow(Icons.Filled.Person, "عن المطور", "@Wannoous وروابط التواصل", tint = Blue, onClick = { nav(Dest.Dev) })
             Spacer(Modifier.height(30.dp))
         }
     }

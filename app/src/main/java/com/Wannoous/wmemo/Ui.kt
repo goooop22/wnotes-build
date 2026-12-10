@@ -81,6 +81,7 @@ sealed interface Dest {
     data object AppOrder : Dest
     data object NotifAccess : Dest
     data object Battery : Dest
+    data object Dev : Dest
 }
 
 /** Keeps a region at the user's system text size, so the chrome never grows with the content setting. */
