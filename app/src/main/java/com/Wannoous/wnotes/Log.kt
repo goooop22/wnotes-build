@@ -11,18 +11,21 @@ import android.database.sqlite.SQLiteOpenHelper
  * Android's automatic backup and device-to-device transfer can exclude exactly
  * this store while the user's own tasks and notes stay backed up.
  */
-class Log(ctx: Context) : SQLiteOpenHelper(ctx.applicationContext, "notif_log.db", null, 2) {
+class Log(ctx: Context) : SQLiteOpenHelper(ctx.applicationContext, "notif_log.db", null, 3) {
 
     override fun onCreate(db: SQLiteDatabase) {
         db.execSQL(
             "CREATE TABLE notif_log(id INTEGER PRIMARY KEY AUTOINCREMENT, pkg TEXT, app_label TEXT, " +
-                "title TEXT, body TEXT, ts INTEGER, read INTEGER, pinTs INTEGER NOT NULL DEFAULT 0)"
+                "title TEXT, body TEXT, ts INTEGER, read INTEGER, pinTs INTEGER NOT NULL DEFAULT 0, nkey TEXT)"
         )
     }
 
     override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
         if (oldVersion < 2) {
             db.execSQL("ALTER TABLE notif_log ADD COLUMN pinTs INTEGER NOT NULL DEFAULT 0")
+        }
+        if (oldVersion < 3) {
+            db.execSQL("ALTER TABLE notif_log ADD COLUMN nkey TEXT")
         }
     }
 
@@ -37,7 +40,24 @@ class Log(ctx: Context) : SQLiteOpenHelper(ctx.applicationContext, "notif_log.db
         return out
     }
 
-    fun logInsert(pkg: String, label: String, title: String, text: String, ts: Long) {
+    /**
+     * One row per notification, not one per post. Android re-posts a notification
+     * when it updates, so a matching key updates the row it already has: same id,
+     * same read state, same pin.
+     */
+    fun logInsert(pkg: String, label: String, title: String, text: String, ts: Long, nkey: String = "") {
+        if (nkey.isNotEmpty()) {
+            val id = query("SELECT id FROM notif_log WHERE nkey = ? ORDER BY id DESC LIMIT 1", arrayOf(nkey)) { it.getLong(0) }.firstOrNull()
+            if (id != null) {
+                val u = ContentValues()
+                u.put("app_label", label)
+                u.put("title", title)
+                u.put("body", text)
+                u.put("ts", ts)
+                writableDatabase.update("notif_log", u, "id = ?", arrayOf<Any>(id))
+                return
+            }
+        }
         val v = ContentValues()
         v.put("pkg", pkg)
         v.put("app_label", label)
@@ -45,6 +65,7 @@ class Log(ctx: Context) : SQLiteOpenHelper(ctx.applicationContext, "notif_log.db
         v.put("body", text)
         v.put("ts", ts)
         v.put("read", 0)
+        if (nkey.isNotEmpty()) v.put("nkey", nkey)
         writableDatabase.insert("notif_log", null, v)
     }
 
@@ -55,7 +76,10 @@ class Log(ctx: Context) : SQLiteOpenHelper(ctx.applicationContext, "notif_log.db
     }
 
     fun log(): List<Logged> = query(
-        "SELECT id, pkg, app_label, title, body, ts, read, pinTs FROM notif_log ORDER BY ts DESC LIMIT 400"
+        "SELECT id, pkg, app_label, title, body, ts, read, pinTs FROM (" +
+            "SELECT *, ROW_NUMBER() OVER (PARTITION BY pkg, title, body, CAST(ts / 60000 AS INTEGER) " +
+            "ORDER BY pinTs DESC, ts DESC) AS rn FROM notif_log" +
+            ") WHERE rn = 1 ORDER BY ts DESC LIMIT 400"
     ) { c ->
         Logged(
             c.getLong(0), c.getString(1) ?: "", c.getString(2) ?: "",

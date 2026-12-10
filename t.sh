@@ -75,6 +75,12 @@ type_text() {
   sleep 1
 }
 startapp() { adb shell am force-stop $PKG; adb shell am start -n $PKG/.MainActivity; sleep 7; }
+dbq() { # $1 = sql; prints rows from the notification log
+  adb root >/dev/null 2>&1; adb wait-for-device; sleep 3
+  echo "-- db: $1"
+  adb shell "sqlite3 /data/data/$PKG/databases/notif_log.db \"$1\"" 2>&1 | head -8
+  adb unroot >/dev/null 2>&1; adb wait-for-device; sleep 2
+}
 
 tour() { # $1 = suffix
   local s=$1
@@ -294,11 +300,14 @@ tour() { # $1 = prefix
   echo "== pin notifications"
   tapdesc "تثبيت محمد"
   shot "$s-07-pin-one"
+  dbq "select count(*), id, pinTs, read from notif_log where title='محمد'"
   tapdesc "تثبيت منبه"
   shot "$s-08-pin-two"
   startapp
   t 190 2280; sleep 1
   shot "$s-09-pins-after-restart"
+  dbq "select count(*), id, pinTs, read from notif_log where title='محمد'"
+  dbq "select count(*) from (select pkg,title,body,count(*) c from notif_log group by pkg,title,body,ts/60000 having c > 1)"
   taptext "كل التطبيقات"
   taptext "Gmail"
   shot "$s-10-pins-with-filter"
