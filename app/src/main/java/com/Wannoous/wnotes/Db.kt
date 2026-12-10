@@ -42,7 +42,45 @@ data class Logged(
     val read: Boolean = false
 )
 
-class Db(ctx: Context) : SQLiteOpenHelper(ctx.applicationContext, "wnotes.db", null, 1) {
+class Db(ctx: Context) : SQLiteOpenHelper(ctx.applicationContext, "wnotes.db", null, 2) {
+
+    companion object {
+        // ready categories: name and colour, in the order they appear
+        val CAT_NAMES = listOf(
+            "شغل", "شخصي", "دراسة", "فلوس", "صحة",
+            "بيت", "مكالمات", "عائلة", "مشاوير"
+        )
+        val CAT_COLORS = listOf(
+            0xFF2F5BE0.toInt(), 0xFF12A150.toInt(), 0xFFE0A11B.toInt(),
+            0xFF0B7A5B.toInt(), 0xFFD6336C.toInt(), 0xFF7C5CE0.toInt(),
+            0xFF0E7490.toInt(), 0xFFB45309.toInt(), 0xFF5B6472.toInt()
+        )
+    }
+
+    private fun catNames(db: SQLiteDatabase): Set<String> {
+        val out = HashSet<String>()
+        val c = db.rawQuery("SELECT name FROM cats", null)
+        try {
+            while (c.moveToNext()) out.add(c.getString(0) ?: "")
+        } finally {
+            c.close()
+        }
+        return out
+    }
+
+    private fun seedCats(db: SQLiteDatabase) {
+        val have = catNames(db)
+        var sort = have.size
+        for (i in CAT_NAMES.indices) {
+            if (have.contains(CAT_NAMES[i])) continue
+            val v = ContentValues()
+            v.put("name", CAT_NAMES[i])
+            v.put("color", CAT_COLORS[i])
+            v.put("sort", sort)
+            db.insert("cats", null, v)
+            sort++
+        }
+    }
 
     override fun onCreate(db: SQLiteDatabase) {
         db.execSQL(
@@ -51,18 +89,14 @@ class Db(ctx: Context) : SQLiteOpenHelper(ctx.applicationContext, "wnotes.db", n
         )
         db.execSQL("CREATE TABLE notes(id INTEGER PRIMARY KEY AUTOINCREMENT, title TEXT, body TEXT, pinned INTEGER, updated_at INTEGER)")
         db.execSQL("CREATE TABLE cats(id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT, color INTEGER, sort INTEGER)")
-        val names = listOf("شغل", "شخصي", "دراسة")
-        val colors = listOf(0xFF2F5BE0.toInt(), 0xFF12A150.toInt(), 0xFFE0A11B.toInt())
-        for (i in names.indices) {
-            val v = ContentValues()
-            v.put("name", names[i])
-            v.put("color", colors[i])
-            v.put("sort", i)
-            db.insert("cats", null, v)
-        }
+        seedCats(db)
     }
 
-    override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {}
+    override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
+        // version 2 adds the newer ready categories once; anything already there,
+        // including categories the user deleted or renamed, is left alone
+        if (oldVersion < 2) seedCats(db)
+    }
 
     private fun <T> query(sql: String, args: Array<String> = emptyArray(), map: (Cursor) -> T): List<T> {
         val out = ArrayList<T>()

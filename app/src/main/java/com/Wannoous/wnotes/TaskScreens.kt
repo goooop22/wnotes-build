@@ -3,6 +3,11 @@ package com.Wannoous.wnotes
 import android.app.DatePickerDialog
 import android.app.TimePickerDialog
 import androidx.compose.foundation.background
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -80,7 +85,11 @@ fun TaskEditScreen(db: Db, id: Long, ver: Int, onBack: () -> Unit, onSaved: () -
     var catId by remember { mutableLongStateOf(existing?.catId ?: 0L) }
     var preMin by remember { mutableIntStateOf(existing?.preMin ?: 0) }
     var alarm by remember { mutableStateOf(existing?.alarm ?: true) }
-    val cats = remember { db.cats() }
+    var catsVer by remember { mutableIntStateOf(0) }
+    val cats = remember(catsVer) { db.cats() }
+    var newCat by remember { mutableStateOf(false) }
+    var catName by remember { mutableStateOf("") }
+    var catColor by remember { mutableIntStateOf(swatches[0]) }
     var askPerm by remember { mutableStateOf(false) }
     val ready = remember { readiness(ctx) }
 
@@ -132,6 +141,54 @@ fun TaskEditScreen(db: Db, id: Long, ver: Int, onBack: () -> Unit, onSaved: () -
                     color = Grey,
                     lineHeight = 21.sp
                 )
+            }
+        )
+    }
+
+    if (newCat) {
+        AlertDialog(
+            onDismissRequest = { newCat = false },
+            confirmButton = {
+                TextButton(onClick = {
+                    val nm = catName.trim()
+                    if (nm.isNotEmpty()) {
+                        val newId = db.saveCat(Cat(0L, nm, catColor, cats.size))
+                        catsVer++
+                        catId = newId
+                    }
+                    newCat = false
+                }) { Text("إضافة", color = Blue, fontWeight = FontWeight.Bold) }
+            },
+            dismissButton = {
+                TextButton(onClick = { newCat = false }) { Text("إلغاء", color = Grey) }
+            },
+            title = { Text("تصنيف جديد", fontWeight = FontWeight.Bold) },
+            text = {
+                Column {
+                    OutlinedTextField(
+                        value = catName,
+                        onValueChange = { catName = it },
+                        placeholder = { Text("اسم التصنيف", fontSize = 13.sp, color = Grey2) },
+                        singleLine = true,
+                        shape = RoundedCornerShape(14.dp),
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    Row(Modifier.padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        swatches.forEach { c ->
+                            Box(
+                                Modifier
+                                    .size(30.dp)
+                                    .background(Color(c), CircleShape)
+                                    .clickable { catColor = c },
+                                contentAlignment = Alignment.Center
+                            ) {
+                                if (catColor == c) {
+                                    Text("✓", color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                                }
+                            }
+                        }
+                    }
+                }
             }
         )
     }
@@ -239,27 +296,61 @@ fun TaskEditScreen(db: Db, id: Long, ver: Int, onBack: () -> Unit, onSaved: () -
             FieldLabel("التصنيف")
             Surface(shape = RoundedCornerShape(16.dp), color = Card, shadowElevation = 1.dp) {
                 Row(
-                    Modifier.padding(8.dp),
-                    horizontalArrangement = Arrangement.spacedBy(7.dp)
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .horizontalScroll(rememberScrollState())
+                        .padding(8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(7.dp),
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
                     cats.forEach { c ->
                         val on = c.id == catId
                         Box(
                             modifier = Modifier
-                                .weight(1f)
                                 .height(32.dp)
                                 .background(
                                     if (on) Color(c.color) else Color.Transparent,
                                     RoundedCornerShape(10.dp)
                                 )
-                                .clickable { catId = if (on) 0L else c.id },
+                                .clickable { catId = if (on) 0L else c.id }
+                                .padding(horizontal = 12.dp),
                             contentAlignment = Alignment.Center
                         ) {
                             Text(
                                 c.name,
                                 fontSize = 11.5.sp,
                                 fontWeight = FontWeight.SemiBold,
-                                color = if (on) Color.White else ChipInk
+                                color = if (on) Color.White else ChipInk,
+                                maxLines = 1
+                            )
+                        }
+                    }
+                    Box(
+                        modifier = Modifier
+                            .height(32.dp)
+                            .border(1.dp, Line, RoundedCornerShape(10.dp))
+                            .clickable {
+                                catName = ""
+                                catColor = swatches[0]
+                                newCat = true
+                            }
+                            .padding(horizontal = 12.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Icon(
+                                Icons.Filled.Add,
+                                contentDescription = null,
+                                tint = Blue,
+                                modifier = Modifier.size(14.dp)
+                            )
+                            Spacer(Modifier.width(4.dp))
+                            Text(
+                                "تصنيف جديد",
+                                fontSize = 11.5.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                color = Blue,
+                                maxLines = 1
                             )
                         }
                     }

@@ -117,7 +117,7 @@ fun SettingsScreen(
     }
 }
 
-private val swatches = listOf(
+val swatches = listOf(
     0xFF2F5BE0.toInt(), 0xFF12A150.toInt(), 0xFFE0A11B.toInt(),
     0xFF7C5CE0.toInt(), 0xFFD6336C.toInt(), 0xFF0B7A5B.toInt()
 )
