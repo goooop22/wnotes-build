@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -198,6 +199,7 @@ fun BrandBar(
 @Composable
 fun SwipeToDelete(
     shape: RoundedCornerShape = RoundedCornerShape(16.dp),
+    holdOpen: Boolean = false,
     onDelete: () -> Unit,
     content: @Composable () -> Unit
 ) {
@@ -211,6 +213,9 @@ fun SwipeToDelete(
     val armed = remember { mutableStateOf(false) }
     val deadZone = with(density) { 48.dp.toPx() }
     val travel = remember { mutableFloatStateOf(0f) }
+    // Held open: the row parks over a fixed strip so he can look at it and tap the trash
+    // himself, instead of the drag deleting by itself once it passes a threshold.
+    val openPx = with(density) { 92.dp.toPx() }
 
     fun settle(to: Float, then: () -> Unit = {}) {
         val from = dx.floatValue
@@ -237,7 +242,9 @@ fun SwipeToDelete(
                         // behind it on the right; it only deletes once the drag passes most of
                         // the row's width.
                         val went = dx.floatValue
-                        if (-went > w * 0.62f) {
+                        if (holdOpen) {
+                            if (-went > openPx * 0.5f) settle(-openPx) else settle(0f)
+                        } else if (-went > w * 0.62f) {
                             settle(-w) {
                                 onDelete()
                                 dx.floatValue = 0f
@@ -273,21 +280,40 @@ fun SwipeToDelete(
             Box(
                 Modifier
                     .matchParentSize()
-                    .background(RedSolid, shape),
+                    .background(RedSolid, shape)
+                    .then(if (holdOpen) Modifier.clickable { onDelete() } else Modifier),
                 contentAlignment = Alignment.CenterEnd
             ) {
-                Row(
-                    Modifier.padding(end = 18.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Icon(
-                        Icons.Filled.Delete,
-                        contentDescription = null,
-                        tint = Color.White,
-                        modifier = Modifier.size(22.dp)
-                    )
-                    Spacer(Modifier.width(7.dp))
-                    Text(s("مسح", "Clear"), fontSize = 13.sp, fontWeight = FontWeight.Bold, color = Color.White)
+                if (holdOpen) {
+                    // A full-height red strip with the white trash centred on it, the way the
+                    // app he pointed at does it. The row parks over it and stays readable.
+                    Box(
+                        Modifier
+                            .width(92.dp)
+                            .fillMaxHeight(),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            Icons.Filled.Delete,
+                            contentDescription = s("مسح الإشعار", "Delete notification"),
+                            tint = Color.White,
+                            modifier = Modifier.size(24.dp)
+                        )
+                    }
+                } else {
+                    Row(
+                        Modifier.padding(end = 18.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Icon(
+                            Icons.Filled.Delete,
+                            contentDescription = null,
+                            tint = Color.White,
+                            modifier = Modifier.size(22.dp)
+                        )
+                        Spacer(Modifier.width(7.dp))
+                        Text(s("مسح", "Clear"), fontSize = 13.sp, fontWeight = FontWeight.Bold, color = Color.White)
+                    }
                 }
             }
         }

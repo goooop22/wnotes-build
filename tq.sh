@@ -39,6 +39,24 @@ PYEOF
   sleep 2
 }
 
+nodexy() { # print "x y" centre of the first node whose text or desc contains $1
+  if ! dump_ui; then return 1; fi
+  python3 - "$1" <<'PYEOF'
+import sys, re
+t = sys.argv[1]
+s = open('/tmp/u.xml', encoding='utf-8', errors='ignore').read()
+for m in re.finditer(r'<node[^>]*>', s):
+    txt = re.search(r'text="([^"]*)"', m.group(0))
+    dsc = re.search(r'content-desc="([^"]*)"', m.group(0))
+    val = (txt.group(1) if txt else '') + ' ' + (dsc.group(1) if dsc else '')
+    if t in val:
+        b = re.search(r'bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', m.group(0))
+        if b:
+            print((int(b.group(1)) + int(b.group(3))) // 2, (int(b.group(2)) + int(b.group(4))) // 2)
+            break
+PYEOF
+}
+
 echo "== quiet the system dialogs"
 adb shell settings put global hide_error_dialogs 1
 adb shell settings put global window_animation_scale 0
@@ -113,8 +131,20 @@ sleep 1.5; shot 05-swipe-c
 wait
 sleep 2; shot 06-after
 
-echo "== notifications tab"
-t $NOTIFX $TABY; shot 07-notifs
+echo "== notifications: grant the listener and post two so the log has rows"
+adb shell cmd notification allow_listener $PKG/.NotifListener >/dev/null 2>&1
+sleep 3
+adb shell cmd notification post -t "Messenger" wmemo1 "رسالة تجريبية" >/dev/null 2>&1
+sleep 2
+adb shell cmd notification post -t "اخبار اليوم" wmemo2 "خبر تجريبي" >/dev/null 2>&1
+sleep 3
+t $NOTIFX $TABY; sleep 2; shot 07-notifs
+ROWY=$(nodexy "رسالة تجريبية" | awk '{print $2}')
+if [ -z "$ROWY" ]; then ROWY=$(nodexy "خبر تجريبي" | awk '{print $2}'); fi
+if [ -z "$ROWY" ]; then ROWY=$((SH * 35 / 100)); echo "no row node found, guessing y"; fi
+echo "notif row y=$ROWY"
+adb shell input swipe $((SW * 88 / 100)) $ROWY $((SW * 45 / 100)) $ROWY 700
+sleep 2; shot 11-notif-open
 
 echo "== settings"
 t $NOTESX $TABY; sleep 1

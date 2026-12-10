@@ -388,6 +388,7 @@ fun NotifTab(
             items(shown, key = { it.id }) { r ->
                 SwipeToDelete(
                     shape = RoundedCornerShape(15.dp),
+                    holdOpen = true,
                     onDelete = {
                         log.logDelete(r.id)
                         Pinned.cancel(ctx, r.id)
