@@ -79,7 +79,7 @@ fun hasNotifAccess(ctx: Context): Boolean =
     NotificationManagerCompat.getEnabledListenerPackages(ctx).contains(ctx.packageName)
 
 @Composable
-fun PillChip(text: String, on: Boolean, onClick: () -> Unit, caret: Boolean = false) {
+fun PillChip(text: String, on: Boolean, caret: Boolean = false, onClick: () -> Unit) {
     Row(
         modifier = Modifier
             .height(34.dp)
