@@ -552,6 +552,19 @@ sleep 4
 shot O-03-onboarding-access-back
 t 540 2213
 sleep 3; shot O-04-after-skip
+echo "== empty tasks tab in Arabic: the one-line empty state"
+adb shell am force-stop $PKG
+adb root; adb wait-for-device; sleep 2
+adb push /tmp/wnotes_prefs.xml /data/local/tmp/wnotes_prefs.xml >/dev/null
+adb shell "mkdir -p /data/data/$PKG/shared_prefs"
+adb shell "cp /data/local/tmp/wnotes_prefs.xml /data/data/$PKG/shared_prefs/wnotes.xml"
+APPUID2=$(adb shell stat -c %u /data/data/$PKG | tr -d '\r')
+adb shell "chown $APPUID2:$APPUID2 /data/data/$PKG/shared_prefs/wnotes.xml"
+adb shell "chmod 660 /data/data/$PKG/shared_prefs/wnotes.xml"
+adb shell "restorecon -R /data/data/$PKG/shared_prefs" 2>/dev/null
+adb unroot; adb wait-for-device; sleep 3
+adb shell am start -n $PKG/.MainActivity; sleep 6
+t 890 2280; sleep 1; shot O-04b-tasks-empty-arabic
 t 190 2280; sleep 1; shot O-05-empty-log-and-add-button
 adb shell cmd notification allow_listener $PKG/$PKG.NotifListener
 adb shell cmd uimode night yes

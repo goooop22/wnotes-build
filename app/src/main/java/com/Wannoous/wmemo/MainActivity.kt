@@ -301,7 +301,9 @@ fun TasksTab(db: Db, ver: Int, bump: () -> Unit, nav: (Dest) -> Unit) {
     }
     Column(Modifier.fillMaxSize()) {
         BrandBar({ nav(Dest.Settings) })
-        BigTitle(s("المهام", "Tasks"), fmtDate(now))
+        // With nothing on today's list the date moves into the one empty line, so it is
+        // stated once instead of twice.
+        BigTitle(s("المهام", "Tasks"), if (today.isEmpty()) null else fmtDate(now))
         LazyColumn(
             modifier = Modifier.weight(1f),
             contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 116.dp),
@@ -317,7 +319,12 @@ fun TasksTab(db: Db, ver: Int, bump: () -> Unit, nav: (Dest) -> Unit) {
             }
             item { SectHeader(s("اليوم", "Today"), today.size) }
             if (today.isEmpty()) {
-                item { EmptyLine(s("لا مهام اليوم", "No tasks for today")) }
+                item {
+                    EmptyLine(
+                        s("لا مهام اليوم: ", "No tasks today: ") + fmtDate(now),
+                        single = true
+                    )
+                }
             }
             items(today) { t ->
                 SwipeToDelete(onDelete = { removeTask(t) }) {
@@ -352,11 +359,13 @@ fun TasksTab(db: Db, ver: Int, bump: () -> Unit, nav: (Dest) -> Unit) {
 }
 
 @Composable
-fun EmptyLine(text: String) {
+fun EmptyLine(text: String, single: Boolean = false) {
     Text(
         text,
         fontSize = 12.5.sp,
         color = Grey2,
+        maxLines = if (single) 1 else Int.MAX_VALUE,
+        overflow = TextOverflow.Ellipsis,
         modifier = Modifier.padding(start = 6.dp, top = 4.dp, bottom = 4.dp)
     )
 }
