@@ -120,6 +120,10 @@ class Db(ctx: Context) : SQLiteOpenHelper(ctx.applicationContext, "wnotes.db", n
     }
 
     fun advance(t: Task): Task {
+        if (repeatIsDays(t.repeat)) {
+            val days = parseRepeatDays(t.repeat)
+            return if (days.isEmpty()) t else t.copy(dueAt = nextOnChosenDays(t.dueAt, days), done = false)
+        }
         val step = when (t.repeat) {
             "daily" -> 86400000L
             "weekly" -> 604800000L

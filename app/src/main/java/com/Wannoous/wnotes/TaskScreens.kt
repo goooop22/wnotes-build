@@ -73,7 +73,10 @@ fun TaskEditScreen(db: Db, id: Long, ver: Int, onBack: () -> Unit, onSaved: () -
     val existing = remember(id) { if (id == 0L) null else db.task(id) }
     var title by remember { mutableStateOf(existing?.title ?: "") }
     var due by remember { mutableLongStateOf(existing?.dueAt ?: System.currentTimeMillis()) }
-    var repeat by remember { mutableStateOf(existing?.repeat ?: "none") }
+    var repeat by remember {
+        mutableStateOf(if (repeatIsDays(existing?.repeat ?: "none")) "days" else existing?.repeat ?: "none")
+    }
+    var repDays by remember { mutableStateOf(parseRepeatDays(existing?.repeat ?: "")) }
     var catId by remember { mutableLongStateOf(existing?.catId ?: 0L) }
     var preMin by remember { mutableIntStateOf(existing?.preMin ?: 0) }
     var alarm by remember { mutableStateOf(existing?.alarm ?: true) }
@@ -87,7 +90,9 @@ fun TaskEditScreen(db: Db, id: Long, ver: Int, onBack: () -> Unit, onSaved: () -
                 id = existing?.id ?: 0L,
                 title = title.trim(),
                 dueAt = due,
-                repeat = repeat,
+                repeat = if (repeat == "days") {
+                    if (repDays.isEmpty()) "none" else encodeRepeatDays(repDays)
+                } else repeat,
                 catId = catId,
                 preMin = preMin,
                 alarm = if (ready.notifications) true else alarm,
@@ -190,17 +195,44 @@ fun TaskEditScreen(db: Db, id: Long, ver: Int, onBack: () -> Unit, onSaved: () -
 
             FieldLabel("التكرار")
             SegRow(
-                listOf("مرة واحدة", "يومي", "أسبوعي"),
+                listOf("مرة واحدة", "يومي", "أسبوعي", "أيام محددة"),
                 when (repeat) {
                     "daily" -> 1
                     "weekly" -> 2
+                    "days" -> 3
                     else -> 0
                 }
             ) { i ->
                 repeat = when (i) {
                     1 -> "daily"
                     2 -> "weekly"
+                    3 -> "days"
                     else -> "none"
+                }
+            }
+            if (repeat == "days") {
+                Column(Modifier.fillMaxWidth()) {
+                    WEEK_ORDER.chunked(4).forEach { rowDays ->
+                        Row(
+                            Modifier
+                                .fillMaxWidth()
+                                .padding(top = 6.dp),
+                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            rowDays.forEach { d ->
+                                PillChip(WEEK_NAME[d] ?: "", repDays.contains(d)) {
+                                    repDays = if (repDays.contains(d)) repDays - d else repDays + d
+                                }
+                            }
+                        }
+                    }
+                    Text(
+                        "المهمة تتكرر في الأيام المختارة فقط. لو ما اخترت أي يوم، تبقى مرة واحدة.",
+                        fontSize = 11.5.sp,
+                        color = Grey2,
+                        lineHeight = 18.sp,
+                        modifier = Modifier.padding(start = 6.dp, top = 6.dp, end = 6.dp)
+                    )
                 }
             }
 
@@ -335,11 +367,7 @@ fun TaskDetailScreen(
             )
             Row(Modifier.padding(start = 4.dp, top = 3.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text(
-                    when (task.repeat) {
-                        "daily" -> "كل يوم"
-                        "weekly" -> "كل أسبوع"
-                        else -> "مرة واحدة"
-                    },
+                    repeatLabel(task.repeat),
                     fontSize = 12.5.sp,
                     color = Grey,
                     fontWeight = FontWeight.SemiBold

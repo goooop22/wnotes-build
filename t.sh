@@ -58,16 +58,20 @@ tour() { # $1 = suffix
   taptext "اكتب عنوان المهمة" 540 380
   type_text "اختبار تنبيه"
   sleep 1
-  taptext "غداً" 300 700
+  taptext "أيام محددة" 800 900
   sleep 1
-  shot "$s-03b-editor-filled"
+  shot "$s-03b-days-row"
+  taptext "السبت" 540 1000
+  taptext "الاثنين" 540 1000
+  sleep 1
+  shot "$s-03c-days-chosen"
   adb shell input swipe 540 1500 540 900 400
   sleep 1
   taptext "حفظ المهمة" 540 1500
   sleep 3
   echo "== scheduled alarms for the app"
   adb shell dumpsys alarm 2>/dev/null | grep -i -e Wannoous -e wnnotes | head -6
-  shot "$s-03c-after-save"
+  shot "$s-03d-after-save"
   t 540 580
   shot "$s-04-task-detail"
   back
@@ -205,6 +209,15 @@ shot L-00-settings-after-switch-light
 t 540 2280
 t 157 211
 taptext "زي النظام" 890 265
+
+echo "== reboot check: alarms restored after boot"
+adb reboot
+adb wait-for-device
+sleep 45
+adb shell dumpsys alarm 2>/dev/null | grep -i -e Wannoous -e wnnotes | head -6
+adb shell am start -n $PKG/.MainActivity
+sleep 6
+shot R-01-after-reboot
 
 echo "== first run screen, light and dark"
 adb shell cmd uimode night no

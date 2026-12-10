@@ -130,3 +130,68 @@ fun matchesAll(haystackNormalised: String, tokens: List<String>): Boolean {
     for (t in tokens) if (!haystackNormalised.contains(t)) return false
     return true
 }
+
+
+// ---- repeat on chosen weekdays (ISO: 1 = Monday ... 7 = Sunday) ----
+val WEEK_ORDER = listOf(6, 7, 1, 2, 3, 4, 5) // السبت first
+val WEEK_NAME = mapOf(
+    6 to "السبت", 7 to "الأحد", 1 to "الاثنين", 2 to "الثلاثاء",
+    3 to "الأربعاء", 4 to "الخميس", 5 to "الجمعة"
+)
+val WEEK_SHORT = mapOf(
+    6 to "سبت", 7 to "أحد", 1 to "اثنين", 2 to "ثلاثاء",
+    3 to "أربعاء", 4 to "خميس", 5 to "جمعة"
+)
+
+fun isoWeekday(calendarDay: Int): Int = when (calendarDay) {
+    Calendar.MONDAY -> 1
+    Calendar.TUESDAY -> 2
+    Calendar.WEDNESDAY -> 3
+    Calendar.THURSDAY -> 4
+    Calendar.FRIDAY -> 5
+    Calendar.SATURDAY -> 6
+    else -> 7
+}
+
+fun repeatIsDays(r: String): Boolean = r.startsWith("days:")
+
+fun parseRepeatDays(r: String): Set<Int> =
+    if (!repeatIsDays(r)) emptySet()
+    else r.removePrefix("days:").split(',').mapNotNull { it.trim().toIntOrNull() }.filter { it in 1..7 }.toSet()
+
+fun encodeRepeatDays(days: Set<Int>): String = "days:" + days.sorted().joinToString(",")
+
+fun isRepeating(r: String): Boolean = r == "daily" || r == "weekly" || parseRepeatDays(r).isNotEmpty()
+
+fun repeatLabel(r: String): String = when {
+    r == "daily" -> "كل يوم"
+    r == "weekly" -> "كل أسبوع"
+    repeatIsDays(r) -> {
+        val d = parseRepeatDays(r)
+        when {
+            d.isEmpty() -> "مرة واحدة"
+            d.size == 7 -> "كل يوم"
+            else -> WEEK_ORDER.filter { d.contains(it) }.joinToString("، ") { WEEK_SHORT[it] ?: "" }
+        }
+    }
+    else -> "مرة واحدة"
+}
+
+/** Next occurrence at the same time of day on one of the chosen weekdays. */
+fun nextOnChosenDays(dueAt: Long, days: Set<Int>): Long {
+    if (days.isEmpty()) return dueAt
+    val c = cal(dueAt)
+    val h = c.get(Calendar.HOUR_OF_DAY)
+    val m = c.get(Calendar.MINUTE)
+    for (i in 1..7) {
+        c.add(Calendar.DAY_OF_MONTH, 1)
+        if (days.contains(isoWeekday(c.get(Calendar.DAY_OF_WEEK)))) {
+            c.set(Calendar.HOUR_OF_DAY, h)
+            c.set(Calendar.MINUTE, m)
+            c.set(Calendar.SECOND, 0)
+            c.set(Calendar.MILLISECOND, 0)
+            return c.timeInMillis
+        }
+    }
+    return dueAt + 7 * 86400000L
+}

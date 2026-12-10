@@ -73,7 +73,7 @@ object Alarms {
 }
 
 fun completeTask(ctx: Context, db: Db, t: Task) {
-    if (t.repeat == "daily" || t.repeat == "weekly") {
+    if (isRepeating(t.repeat)) {
         val next = db.advance(t)
         db.saveTask(next)
         Alarms.schedule(ctx, next)

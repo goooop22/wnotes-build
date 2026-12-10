@@ -286,10 +286,11 @@ fun TaskCard(t: Task, cat: Cat?, onToggle: () -> Unit, onClick: () -> Unit) {
                             )
                             Spacer(Modifier.width(3.dp))
                             Text(
-                                if (t.repeat == "daily") "كل يوم" else "كل أسبوع",
+                                repeatLabel(t.repeat),
                                 fontSize = 10.5.sp,
                                 fontWeight = FontWeight.Bold,
-                                color = Blue
+                                color = Blue,
+                                maxLines = 1
                             )
                         }
                     }
@@ -381,7 +382,9 @@ fun SegRow(options: List<String>, selected: Int, onSelect: (Int) -> Unit) {
                         label,
                         fontSize = 12.sp,
                         fontWeight = FontWeight.SemiBold,
-                        color = if (on) Color.White else ChipInk
+                        color = if (on) Color.White else ChipInk,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
                     )
                 }
             }
