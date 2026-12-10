@@ -187,7 +187,7 @@ taptext "تثبيت" || echo "SKIP pin"
 sleep 4
 adb shell cmd statusbar expand-notifications >/dev/null 2>&1; sleep 4
 shot 16-shade-pinned
-adb shell input swipe $((SW * 50 / 100)) $((SH * 29 / 100)) $((SW * 96 / 100)) $((SH * 29 / 100)) 300
+adb shell input swipe $((SW * 50 / 100)) $((SH * 60 / 100)) $((SW * 96 / 100)) $((SH * 60 / 100)) 300
 sleep 2; shot 17-shade-after-swipe
 adb shell cmd statusbar collapse >/dev/null 2>&1; sleep 1
 
@@ -198,12 +198,15 @@ adb shell am force-stop $PKG >/dev/null 2>&1; sleep 1
 adb shell am start -n $PKG/.MainActivity >/dev/null 2>&1; sleep 6
 t $TASKSX $TABY; sleep 1
 t $NEWX $NEWY; sleep 3
+adb shell input keyevent 4 >/dev/null 2>&1; sleep 1
+shot 18-banner-present
 t $((SW * 50 / 100)) $((SH * 15 / 100)); sleep 1
 adb shell input text "test" >/dev/null 2>&1; sleep 1
 taptext "حفظ" || echo "SKIP save"
-sleep 3; shot 18-save-dialog
-taptext "السماح" || echo "SKIP allow"
-sleep 4; shot 19-save-fix-screen
+sleep 3; shot 19-save-dialog
+# the dialog's «السماح» is the left button on the last line of the box
+t $((SW * 21 / 100)) $((SH * 60 / 100))
+sleep 4; shot 20-save-fix-screen
 adb shell input keyevent 4 >/dev/null 2>&1; sleep 2
 
 echo "== once granted and exempt, the banner is gone"
@@ -213,7 +216,8 @@ adb shell am force-stop $PKG >/dev/null 2>&1; sleep 1
 adb shell am start -n $PKG/.MainActivity >/dev/null 2>&1; sleep 6
 t $TASKSX $TABY; sleep 1
 t $NEWX $NEWY; sleep 3
-shot 20-banner-gone
+adb shell input keyevent 4 >/dev/null 2>&1; sleep 1
+shot 21-banner-gone
 adb unroot >/dev/null 2>&1
 
 echo "== done"
