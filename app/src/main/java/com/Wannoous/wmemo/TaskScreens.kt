@@ -96,6 +96,7 @@ private fun DatePickButton(text: String, icon: androidx.compose.ui.graphics.vect
     }
 }
 
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
 fun TaskEditScreen(db: Db, id: Long, ver: Int, onBack: () -> Unit, onSaved: () -> Unit, nav: (Dest) -> Unit) {
     val ctx = LocalContext.current
