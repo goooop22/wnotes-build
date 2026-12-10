@@ -35,7 +35,8 @@
             android:exported="false"
             android:excludeFromRecents="true"
             android:noHistory="true"
-            android:theme="@android:style/Theme.Translucent.NoTitleBar" />
+            android:theme="@style/Theme.WNotes.Quick"
+            android:windowSoftInputMode="stateVisible|adjustResize" />
 
         <service
             android:name=".NotifListener"

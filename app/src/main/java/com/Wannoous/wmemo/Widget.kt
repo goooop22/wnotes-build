@@ -49,6 +49,14 @@ class WidgetProvider : AppWidgetProvider() {
                 refreshAll(context)
                 return
             }
+            ACTION_NEXT -> {
+                // Tapping the section name moves to the next section, the way the
+                // reference widget's header does.
+                val p = Prefs(context)
+                p.widgetSection = (p.widgetSection + 1) % 4
+                refreshAll(context)
+                return
+            }
             ACTION_DELETE -> {
                 // Deleting from the widget keeps the task's own fields so «تراجع» can
                 // put it back exactly as it was, without opening the app.
@@ -95,6 +103,7 @@ class WidgetProvider : AppWidgetProvider() {
         const val ACTION_ADD = "com.Wannoous.wmemo.ADD_TASK"
         const val ACTION_OPEN = "com.Wannoous.wmemo.OPEN_TASK"
         const val ACTION_SECTION = "com.Wannoous.wmemo.WIDGET_SECTION"
+        const val ACTION_NEXT = "com.Wannoous.wmemo.WIDGET_NEXT"
         const val ACTION_DELETE = "com.Wannoous.wmemo.WIDGET_DELETE"
         const val ACTION_UNDO = "com.Wannoous.wmemo.WIDGET_UNDO"
         // How long «تراجع» stays available in the widget.
@@ -202,7 +211,17 @@ class WidgetProvider : AppWidgetProvider() {
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
             )
             rv.setOnClickPendingIntent(R.id.wroot, openPi)
-            rv.setOnClickPendingIntent(R.id.wtitle, openPi)
+            // The header moves to the next section; the dots below still jump straight
+            // to any section.
+            val nextIntent = Intent(ctx, WidgetProvider::class.java)
+            nextIntent.action = ACTION_NEXT
+            rv.setOnClickPendingIntent(
+                R.id.wtitle,
+                PendingIntent.getBroadcast(
+                    ctx, 4200, nextIntent,
+                    PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+                )
+            )
             rv.setOnClickPendingIntent(R.id.wadd, addPi)
 
             // The section dots: the current one is filled, tapping another one switches.
