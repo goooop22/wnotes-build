@@ -52,9 +52,13 @@
         <ImageView android:id="@+id/wc1" android:layout_width="28dp" android:layout_height="28dp" android:padding="4dp"
             android:src="@drawable/wc_ring" android:contentDescription="@null" />
         <TextView android:id="@+id/wt1" android:layout_width="0dp" android:layout_height="wrap_content"
-            android:layout_weight="1" android:layout_marginStart="9dp" android:textColor="#2B3446" android:textSize="12.5sp" />
+            android:layout_weight="1" android:layout_marginStart="7dp" android:maxLines="1" android:ellipsize="end"
+            android:textColor="#2B3446" android:textSize="12.5sp" />
         <TextView android:id="@+id/wtime1" android:layout_width="wrap_content" android:layout_height="wrap_content"
             android:textColor="#8A93A6" android:textSize="11sp" />
+        <TextView android:id="@+id/wdel1" android:layout_width="24dp" android:layout_height="24dp"
+            android:layout_marginStart="4dp" android:gravity="center" android:text="×" android:textSize="15sp"
+            android:textColor="#8A93A6" />
     </LinearLayout>
 
     <LinearLayout android:id="@+id/wrow2" android:layout_width="match_parent" android:layout_height="wrap_content"
@@ -62,9 +66,13 @@
         <ImageView android:id="@+id/wc2" android:layout_width="28dp" android:layout_height="28dp" android:padding="4dp"
             android:src="@drawable/wc_ring" android:contentDescription="@null" />
         <TextView android:id="@+id/wt2" android:layout_width="0dp" android:layout_height="wrap_content"
-            android:layout_weight="1" android:layout_marginStart="9dp" android:textColor="#2B3446" android:textSize="12.5sp" />
+            android:layout_weight="1" android:layout_marginStart="7dp" android:maxLines="1" android:ellipsize="end"
+            android:textColor="#2B3446" android:textSize="12.5sp" />
         <TextView android:id="@+id/wtime2" android:layout_width="wrap_content" android:layout_height="wrap_content"
             android:textColor="#8A93A6" android:textSize="11sp" />
+        <TextView android:id="@+id/wdel2" android:layout_width="24dp" android:layout_height="24dp"
+            android:layout_marginStart="4dp" android:gravity="center" android:text="×" android:textSize="15sp"
+            android:textColor="#8A93A6" />
     </LinearLayout>
 
     <LinearLayout android:id="@+id/wrow3" android:layout_width="match_parent" android:layout_height="wrap_content"
@@ -72,9 +80,13 @@
         <ImageView android:id="@+id/wc3" android:layout_width="28dp" android:layout_height="28dp" android:padding="4dp"
             android:src="@drawable/wc_ring" android:contentDescription="@null" />
         <TextView android:id="@+id/wt3" android:layout_width="0dp" android:layout_height="wrap_content"
-            android:layout_weight="1" android:layout_marginStart="9dp" android:textColor="#2B3446" android:textSize="12.5sp" />
+            android:layout_weight="1" android:layout_marginStart="7dp" android:maxLines="1" android:ellipsize="end"
+            android:textColor="#2B3446" android:textSize="12.5sp" />
         <TextView android:id="@+id/wtime3" android:layout_width="wrap_content" android:layout_height="wrap_content"
             android:textColor="#8A93A6" android:textSize="11sp" />
+        <TextView android:id="@+id/wdel3" android:layout_width="24dp" android:layout_height="24dp"
+            android:layout_marginStart="4dp" android:gravity="center" android:text="×" android:textSize="15sp"
+            android:textColor="#8A93A6" />
     </LinearLayout>
 
     <LinearLayout android:id="@+id/wrow4" android:layout_width="match_parent" android:layout_height="wrap_content"
@@ -82,12 +94,41 @@
         <ImageView android:id="@+id/wc4" android:layout_width="28dp" android:layout_height="28dp" android:padding="4dp"
             android:src="@drawable/wc_ring" android:contentDescription="@null" />
         <TextView android:id="@+id/wt4" android:layout_width="0dp" android:layout_height="wrap_content"
-            android:layout_weight="1" android:layout_marginStart="9dp" android:textColor="#2B3446" android:textSize="12.5sp" />
+            android:layout_weight="1" android:layout_marginStart="7dp" android:maxLines="1" android:ellipsize="end"
+            android:textColor="#2B3446" android:textSize="12.5sp" />
         <TextView android:id="@+id/wtime4" android:layout_width="wrap_content" android:layout_height="wrap_content"
             android:textColor="#8A93A6" android:textSize="11sp" />
+        <TextView android:id="@+id/wdel4" android:layout_width="24dp" android:layout_height="24dp"
+            android:layout_marginStart="4dp" android:gravity="center" android:text="×" android:textSize="15sp"
+            android:textColor="#8A93A6" />
+    </LinearLayout>
+
+    <!-- The undo bar: it takes the place of the rows while a delete can still be taken back. -->
+    <LinearLayout android:id="@+id/wundo" android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:orientation="horizontal" android:gravity="center_vertical" android:paddingTop="8dp"
+        android:visibility="gone">
+        <TextView android:id="@+id/wundobtn" android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:paddingEnd="14dp" android:text="تراجع" android:textColor="#5A82FF" android:textSize="12.5sp"
+            android:textStyle="bold" />
+        <TextView android:id="@+id/wundotext" android:layout_width="0dp" android:layout_height="wrap_content"
+            android:layout_weight="1" android:maxLines="1" android:ellipsize="end" android:textColor="#8A93A6"
+            android:textSize="12sp" />
     </LinearLayout>
 
     <TextView android:id="@+id/wadd" android:layout_width="match_parent" android:layout_height="wrap_content"
         android:layout_marginTop="8dp" android:paddingTop="6dp" android:text="＋ إضافة مهمة"
         android:textColor="#2F5BE0" android:textSize="12sp" android:textStyle="bold" />
+
+    <!-- The section switch: one dot per section, the current one filled. -->
+    <LinearLayout android:id="@+id/wdots" android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:orientation="horizontal" android:gravity="center" android:paddingTop="8dp">
+        <ImageView android:id="@+id/wd0" android:layout_width="26dp" android:layout_height="18dp" android:padding="7dp"
+            android:src="@drawable/wdot_off" android:contentDescription="@null" />
+        <ImageView android:id="@+id/wd1" android:layout_width="26dp" android:layout_height="18dp" android:padding="7dp"
+            android:src="@drawable/wdot_off" android:contentDescription="@null" />
+        <ImageView android:id="@+id/wd2" android:layout_width="26dp" android:layout_height="18dp" android:padding="7dp"
+            android:src="@drawable/wdot_off" android:contentDescription="@null" />
+        <ImageView android:id="@+id/wd3" android:layout_width="26dp" android:layout_height="18dp" android:padding="7dp"
+            android:src="@drawable/wdot_off" android:contentDescription="@null" />
+    </LinearLayout>
 </LinearLayout>

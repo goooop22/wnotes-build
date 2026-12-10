@@ -35,13 +35,57 @@ class WidgetProvider : AppWidgetProvider() {
     }
 
     override fun onReceive(context: Context, intent: Intent) {
-        if (intent.action == ACTION_DONE) {
-            val tid = intent.getLongExtra("task", 0L)
-            val db = Db(context)
-            val t = db.task(tid)
-            if (t != null) completeTask(context, db, t)
-            refreshAll(context)
-            return
+        when (intent.action) {
+            ACTION_DONE -> {
+                val tid = intent.getLongExtra("task", 0L)
+                val db = Db(context)
+                val t = db.task(tid)
+                if (t != null) completeTask(context, db, t)
+                refreshAll(context)
+                return
+            }
+            ACTION_SECTION -> {
+                Prefs(context).widgetSection = intent.getIntExtra("section", 0)
+                refreshAll(context)
+                return
+            }
+            ACTION_DELETE -> {
+                // Deleting from the widget keeps the task's own fields so «تراجع» can
+                // put it back exactly as it was, without opening the app.
+                val tid = intent.getLongExtra("task", 0L)
+                val db = Db(context)
+                val t = db.task(tid)
+                if (t != null) {
+                    val p = Prefs(context)
+                    p.undoTaskId = t.id
+                    p.undoTaskTitle = t.title
+                    p.undoTaskDue = t.dueAt
+                    p.undoTaskRepeat = t.repeat
+                    p.undoTaskCat = t.catId
+                    p.undoAt = System.currentTimeMillis()
+                    db.deleteTask(t.id)
+                }
+                refreshAll(context)
+                return
+            }
+            ACTION_UNDO -> {
+                val p = Prefs(context)
+                if (p.undoTaskId != 0L && System.currentTimeMillis() - p.undoAt < UNDO_WINDOW) {
+                    Db(context).saveTask(
+                        Task(
+                            title = p.undoTaskTitle,
+                            dueAt = p.undoTaskDue,
+                            repeat = p.undoTaskRepeat,
+                            catId = p.undoTaskCat
+                        )
+                    )
+                }
+                p.undoTaskId = 0L
+                p.undoTaskTitle = ""
+                p.undoAt = 0L
+                refreshAll(context)
+                return
+            }
         }
         super.onReceive(context, intent)
     }
@@ -50,6 +94,13 @@ class WidgetProvider : AppWidgetProvider() {
         const val ACTION_DONE = "com.Wannoous.wmemo.WIDGET_DONE"
         const val ACTION_ADD = "com.Wannoous.wmemo.ADD_TASK"
         const val ACTION_OPEN = "com.Wannoous.wmemo.OPEN_TASK"
+        const val ACTION_SECTION = "com.Wannoous.wmemo.WIDGET_SECTION"
+        const val ACTION_DELETE = "com.Wannoous.wmemo.WIDGET_DELETE"
+        const val ACTION_UNDO = "com.Wannoous.wmemo.WIDGET_UNDO"
+        // How long «تراجع» stays available in the widget.
+        const val UNDO_WINDOW = 15000L
+
+        private val SECTION_TITLES = listOf("اليوم", "غداً", "القادم", "لاحقاً")
 
         fun refreshAll(ctx: Context) {
             try {
@@ -66,9 +117,9 @@ class WidgetProvider : AppWidgetProvider() {
 
         private fun build(ctx: Context, mgr: AppWidgetManager, id: Int): RemoteViews {
             val opts = try { mgr.getAppWidgetOptions(id) } catch (e: Exception) { null }
-            val wDp = opts?.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 250) ?: 250
+            val wDp = opts?.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 180) ?: 180
             val hDp = opts?.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, 110) ?: 110
-            // Small: date and the count, nothing else. Medium: the next two. Large: four and the add link.
+            // Small: the section and its count. Medium: the next two. Large: four and the add link.
             val rows = when {
                 hDp < 80 || wDp < 150 -> 0
                 hDp < 150 -> 2
@@ -76,13 +127,14 @@ class WidgetProvider : AppWidgetProvider() {
             }
             val dark = isDarkNow(ctx)
             val now = System.currentTimeMillis()
+            val prefs = Prefs(ctx)
+            val section = prefs.widgetSection
             val rv = RemoteViews(ctx.packageName, R.layout.widget_today)
             val inkMain = if (dark) 0xFFEDF1F8.toInt() else 0xFF0F1420.toInt()
             val inkRow = if (dark) 0xFFC6CEDB.toInt() else 0xFF2B3446.toInt()
             val inkDone = if (dark) 0xFF818B9D.toInt() else 0xFF98A1B2.toInt()
             val inkTime = if (dark) 0xFF818B9D.toInt() else 0xFF8A93A6.toInt()
             val accent = if (dark) 0xFF5A82FF.toInt() else 0xFF2F5BE0.toInt()
-            // The ripple is the background, so a press shows on the whole card.
             rv.setInt(
                 R.id.wroot,
                 "setBackgroundResource",
@@ -92,63 +144,108 @@ class WidgetProvider : AppWidgetProvider() {
             rv.setInt(R.id.wcount, "setBackgroundColor", if (dark) 0xFF1B2440.toInt() else 0xFFE8EDFD.toInt())
             rv.setTextColor(R.id.wcount, accent)
             rv.setTextColor(R.id.wadd, accent)
+            rv.setTextColor(R.id.wundobtn, accent)
             rv.setTextColor(R.id.wdate, inkMain)
-            // Text grows with the box so it reads at arm's length, and stops short of
-            // clipping at the smallest shape.
             val big = (hDp / 9 + 8).coerceIn(12, 22).toFloat()
             rv.setTextViewTextSize(R.id.wdate, android.util.TypedValue.COMPLEX_UNIT_SP, big)
             rv.setTextViewTextSize(R.id.wtitle, android.util.TypedValue.COMPLEX_UNIT_SP, big - 1f)
             rv.setTextViewTextSize(R.id.wcount, android.util.TypedValue.COMPLEX_UNIT_SP, big - 2f)
+
+            val undoLive = prefs.undoTaskId != 0L && now - prefs.undoAt < UNDO_WINDOW
+
             if (rows == 0) {
-                // A wide one-row widget: the date and the count sit centred in the box,
-                // not pushed into a corner.
+                // A one-row widget: the section name and its count, centred, and nothing else.
                 rv.setInt(R.id.whead, "setGravity", android.view.Gravity.CENTER)
                 rv.setInt(R.id.wroot, "setGravity", android.view.Gravity.CENTER)
+                rv.setViewVisibility(R.id.wdate, View.GONE)
+                rv.setViewVisibility(R.id.wadd, View.GONE)
+                rv.setViewVisibility(R.id.wdots, View.GONE)
+                rv.setViewVisibility(R.id.wundo, View.GONE)
+                rv.setViewVisibility(R.id.wtitle, View.VISIBLE)
+                rv.setTextViewText(R.id.wtitle, SECTION_TITLES[section])
+                rv.setViewPadding(R.id.wroot, dp(ctx, 10), dp(ctx, 8), dp(ctx, 10), dp(ctx, 8))
             } else {
                 rv.setInt(R.id.whead, "setGravity", android.view.Gravity.CENTER_VERTICAL or android.view.Gravity.START)
                 rv.setInt(R.id.wroot, "setGravity", android.view.Gravity.TOP)
-            }
-            if (rows == 0) {
-                rv.setViewVisibility(R.id.wtitle, View.GONE)
-                rv.setViewVisibility(R.id.wdate, View.VISIBLE)
-                rv.setViewVisibility(R.id.wadd, View.GONE)
-                rv.setTextViewText(R.id.wdate, fmtDayMonth(now))
-                rv.setViewPadding(R.id.wroot, dp(ctx, 10), dp(ctx, 8), dp(ctx, 10), dp(ctx, 8))
-            } else {
-                rv.setViewVisibility(R.id.wtitle, View.VISIBLE)
                 rv.setViewVisibility(R.id.wdate, View.GONE)
-                rv.setViewVisibility(R.id.wadd, if (rows >= 4) View.VISIBLE else View.GONE)
+                rv.setViewVisibility(R.id.wtitle, View.VISIBLE)
+                rv.setTextViewText(R.id.wtitle, SECTION_TITLES[section])
+                rv.setViewVisibility(R.id.wadd, View.VISIBLE)
+                rv.setViewVisibility(R.id.wdots, View.VISIBLE)
                 rv.setViewPadding(R.id.wroot, dp(ctx, 14), dp(ctx, 14), dp(ctx, 14), dp(ctx, 14))
             }
+
             val db = Db(ctx)
-            val today = db.tasks().filter { sameDay(it.dueAt, now) || (!it.done && it.dueAt < now) }
-                .sortedBy { if (it.done) 1 else 0 }
-                .take(rows)
+            val all = db.tasks()
+            val tomorrow = addDays(now, 1)
+            val dayAfter = dayStart(addDays(now, 2))
+            val weekEnd = dayStart(addDays(now, 8))
+            val inSection = when (section) {
+                0 -> all.filter { sameDay(it.dueAt, now) || (!it.done && it.dueAt < now) }
+                1 -> all.filter { sameDay(it.dueAt, tomorrow) }
+                2 -> all.filter { it.dueAt >= dayAfter && it.dueAt < weekEnd }
+                else -> all.filter { it.dueAt >= weekEnd }
+            }
+            val shown = inSection.sortedWith(compareBy({ it.done }, { it.dueAt })).take(rows)
+            rv.setTextViewText(R.id.wcount, "" + inSection.count { !it.done })
+
             val openIntent = Intent(ctx, MainActivity::class.java)
             openIntent.flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
             val openPi = PendingIntent.getActivity(
                 ctx, 900, openIntent,
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
             )
-            val addIntent = Intent(ctx, MainActivity::class.java)
-            addIntent.action = ACTION_ADD
-            addIntent.flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
+            val addIntent = Intent(ctx, QuickAddActivity::class.java)
+            addIntent.flags = Intent.FLAG_ACTIVITY_NEW_TASK
             val addPi = PendingIntent.getActivity(
                 ctx, 901, addIntent,
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
             )
-            // The whole widget opens the app, at every size.
             rv.setOnClickPendingIntent(R.id.wroot, openPi)
             rv.setOnClickPendingIntent(R.id.wtitle, openPi)
             rv.setOnClickPendingIntent(R.id.wadd, addPi)
-            rv.setTextViewText(R.id.wcount, "" + today.count { !it.done })
+
+            // The section dots: the current one is filled, tapping another one switches.
+            val dotIds = intArrayOf(R.id.wd0, R.id.wd1, R.id.wd2, R.id.wd3)
+            for (i in 0 until 4) {
+                rv.setImageViewResource(dotIds[i], if (i == section) R.drawable.wdot_on else R.drawable.wdot_off)
+                val si = Intent(ctx, WidgetProvider::class.java)
+                si.action = ACTION_SECTION
+                si.putExtra("section", i)
+                rv.setOnClickPendingIntent(
+                    dotIds[i],
+                    PendingIntent.getBroadcast(
+                        ctx, 4000 + i, si,
+                        PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+                    )
+                )
+            }
+
+            if (undoLive) {
+                rv.setViewVisibility(R.id.wundo, View.VISIBLE)
+                rv.setTextViewText(R.id.wundotext, "تم حذف «" + prefs.undoTaskTitle + "»")
+                val ui = Intent(ctx, WidgetProvider::class.java)
+                ui.action = ACTION_UNDO
+                rv.setOnClickPendingIntent(
+                    R.id.wundobtn,
+                    PendingIntent.getBroadcast(
+                        ctx, 4100, ui,
+                        PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+                    )
+                )
+            } else {
+                rv.setViewVisibility(R.id.wundo, View.GONE)
+            }
+
             val rowIds = intArrayOf(R.id.wrow1, R.id.wrow2, R.id.wrow3, R.id.wrow4)
             val circIds = intArrayOf(R.id.wc1, R.id.wc2, R.id.wc3, R.id.wc4)
             val txtIds = intArrayOf(R.id.wt1, R.id.wt2, R.id.wt3, R.id.wt4)
             val timeIds = intArrayOf(R.id.wtime1, R.id.wtime2, R.id.wtime3, R.id.wtime4)
+            val delIds = intArrayOf(R.id.wdel1, R.id.wdel2, R.id.wdel3, R.id.wdel4)
             for (i in 0 until 4) {
-                if (i < today.size && i < rows) {
-                    val t = today[i]
+                // While «تراجع» is on screen it takes the place of the rows.
+                if (i < shown.size && i < rows && !undoLive) {
+                    val t = shown[i]
                     rv.setViewVisibility(rowIds[i], View.VISIBLE)
                     rv.setTextViewText(txtIds[i], t.title)
                     rv.setTextViewText(timeIds[i], fmtClock(t.dueAt))
@@ -166,24 +263,38 @@ class WidgetProvider : AppWidgetProvider() {
                         rv.setTextColor(txtIds[i], inkRow)
                     }
                     // The row opens the task itself; the circle is the only thing that
-                    // marks it done, so the two never collide.
+                    // marks it done; the × deletes it and offers «تراجع».
                     val openOne = Intent(ctx, MainActivity::class.java)
                     openOne.action = ACTION_OPEN
                     openOne.putExtra("task", t.id)
                     openOne.flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
-                    val openOnePi = PendingIntent.getActivity(
-                        ctx, (3000 + t.id).toInt(), openOne,
-                        PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+                    rv.setOnClickPendingIntent(
+                        rowIds[i],
+                        PendingIntent.getActivity(
+                            ctx, (3000 + t.id).toInt(), openOne,
+                            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+                        )
                     )
-                    rv.setOnClickPendingIntent(rowIds[i], openOnePi)
                     val bi = Intent(ctx, WidgetProvider::class.java)
                     bi.action = ACTION_DONE
                     bi.putExtra("task", t.id)
-                    val pi = PendingIntent.getBroadcast(
-                        ctx, (2000 + t.id).toInt(), bi,
-                        PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+                    rv.setOnClickPendingIntent(
+                        circIds[i],
+                        PendingIntent.getBroadcast(
+                            ctx, (2000 + t.id).toInt(), bi,
+                            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+                        )
                     )
-                    rv.setOnClickPendingIntent(circIds[i], pi)
+                    val di = Intent(ctx, WidgetProvider::class.java)
+                    di.action = ACTION_DELETE
+                    di.putExtra("task", t.id)
+                    rv.setOnClickPendingIntent(
+                        delIds[i],
+                        PendingIntent.getBroadcast(
+                            ctx, (5000 + t.id).toInt(), di,
+                            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+                        )
+                    )
                 } else {
                     rv.setViewVisibility(rowIds[i], View.GONE)
                 }
