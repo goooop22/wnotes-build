@@ -1,0 +1,536 @@
+package com.Wannoous.wnotes
+
+import android.app.DatePickerDialog
+import android.app.TimePickerDialog
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.Event
+import androidx.compose.material.icons.filled.NotificationsActive
+import androidx.compose.material.icons.filled.Schedule
+import androidx.compose.material.icons.filled.Today
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Icon
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import java.util.Calendar
+
+@Composable
+private fun DatePickButton(text: String, icon: androidx.compose.ui.graphics.vector.ImageVector, onClick: () -> Unit) {
+    Surface(
+        shape = RoundedCornerShape(16.dp),
+        color = Color.White,
+        shadowElevation = 1.dp,
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable { onClick() }
+    ) {
+        Row(
+            Modifier.padding(horizontal = 16.dp, vertical = 13.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Icon(icon, contentDescription = null, tint = Color(0xFF5B77E8), modifier = Modifier.size(19.dp))
+            Spacer(Modifier.width(9.dp))
+            Text(text, fontSize = 14.5.sp, fontWeight = FontWeight.SemiBold, color = Ink)
+        }
+    }
+}
+
+@Composable
+fun TaskEditScreen(db: Db, id: Long, ver: Int, onBack: () -> Unit, onSaved: () -> Unit) {
+    val ctx = LocalContext.current
+    val existing = remember(id) { if (id == 0L) null else db.task(id) }
+    var title by remember { mutableStateOf(existing?.title ?: "") }
+    var due by remember { mutableLongStateOf(existing?.dueAt ?: System.currentTimeMillis()) }
+    var repeat by remember { mutableStateOf(existing?.repeat ?: "none") }
+    var catId by remember { mutableLongStateOf(existing?.catId ?: 0L) }
+    var preMin by remember { mutableIntStateOf(existing?.preMin ?: 0) }
+    var alarm by remember { mutableStateOf(existing?.alarm ?: true) }
+    val cats = remember { db.cats() }
+
+    val save = {
+        if (title.isNotBlank()) {
+            val t = Task(
+                id = existing?.id ?: 0L,
+                title = title.trim(),
+                dueAt = due,
+                repeat = repeat,
+                catId = catId,
+                preMin = preMin,
+                alarm = alarm,
+                done = existing?.done ?: false
+            )
+            val newId = db.saveTask(t)
+            val stored = db.task(newId)
+            if (stored != null) Alarms.schedule(ctx, stored)
+            WidgetProvider.refreshAll(ctx)
+            onSaved()
+        }
+    }
+
+    Column(Modifier.fillMaxSize()) {
+        TopBackBar(if (existing == null) "مهمة جديدة" else "تعديل المهمة", onBack) {
+            TextButton(onClick = { save() }) {
+                Text("حفظ", color = Blue, fontWeight = FontWeight.Bold, fontSize = 13.5.sp)
+            }
+        }
+        Column(
+            Modifier
+                .fillMaxSize()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 16.dp)
+        ) {
+            FieldLabel("العنوان")
+            Surface(shape = RoundedCornerShape(16.dp), color = Color.White, shadowElevation = 1.dp) {
+                androidx.compose.foundation.text.BasicTextField(
+                    value = title,
+                    onValueChange = { title = it },
+                    textStyle = androidx.compose.ui.text.TextStyle(
+                        fontFamily = Cairo, fontSize = 14.5.sp, color = Ink,
+                        fontWeight = FontWeight.SemiBold
+                    ),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp, vertical = 14.dp),
+                    decorationBox = { inner ->
+                        if (title.isEmpty()) {
+                            Text("اكتب عنوان المهمة", color = Grey2, fontSize = 14.sp)
+                        }
+                        inner()
+                    }
+                )
+            }
+
+            FieldLabel("التاريخ")
+            DatePickButton(fmtDate(due), Icons.Filled.Event) {
+                val c = cal(due)
+                DatePickerDialog(
+                    ctx,
+                    { _, y, m, d -> due = setDate(due, y, m, d) },
+                    c.get(Calendar.YEAR),
+                    c.get(Calendar.MONTH),
+                    c.get(Calendar.DAY_OF_MONTH)
+                ).show()
+            }
+
+            FieldLabel("الوقت")
+            DatePickButton(fmtTime(due), Icons.Filled.Schedule) {
+                val c = cal(due)
+                TimePickerDialog(
+                    ctx,
+                    { _, h, m -> due = setTime(due, h, m) },
+                    c.get(Calendar.HOUR_OF_DAY),
+                    c.get(Calendar.MINUTE),
+                    false
+                ).show()
+            }
+
+            FieldLabel("التكرار")
+            SegRow(
+                listOf("مرة واحدة", "يومي", "أسبوعي"),
+                when (repeat) {
+                    "daily" -> 1
+                    "weekly" -> 2
+                    else -> 0
+                }
+            ) { i ->
+                repeat = when (i) {
+                    1 -> "daily"
+                    2 -> "weekly"
+                    else -> "none"
+                }
+            }
+
+            FieldLabel("التصنيف")
+            Surface(shape = RoundedCornerShape(16.dp), color = Color.White, shadowElevation = 1.dp) {
+                Row(
+                    Modifier.padding(8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(7.dp)
+                ) {
+                    cats.forEach { c ->
+                        val on = c.id == catId
+                        Box(
+                            modifier = Modifier
+                                .weight(1f)
+                                .height(32.dp)
+                                .background(
+                                    if (on) Color(c.color) else Color.Transparent,
+                                    RoundedCornerShape(10.dp)
+                                )
+                                .clickable { catId = if (on) 0L else c.id },
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(
+                                c.name,
+                                fontSize = 11.5.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                color = if (on) Color.White else Color(0xFF5F6878)
+                            )
+                        }
+                    }
+                }
+            }
+
+            FieldLabel("تذكير مبكر")
+            SegRow(listOf("بدون", "قبل 5 دقائق", "قبل 30 دقيقة"), when (preMin) {
+                5 -> 1
+                30 -> 2
+                else -> 0
+            }) { i ->
+                preMin = when (i) {
+                    1 -> 5
+                    2 -> 30
+                    else -> 0
+                }
+            }
+
+            Spacer(Modifier.height(10.dp))
+            SettingRow(
+                Icons.Filled.NotificationsActive,
+                "تنبيه في الموعد",
+                "يصل حتى لو كان التطبيق مغلقاً",
+                tint = Amber
+            ) {
+                Switch(checked = alarm, onCheckedChange = { alarm = it })
+            }
+
+            Text(
+                "مسموح له بالعمل بلا قيود البطارية، فلا يتأجل التنبيه ولا يُلغى.",
+                fontSize = 11.5.sp,
+                color = Grey2,
+                lineHeight = 18.sp,
+                modifier = Modifier.padding(start = 6.dp, top = 8.dp, end = 6.dp)
+            )
+
+            Spacer(Modifier.height(14.dp))
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(50.dp)
+                    .background(Blue, RoundedCornerShape(16.dp))
+                    .clickable { save() },
+                contentAlignment = Alignment.Center
+            ) {
+                Text("حفظ المهمة", color = Color.White, fontSize = 14.5.sp, fontWeight = FontWeight.Bold)
+            }
+            Spacer(Modifier.height(30.dp))
+        }
+    }
+}
+
+@Composable
+fun TaskDetailScreen(
+    db: Db,
+    id: Long,
+    ver: Int,
+    onBack: () -> Unit,
+    onChange: () -> Unit,
+    nav: (Dest) -> Unit
+) {
+    val ctx = LocalContext.current
+    val task = remember(ver, id) { db.task(id) }
+    if (task == null) {
+        androidx.compose.runtime.LaunchedEffect(id) { onBack() }
+        return
+    }
+    val cats = remember(ver) { db.cats() }
+    val cat = cats.firstOrNull { it.id == task.catId }
+    var showDelete by remember { mutableStateOf(false) }
+
+    Column(Modifier.fillMaxSize()) {
+        TopBackBar("المهمة", onBack) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                TextButton(onClick = { nav(Dest.TaskEdit(id)) }) {
+                    Icon(Icons.Filled.Edit, contentDescription = null, tint = Blue, modifier = Modifier.size(17.dp))
+                    Spacer(Modifier.width(5.dp))
+                    Text("تعديل", color = Blue, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                }
+            }
+        }
+        Column(
+            Modifier
+                .fillMaxSize()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 16.dp)
+        ) {
+            Text(
+                task.title,
+                fontSize = 22.sp,
+                fontWeight = FontWeight.ExtraBold,
+                color = Ink,
+                modifier = Modifier.padding(start = 4.dp, top = 4.dp)
+            )
+            Row(Modifier.padding(start = 4.dp, top = 3.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    when (task.repeat) {
+                        "daily" -> "كل يوم"
+                        "weekly" -> "كل أسبوع"
+                        else -> "مرة واحدة"
+                    },
+                    fontSize = 12.5.sp,
+                    color = Grey,
+                    fontWeight = FontWeight.SemiBold
+                )
+                if (cat != null) {
+                    Spacer(Modifier.width(8.dp))
+                    CatChip(cat)
+                }
+            }
+
+            FieldLabel("التاريخ")
+            DatePickButton(fmtDate(task.dueAt), Icons.Filled.Event) {
+                val c = cal(task.dueAt)
+                DatePickerDialog(
+                    ctx,
+                    { _, y, m, d ->
+                        val t = task.copy(dueAt = setDate(task.dueAt, y, m, d))
+                        db.saveTask(t)
+                        Alarms.schedule(ctx, t)
+                        WidgetProvider.refreshAll(ctx)
+                        onChange()
+                    },
+                    c.get(Calendar.YEAR),
+                    c.get(Calendar.MONTH),
+                    c.get(Calendar.DAY_OF_MONTH)
+                ).show()
+            }
+
+            FieldLabel("تغيير سريع للتاريخ")
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+                QuickDate("اليوم", Icons.Filled.Today, Modifier.weight(1f)) {
+                    val t = task.copy(dueAt = setDate(task.dueAt, cal(System.currentTimeMillis()).get(Calendar.YEAR),
+                        cal(System.currentTimeMillis()).get(Calendar.MONTH),
+                        cal(System.currentTimeMillis()).get(Calendar.DAY_OF_MONTH)))
+                    db.saveTask(t)
+                    Alarms.schedule(ctx, t)
+                    WidgetProvider.refreshAll(ctx)
+                    onChange()
+                }
+                QuickDate("غداً", Icons.Filled.Event, Modifier.weight(1f)) {
+                    val tomorrow = addDays(System.currentTimeMillis(), 1)
+                    val t = task.copy(dueAt = setDate(task.dueAt, cal(tomorrow).get(Calendar.YEAR),
+                        cal(tomorrow).get(Calendar.MONTH), cal(tomorrow).get(Calendar.DAY_OF_MONTH)))
+                    db.saveTask(t)
+                    Alarms.schedule(ctx, t)
+                    WidgetProvider.refreshAll(ctx)
+                    onChange()
+                }
+            }
+            Spacer(Modifier.height(7.dp))
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+                QuickDate("الأسبوع القادم", Icons.Filled.Event, Modifier.weight(1f)) {
+                    val next = addDays(System.currentTimeMillis(), 7)
+                    val t = task.copy(dueAt = setDate(task.dueAt, cal(next).get(Calendar.YEAR),
+                        cal(next).get(Calendar.MONTH), cal(next).get(Calendar.DAY_OF_MONTH)))
+                    db.saveTask(t)
+                    Alarms.schedule(ctx, t)
+                    WidgetProvider.refreshAll(ctx)
+                    onChange()
+                }
+                QuickDate("تاريخ آخر", Icons.Filled.Edit, Modifier.weight(1f)) {
+                    val c = cal(task.dueAt)
+                    DatePickerDialog(
+                        ctx,
+                        { _, y, m, d ->
+                            val t = task.copy(dueAt = setDate(task.dueAt, y, m, d))
+                            db.saveTask(t)
+                            Alarms.schedule(ctx, t)
+                            WidgetProvider.refreshAll(ctx)
+                            onChange()
+                        },
+                        c.get(Calendar.YEAR),
+                        c.get(Calendar.MONTH),
+                        c.get(Calendar.DAY_OF_MONTH)
+                    ).show()
+                }
+            }
+
+            FieldLabel("الوقت")
+            DatePickButton(fmtTime(task.dueAt), Icons.Filled.Schedule) {
+                val c = cal(task.dueAt)
+                TimePickerDialog(
+                    ctx,
+                    { _, h, m ->
+                        val t = task.copy(dueAt = setTime(task.dueAt, h, m))
+                        db.saveTask(t)
+                        Alarms.schedule(ctx, t)
+                        WidgetProvider.refreshAll(ctx)
+                        onChange()
+                    },
+                    c.get(Calendar.HOUR_OF_DAY),
+                    c.get(Calendar.MINUTE),
+                    false
+                ).show()
+            }
+
+            FieldLabel("تذكير مبكر")
+            SegRow(listOf("بدون", "قبل 5 دقائق", "قبل 30 دقيقة"), when (task.preMin) {
+                5 -> 1
+                30 -> 2
+                else -> 0
+            }) { i ->
+                val m = when (i) {
+                    1 -> 5
+                    2 -> 30
+                    else -> 0
+                }
+                val t = task.copy(preMin = m)
+                db.saveTask(t)
+                Alarms.schedule(ctx, t)
+                onChange()
+            }
+
+            FieldLabel("التصنيف")
+            Surface(shape = RoundedCornerShape(16.dp), color = Color.White, shadowElevation = 1.dp) {
+                Row(Modifier.padding(8.dp), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+                    cats.forEach { c ->
+                        val on = c.id == task.catId
+                        Box(
+                            modifier = Modifier
+                                .weight(1f)
+                                .height(32.dp)
+                                .background(if (on) Color(c.color) else Color.Transparent, RoundedCornerShape(10.dp))
+                                .clickable {
+                                    val t = task.copy(catId = if (on) 0L else c.id)
+                                    db.saveTask(t)
+                                    onChange()
+                                },
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(
+                                c.name,
+                                fontSize = 11.5.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                color = if (on) Color.White else Color(0xFF5F6878)
+                            )
+                        }
+                    }
+                }
+            }
+
+            Spacer(Modifier.height(10.dp))
+            SettingRow(
+                Icons.Filled.NotificationsActive,
+                "تنبيه في الموعد",
+                "يصل حتى لو كان التطبيق مغلقاً",
+                tint = Amber
+            ) {
+                Switch(checked = task.alarm, onCheckedChange = { v ->
+                    val t = task.copy(alarm = v)
+                    db.saveTask(t)
+                    Alarms.schedule(ctx, t)
+                    onChange()
+                })
+            }
+            Text(
+                "مسموح له بالعمل بلا قيود البطارية، فلا يتأجل التنبيه ولا يُلغى.",
+                fontSize = 11.5.sp,
+                color = Grey2,
+                lineHeight = 18.sp,
+                modifier = Modifier.padding(start = 6.dp, top = 8.dp, end = 6.dp)
+            )
+
+            Spacer(Modifier.height(16.dp))
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(50.dp)
+                    .background(Blue, RoundedCornerShape(16.dp))
+                    .clickable {
+                        completeTask(ctx, db, task)
+                        onChange()
+                    },
+                contentAlignment = Alignment.Center
+            ) {
+                Text(
+                    if (task.done) "إرجاع المهمة" else "تم إنجاز المهمة",
+                    color = Color.White,
+                    fontSize = 14.5.sp,
+                    fontWeight = FontWeight.Bold
+                )
+            }
+            Spacer(Modifier.height(10.dp))
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(44.dp)
+                    .background(Color(0xFFFDECEC), RoundedCornerShape(14.dp))
+                    .clickable { showDelete = true },
+                contentAlignment = Alignment.Center
+            ) {
+                Text("حذف المهمة", color = RedInk, fontSize = 13.5.sp, fontWeight = FontWeight.Bold)
+            }
+            Spacer(Modifier.height(30.dp))
+        }
+    }
+
+    if (showDelete) {
+        AlertDialog(
+            onDismissRequest = { showDelete = false },
+            confirmButton = {
+                TextButton(onClick = {
+                    Alarms.cancel(ctx, task.id)
+                    db.deleteTask(task.id)
+                    WidgetProvider.refreshAll(ctx)
+                    showDelete = false
+                    onChange()
+                }) { Text("حذف", color = RedInk, fontWeight = FontWeight.Bold) }
+            },
+            dismissButton = {
+                TextButton(onClick = { showDelete = false }) { Text("إلغاء", color = Grey) }
+            },
+            title = { Text("حذف المهمة؟", fontWeight = FontWeight.Bold) },
+            text = { Text("سيتم حذف المهمة وتنبيهها نهائياً.", fontSize = 13.sp, color = Grey) }
+        )
+    }
+}
+
+@Composable
+private fun QuickDate(text: String, icon: androidx.compose.ui.graphics.vector.ImageVector, modifier: Modifier, onClick: () -> Unit) {
+    Surface(
+        shape = RoundedCornerShape(14.dp),
+        color = Color.White,
+        shadowElevation = 1.dp,
+        modifier = modifier.clickable { onClick() }
+    ) {
+        Row(
+            Modifier.padding(horizontal = 12.dp, vertical = 11.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Icon(icon, contentDescription = null, tint = Color(0xFF5B77E8), modifier = Modifier.size(16.dp))
+            Spacer(Modifier.width(7.dp))
+            Text(text, fontSize = 12.5.sp, fontWeight = FontWeight.SemiBold, color = Ink2)
+        }
+    }
+}

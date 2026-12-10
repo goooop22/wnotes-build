@@ -1,0 +1,605 @@
+package com.Wannoous.wnotes
+
+import android.app.AlarmManager
+import android.content.ContentValues
+import android.content.Intent
+import android.net.Uri
+import android.os.Build
+import android.os.Environment
+import android.os.PowerManager
+import android.provider.MediaStore
+import android.provider.Settings
+import android.widget.Toast
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Backup
+import androidx.compose.material.icons.filled.BatteryAlert
+import androidx.compose.material.icons.filled.Category
+import androidx.compose.material.icons.filled.CloudDone
+import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.filled.Notifications
+import androidx.compose.material.icons.filled.Restore
+import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.Timer
+import androidx.compose.material.icons.filled.Warning
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Icon
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import org.json.JSONArray
+import org.json.JSONObject
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
+
+@Composable
+fun SettingsScreen(db: Db, prefs: Prefs, onBack: () -> Unit, nav: (Dest) -> Unit) {
+    val ctx = LocalContext.current
+    val notifOn = hasNotifAccess(ctx)
+    val pm = ctx.getSystemService(PowerManager::class.java)
+    val batteryOk = pm != null && pm.isIgnoringBatteryOptimizations(ctx.packageName)
+    val am = ctx.getSystemService(AlarmManager::class.java)
+    var exactOk = true
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && am != null) exactOk = am.canScheduleExactAlarms()
+
+    Column(Modifier.fillMaxSize()) {
+        TopBackBar("الإعدادات", onBack)
+        Column(
+            Modifier
+                .fillMaxSize()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 16.dp)
+        ) {
+            Text("الصلاحيات", fontSize = 11.5.sp, fontWeight = FontWeight.Bold, color = Grey2, modifier = Modifier.padding(start = 6.dp, bottom = 6.dp))
+            SettingRow(
+                Icons.Filled.Notifications,
+                "قراءة الإشعارات",
+                if (notifOn) "مسموح" else "غير مسموح — اضغط للسماح",
+                tint = if (notifOn) Green else Amber,
+                onClick = { nav(Dest.NotifAccess) }
+            )
+            Spacer(Modifier.height(9.dp))
+            SettingRow(
+                Icons.Filled.BatteryAlert,
+                "تحسين البطارية",
+                if (batteryOk) "بلا قيود" else "مقيّد — قد يتأخر التنبيه",
+                tint = if (batteryOk) Green else Amber,
+                onClick = { nav(Dest.Battery) }
+            )
+            Spacer(Modifier.height(9.dp))
+            SettingRow(
+                Icons.Filled.Timer,
+                "التنبيهات الدقيقة",
+                if (exactOk) "مسموح" else "غير مسموح — اضغط للسماح",
+                tint = if (exactOk) Green else Amber,
+                onClick = {
+                    if (!exactOk) {
+                        try {
+                            ctx.startActivity(Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, Uri.parse("package:" + ctx.packageName)))
+                        } catch (e: Exception) {
+                        }
+                    }
+                }
+            )
+
+            Spacer(Modifier.height(16.dp))
+            Text("التطبيق", fontSize = 11.5.sp, fontWeight = FontWeight.Bold, color = Grey2, modifier = Modifier.padding(start = 6.dp, bottom = 6.dp))
+            SettingRow(Icons.Filled.Category, "التصنيفات", "أسماء وألوان من اختيارك", tint = Purple, onClick = { nav(Dest.Cats) })
+            Spacer(Modifier.height(9.dp))
+            SettingRow(Icons.Filled.Timer, "إعدادات السجل", "مسح تلقائي واستثناء تطبيقات", tint = Blue, onClick = { nav(Dest.LogSettings) })
+            Spacer(Modifier.height(9.dp))
+            SettingRow(Icons.Filled.Backup, "النسخ الاحتياطي", "تصدير واستعادة المهام والمذكرات", tint = Green, onClick = { nav(Dest.Backup) })
+
+            Spacer(Modifier.height(16.dp))
+            SettingRow(Icons.Filled.Info, "W Notes 1.0", "من Wannoous", tint = Grey2)
+            Spacer(Modifier.height(30.dp))
+        }
+    }
+}
+
+private val swatches = listOf(
+    0xFF2F5BE0.toInt(), 0xFF12A150.toInt(), 0xFFE0A11B.toInt(),
+    0xFF7C5CE0.toInt(), 0xFFD6336C.toInt(), 0xFF0B7A5B.toInt()
+)
+
+@Composable
+fun CatsScreen(db: Db, onBack: () -> Unit, onChange: () -> Unit) {
+    var ver by remember { mutableStateOf(0) }
+    val cats = remember(ver) { db.cats() }
+    var editing by remember { mutableStateOf<Cat?>(null) }
+    var adding by remember { mutableStateOf(false) }
+    var name by remember { mutableStateOf("") }
+    var color by remember { mutableStateOf(swatches[0]) }
+
+    Column(Modifier.fillMaxSize()) {
+        TopBackBar("التصنيفات", onBack)
+        Column(
+            Modifier
+                .fillMaxSize()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 16.dp)
+        ) {
+            cats.forEach { c ->
+                Surface(
+                    shape = RoundedCornerShape(16.dp),
+                    color = Color.White,
+                    shadowElevation = 1.dp,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(bottom = 9.dp)
+                        .clickable {
+                            name = c.name
+                            color = c.color
+                            editing = c
+                        }
+                ) {
+                    Row(
+                        Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Box(
+                            Modifier
+                                .size(36.dp)
+                                .background(Color(c.color).copy(alpha = 0.12f), RoundedCornerShape(12.dp)),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Box(
+                                Modifier
+                                    .size(12.dp)
+                                    .background(Color(c.color), CircleShape)
+                            )
+                        }
+                        Spacer(Modifier.width(12.dp))
+                        Column(Modifier.weight(1f)) {
+                            Text(c.name, fontSize = 13.5.sp, fontWeight = FontWeight.SemiBold, color = Ink)
+                            Text(
+                                "" + db.catTaskCount(c.id) + " مهام",
+                                fontSize = 11.5.sp,
+                                color = Grey2,
+                                modifier = Modifier.padding(top = 1.dp)
+                            )
+                        }
+                    }
+                }
+            }
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(48.dp)
+                    .background(Color(0xFFF7F9FF), RoundedCornerShape(16.dp))
+                    .clickable {
+                        name = ""
+                        color = swatches[0]
+                        adding = true
+                    },
+                contentAlignment = Alignment.Center
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Icon(Icons.Filled.Add, contentDescription = null, tint = Blue, modifier = Modifier.size(18.dp))
+                    Spacer(Modifier.width(6.dp))
+                    Text("إضافة تصنيف", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = Blue)
+                }
+            }
+            Text(
+                "تختار الاسم واللون، ويظهر التصنيف على كل مهمة.",
+                fontSize = 11.5.sp,
+                color = Grey2,
+                lineHeight = 18.sp,
+                modifier = Modifier.padding(start = 6.dp, top = 10.dp)
+            )
+        }
+    }
+
+    if (adding || editing != null) {
+        val target = editing
+        AlertDialog(
+            onDismissRequest = {
+                adding = false
+                editing = null
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    if (name.isNotBlank()) {
+                        if (target != null) {
+                            db.saveCat(target.copy(name = name.trim(), color = color))
+                        } else {
+                            db.saveCat(Cat(0L, name.trim(), color, db.cats().size))
+                        }
+                        adding = false
+                        editing = null
+                        ver++
+                        onChange()
+                    }
+                }) { Text("حفظ", color = Blue, fontWeight = FontWeight.Bold) }
+            },
+            dismissButton = {
+                Row {
+                    if (target != null) {
+                        TextButton(onClick = {
+                            db.deleteCat(target.id)
+                            editing = null
+                            ver++
+                            onChange()
+                        }) { Text("حذف", color = RedInk, fontWeight = FontWeight.Bold) }
+                    }
+                    TextButton(onClick = {
+                        adding = false
+                        editing = null
+                    }) { Text("إلغاء", color = Grey) }
+                }
+            },
+            title = { Text(if (target == null) "إضافة تصنيف" else "تعديل التصنيف", fontWeight = FontWeight.Bold) },
+            text = {
+                Column {
+                    OutlinedTextField(
+                        value = name,
+                        onValueChange = { name = it },
+                        placeholder = { Text("اسم التصنيف", fontSize = 13.sp, color = Grey2) },
+                        singleLine = true,
+                        shape = RoundedCornerShape(14.dp),
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    Row(Modifier.padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        swatches.forEach { c ->
+                            Box(
+                                Modifier
+                                    .size(30.dp)
+                                    .background(Color(c), CircleShape)
+                                    .clickable { color = c },
+                                contentAlignment = Alignment.Center
+                            ) {
+                                if (color == c) {
+                                    Text("✓", color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        )
+    }
+}
+
+@Composable
+fun BackupScreen(db: Db, prefs: Prefs, onBack: () -> Unit) {
+    val ctx = LocalContext.current
+    var info by remember { mutableStateOf("") }
+    var ver by remember { mutableStateOf(0) }
+
+    val importer = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) {
+            try {
+                val text = ctx.contentResolver.openInputStream(uri)?.bufferedReader()?.use { it.readText() }
+                if (text != null) {
+                    val n = importJson(db, text)
+                    WidgetProvider.refreshAll(ctx)
+                    ver++
+                    info = "تم استيراد $n عنصراً."
+                }
+            } catch (e: Exception) {
+                info = "تعذر الاستيراد."
+            }
+        }
+    }
+
+    val taskCount = remember(ver) { db.tasks().size }
+    val noteCount = remember(ver) { db.notes().size }
+    val logCount = remember(ver) { db.logCount() }
+
+    Column(Modifier.fillMaxSize()) {
+        TopBackBar("النسخ الاحتياطي", onBack)
+        Column(
+            Modifier
+                .fillMaxSize()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 16.dp)
+        ) {
+            Surface(shape = RoundedCornerShape(20.dp), color = Blue, shadowElevation = 2.dp) {
+                Column(Modifier.padding(18.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Box(
+                            Modifier
+                                .size(44.dp)
+                                .background(Color(0x33FFFFFF), RoundedCornerShape(14.dp)),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(Icons.Filled.CloudDone, contentDescription = null, tint = Color.White, modifier = Modifier.size(23.dp))
+                        }
+                        Spacer(Modifier.width(12.dp))
+                        Column {
+                            Text(
+                                if (prefs.lastBackup == 0L) "لا نسخة بعد" else "آخر نسخة · " + fmtDateShort(prefs.lastBackup),
+                                fontSize = 11.5.sp,
+                                color = Color(0xCCFFFFFF)
+                            )
+                            Text(
+                                "$taskCount مهام · $noteCount مذكرات · $logCount إشعار",
+                                fontSize = 13.5.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = Color.White
+                            )
+                        }
+                    }
+                    Spacer(Modifier.height(14.dp))
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(42.dp)
+                            .background(Color.White, RoundedCornerShape(12.dp))
+                            .clickable {
+                                val json = exportJson(db)
+                                val name = "WNotes-" + SimpleDateFormat("yyyy-MM-dd-HHmm", Locale.US).format(Date()) + ".json"
+                                try {
+                                    val values = ContentValues()
+                                    values.put(MediaStore.Downloads.DISPLAY_NAME, name)
+                                    values.put(MediaStore.Downloads.MIME_TYPE, "application/json")
+                                    values.put(MediaStore.Downloads.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS + "/W Notes")
+                                    val uri = ctx.contentResolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values)
+                                    if (uri != null) {
+                                        ctx.contentResolver.openOutputStream(uri)?.use { it.write(json.toByteArray()) }
+                                        prefs.lastBackup = System.currentTimeMillis()
+                                        info = "تم الحفظ في مجلد التنزيلات: " + name
+                                        ver++
+                                    } else {
+                                        info = "تعذر الحفظ."
+                                    }
+                                } catch (e: Exception) {
+                                    info = "تعذر الحفظ."
+                                }
+                            },
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Icon(Icons.Filled.Backup, contentDescription = null, tint = Blue, modifier = Modifier.size(17.dp))
+                            Spacer(Modifier.width(6.dp))
+                            Text("نسخ احتياطي الآن", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = Blue)
+                        }
+                    }
+                }
+            }
+            Spacer(Modifier.height(12.dp))
+            SettingRow(Icons.Filled.Restore, "استعادة من نسخة", "من ملف في هاتفك", tint = Purple, onClick = {
+                importer.launch(arrayOf("application/json", "text/plain", "*/*"))
+            })
+            if (info.isNotBlank()) {
+                Text(info, fontSize = 12.sp, color = Green, modifier = Modifier.padding(start = 6.dp, top = 10.dp))
+            }
+            Text(
+                "النسخة تشمل المهام والمذكرات والتصنيفات وسجل الإشعارات.",
+                fontSize = 11.5.sp,
+                color = Grey2,
+                lineHeight = 18.sp,
+                modifier = Modifier.padding(start = 6.dp, top = 10.dp)
+            )
+            Spacer(Modifier.height(30.dp))
+        }
+    }
+}
+
+private fun exportJson(db: Db): String {
+    val root = JSONObject()
+    val tasks = JSONArray()
+    db.tasks().forEach { t ->
+        val o = JSONObject()
+        o.put("title", t.title)
+        o.put("dueAt", t.dueAt)
+        o.put("repeat", t.repeat)
+        o.put("catId", t.catId)
+        o.put("preMin", t.preMin)
+        o.put("alarm", t.alarm)
+        o.put("done", t.done)
+        tasks.put(o)
+    }
+    root.put("tasks", tasks)
+    val notes = JSONArray()
+    db.notes().forEach { n ->
+        val o = JSONObject()
+        o.put("title", n.title)
+        o.put("body", n.body)
+        o.put("pinned", n.pinned)
+        notes.put(o)
+    }
+    root.put("notes", notes)
+    val cats = JSONArray()
+    db.cats().forEach { c ->
+        val o = JSONObject()
+        o.put("name", c.name)
+        o.put("color", c.color)
+        cats.put(o)
+    }
+    root.put("cats", cats)
+    val logs = JSONArray()
+    db.log().forEach { l ->
+        val o = JSONObject()
+        o.put("pkg", l.pkg)
+        o.put("label", l.appLabel)
+        o.put("title", l.title)
+        o.put("text", l.text)
+        o.put("ts", l.ts)
+        logs.put(o)
+    }
+    root.put("notifications", logs)
+    return root.toString()
+}
+
+private fun importJson(db: Db, text: String): Int {
+    var count = 0
+    val root = JSONObject(text)
+    val tasks = root.optJSONArray("tasks")
+    if (tasks != null) {
+        for (i in 0 until tasks.length()) {
+            val o = tasks.getJSONObject(i)
+            db.saveTask(
+                Task(
+                    0L,
+                    o.optString("title"),
+                    o.optLong("dueAt", System.currentTimeMillis()),
+                    o.optString("repeat", "none"),
+                    o.optLong("catId", 0L),
+                    o.optInt("preMin", 0),
+                    o.optBoolean("alarm", true),
+                    o.optBoolean("done", false)
+                )
+            )
+            count++
+        }
+    }
+    val notes = root.optJSONArray("notes")
+    if (notes != null) {
+        for (i in 0 until notes.length()) {
+            val o = notes.getJSONObject(i)
+            db.saveNote(Note(0L, o.optString("title"), o.optString("body"), o.optBoolean("pinned", false), System.currentTimeMillis()))
+            count++
+        }
+    }
+    val cats = root.optJSONArray("cats")
+    if (cats != null) {
+        for (i in 0 until cats.length()) {
+            val o = cats.getJSONObject(i)
+            db.saveCat(Cat(0L, o.optString("name"), o.optInt("color", 0xFF2F5BE0.toInt()), i))
+            count++
+        }
+    }
+    val logs = root.optJSONArray("notifications")
+    if (logs != null) {
+        for (i in 0 until logs.length()) {
+            val o = logs.getJSONObject(i)
+            db.logInsert(o.optString("pkg"), o.optString("label"), o.optString("title"), o.optString("text"), o.optLong("ts", System.currentTimeMillis()))
+            count++
+        }
+    }
+    return count
+}
+
+@Composable
+fun SearchScreen(db: Db, onBack: () -> Unit, nav: (Dest) -> Unit) {
+    var q by remember { mutableStateOf("") }
+    var mode by remember { mutableStateOf(0) }
+    val tasks = remember(q) { if (q.isBlank()) emptyList() else db.tasks().filter { it.title.contains(q, true) } }
+    val notes = remember(q) {
+        if (q.isBlank()) emptyList() else db.notes().filter { it.title.contains(q, true) || it.body.contains(q, true) }
+    }
+    val cats = remember { db.cats() }
+
+    Column(Modifier.fillMaxSize()) {
+        TopBackBar("البحث", onBack)
+        Surface(
+            shape = RoundedCornerShape(15.dp),
+            color = Color.White,
+            shadowElevation = 1.dp,
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 6.dp)
+        ) {
+            Row(
+                Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Icon(Icons.Filled.Search, contentDescription = null, tint = Color(0xFF5B77E8), modifier = Modifier.size(19.dp))
+                Spacer(Modifier.width(9.dp))
+                androidx.compose.foundation.text.BasicTextField(
+                    value = q,
+                    onValueChange = { q = it },
+                    textStyle = androidx.compose.ui.text.TextStyle(
+                        fontFamily = Cairo, fontSize = 13.5.sp, color = Ink, fontWeight = FontWeight.SemiBold
+                    ),
+                    modifier = Modifier.weight(1f),
+                    decorationBox = { inner ->
+                        if (q.isEmpty()) Text("ابحث في المهام والمذكرات", color = Grey2, fontSize = 12.5.sp)
+                        inner()
+                    }
+                )
+            }
+        }
+        Row(Modifier.padding(horizontal = 16.dp, vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+            PillChip("الكل", mode == 0) { mode = 0 }
+            PillChip("المهام", mode == 1) { mode = 1 }
+            PillChip("المذكرات", mode == 2) { mode = 2 }
+        }
+        LazyColumn(
+            modifier = Modifier.weight(1f),
+            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 30.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            if (q.isNotBlank() && mode != 2 && tasks.isNotEmpty()) {
+                item { SectHeader("المهام", tasks.size) }
+                items(tasks) { t ->
+                    TaskCard(t, cats.firstOrNull { it.id == t.catId }, {}, { nav(Dest.TaskDetail(t.id)) })
+                }
+            }
+            if (q.isNotBlank() && mode != 1 && notes.isNotEmpty()) {
+                item { SectHeader("المذكرات", notes.size) }
+                items(notes) { n ->
+                    Surface(
+                        shape = RoundedCornerShape(16.dp),
+                        color = Color.White,
+                        shadowElevation = 1.dp,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable { nav(Dest.NoteEdit(n.id)) }
+                    ) {
+                        Column(Modifier.padding(14.dp)) {
+                            Text(
+                                if (n.title.isBlank()) "بلا عنوان" else n.title,
+                                fontSize = 13.5.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = Ink,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                            Text(
+                                n.body,
+                                fontSize = 12.5.sp,
+                                color = Color(0xFF5F6878),
+                                lineHeight = 20.sp,
+                                maxLines = 2,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.padding(top = 2.dp)
+                            )
+                        }
+                    }
+                }
+            }
+            if (q.isNotBlank() && tasks.isEmpty() && notes.isEmpty()) {
+                item { EmptyLine("لا نتائج") }
+            }
+        }
+    }
+}

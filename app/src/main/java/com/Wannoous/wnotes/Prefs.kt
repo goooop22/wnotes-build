@@ -1,0 +1,28 @@
+package com.Wannoous.wnotes
+
+import android.content.Context
+
+class Prefs(ctx: Context) {
+    private val sp = ctx.applicationContext.getSharedPreferences("wnotes", Context.MODE_PRIVATE)
+
+    var autoClear: Boolean
+        get() = sp.getBoolean("auto_clear", false)
+        set(v) { sp.edit().putBoolean("auto_clear", v).apply() }
+
+    var autoClearDays: Int
+        get() = sp.getInt("auto_clear_days", 7)
+        set(v) { sp.edit().putInt("auto_clear_days", v).apply() }
+
+    var lastBackup: Long
+        get() = sp.getLong("last_backup", 0L)
+        set(v) { sp.edit().putLong("last_backup", v).apply() }
+
+    fun excluded(): MutableSet<String> {
+        val s = sp.getStringSet("excluded", null) ?: return mutableSetOf()
+        return HashSet(s)
+    }
+
+    fun setExcluded(set: Set<String>) {
+        sp.edit().putStringSet("excluded", HashSet(set)).apply()
+    }
+}

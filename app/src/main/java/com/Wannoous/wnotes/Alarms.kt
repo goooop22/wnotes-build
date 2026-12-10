@@ -1,0 +1,152 @@
+package com.Wannoous.wnotes
+
+import android.app.AlarmManager
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.app.PendingIntent
+import android.content.BroadcastReceiver
+import android.content.Context
+import android.content.Intent
+import android.os.Build
+import androidx.core.app.NotificationCompat
+import androidx.core.app.NotificationManagerCompat
+
+object Alarms {
+    const val CH = "reminders"
+
+    fun ensureChannel(ctx: Context) {
+        val nm = ctx.getSystemService(NotificationManager::class.java) ?: return
+        if (nm.getNotificationChannel(CH) == null) {
+            val c = NotificationChannel(CH, "تذكير المهام", NotificationManager.IMPORTANCE_HIGH)
+            c.description = "تنبيه المهمة في وقتها"
+            c.enableVibration(true)
+            nm.createNotificationChannel(c)
+        }
+    }
+
+    private fun pi(ctx: Context, code: Int, id: Long, pre: Boolean): PendingIntent {
+        val i = Intent(ctx, ReminderReceiver::class.java)
+        i.putExtra("id", id)
+        i.putExtra("pre", pre)
+        var flags = PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        return PendingIntent.getBroadcast(ctx, code, i, flags)
+    }
+
+    private fun setAt(ctx: Context, code: Int, id: Long, at: Long, pre: Boolean) {
+        val am = ctx.getSystemService(AlarmManager::class.java) ?: return
+        val p = pi(ctx, code, id, pre)
+        try {
+            var exact = true
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) exact = am.canScheduleExactAlarms()
+            if (exact) am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, p)
+            else am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, p)
+        } catch (e: Exception) {
+            try {
+                am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, p)
+            } catch (e2: Exception) {
+            }
+        }
+    }
+
+    fun schedule(ctx: Context, t: Task) {
+        cancel(ctx, t.id)
+        if (t.done || !t.alarm) return
+        val now = System.currentTimeMillis()
+        if (t.preMin > 0) {
+            val at = t.dueAt - t.preMin * 60000L
+            if (at > now) setAt(ctx, (t.id * 10 + 1).toInt(), t.id, at, true)
+        }
+        if (t.dueAt > now) setAt(ctx, (t.id * 10 + 2).toInt(), t.id, t.dueAt, false)
+    }
+
+    fun cancel(ctx: Context, id: Long) {
+        val am = ctx.getSystemService(AlarmManager::class.java) ?: return
+        for (k in 1..3) {
+            am.cancel(pi(ctx, (id * 10 + k).toInt(), id, k == 1))
+        }
+    }
+
+    fun snooze(ctx: Context, t: Task, minutes: Int) {
+        val at = System.currentTimeMillis() + minutes * 60000L
+        setAt(ctx, (t.id * 10 + 3).toInt(), t.id, at, false)
+    }
+}
+
+fun completeTask(ctx: Context, db: Db, t: Task) {
+    if (t.repeat == "daily" || t.repeat == "weekly") {
+        val next = db.advance(t)
+        db.saveTask(next)
+        Alarms.schedule(ctx, next)
+    } else {
+        db.setDone(t.id, true)
+        Alarms.cancel(ctx, t.id)
+    }
+    WidgetProvider.refreshAll(ctx)
+}
+
+class ReminderReceiver : BroadcastReceiver() {
+    override fun onReceive(ctx: Context, intent: Intent) {
+        val id = intent.getLongExtra("id", 0L)
+        val db = Db(ctx)
+        val t = db.task(id) ?: return
+        when (intent.action) {
+            "done" -> {
+                completeTask(ctx, db, t)
+                NotificationManagerCompat.from(ctx).cancel(t.id.toInt())
+            }
+            "snooze" -> {
+                Alarms.snooze(ctx, t, 10)
+                NotificationManagerCompat.from(ctx).cancel(t.id.toInt())
+            }
+            else -> show(ctx, t, intent.getBooleanExtra("pre", false))
+        }
+    }
+
+    private fun show(ctx: Context, t: Task, pre: Boolean) {
+        Alarms.ensureChannel(ctx)
+        val open = Intent(ctx, MainActivity::class.java)
+        open.putExtra("task_id", t.id)
+        open.flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
+        val openPi = PendingIntent.getActivity(
+            ctx, (t.id * 10 + 7).toInt(), open,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+        val donePi = PendingIntent.getBroadcast(
+            ctx, (t.id * 10 + 8).toInt(),
+            Intent(ctx, ReminderReceiver::class.java).setAction("done").putExtra("id", t.id),
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+        val snoozePi = PendingIntent.getBroadcast(
+            ctx, (t.id * 10 + 9).toInt(),
+            Intent(ctx, ReminderReceiver::class.java).setAction("snooze").putExtra("id", t.id),
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+        val body = if (pre) "بعد " + t.preMin + " دقائق · " + fmtClock(t.dueAt) else fmtTime(t.dueAt)
+        val n = NotificationCompat.Builder(ctx, Alarms.CH)
+            .setSmallIcon(R.drawable.ic_launcher_foreground)
+            .setContentTitle(t.title)
+            .setContentText(body)
+            .setStyle(NotificationCompat.BigTextStyle().bigText(body))
+            .setPriority(NotificationCompat.PRIORITY_HIGH)
+            .setCategory(NotificationCompat.CATEGORY_REMINDER)
+            .setAutoCancel(true)
+            .setContentIntent(openPi)
+            .addAction(0, "تم", donePi)
+            .addAction(0, "تأجيل 10 دقائق", snoozePi)
+            .build()
+        try {
+            NotificationManagerCompat.from(ctx).notify(t.id.toInt(), n)
+        } catch (e: SecurityException) {
+        }
+    }
+}
+
+class BootReceiver : BroadcastReceiver() {
+    override fun onReceive(ctx: Context, intent: Intent) {
+        val db = Db(ctx)
+        for (t in db.tasks()) {
+            if (!t.done) Alarms.schedule(ctx, t)
+        }
+        WidgetProvider.refreshAll(ctx)
+    }
+}

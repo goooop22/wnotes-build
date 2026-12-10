@@ -1,0 +1,396 @@
+package com.Wannoous.wnotes
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.EditNote
+import androidx.compose.material.icons.filled.Notifications
+import androidx.compose.material.icons.filled.NotificationsActive
+import androidx.compose.material.icons.filled.Repeat
+import androidx.compose.material.icons.filled.Schedule
+import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.TaskAlt
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+
+sealed interface Dest {
+    data object Root : Dest
+    data class TaskEdit(val id: Long) : Dest
+    data class TaskDetail(val id: Long) : Dest
+    data class NoteEdit(val id: Long) : Dest
+    data object Search : Dest
+    data object Cats : Dest
+    data object LogSettings : Dest
+    data object Backup : Dest
+    data object Settings : Dest
+    data object NotifAccess : Dest
+    data object Battery : Dest
+}
+
+@Composable
+fun BrandBar(onSearch: () -> Unit, onSettings: () -> Unit, extra: @Composable (() -> Unit)? = null) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(start = 18.dp, end = 18.dp, top = 6.dp, bottom = 2.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Box(
+            modifier = Modifier
+                .size(26.dp)
+                .background(Blue, RoundedCornerShape(8.dp)),
+            contentAlignment = Alignment.Center
+        ) {
+            Text("W", color = Color.White, fontWeight = FontWeight.ExtraBold, fontSize = 14.sp)
+        }
+        Spacer(Modifier.width(8.dp))
+        Text("W ", fontWeight = FontWeight.Bold, fontSize = 13.5.sp, color = Ink)
+        Text("Notes", fontSize = 13.5.sp, color = Grey)
+        Spacer(Modifier.weight(1f))
+        if (extra != null) extra()
+        RoundIconBtn(Icons.Filled.Search, onSearch)
+        RoundIconBtn(Icons.Filled.Settings, onSettings)
+    }
+}
+
+@Composable
+fun RoundIconBtn(icon: ImageVector, onClick: () -> Unit) {
+    Box(
+        modifier = Modifier
+            .size(36.dp)
+            .clickable { onClick() },
+        contentAlignment = Alignment.Center
+    ) {
+        Icon(icon, contentDescription = null, tint = Ink2, modifier = Modifier.size(21.dp))
+    }
+}
+
+@Composable
+fun BigTitle(title: String, sub: String? = null) {
+    Column(Modifier.padding(start = 18.dp, end = 18.dp, top = 4.dp)) {
+        Text(title, style = MaterialTheme.typography.headlineSmall, color = Ink)
+        if (sub != null) {
+            Text(sub, style = MaterialTheme.typography.bodySmall, color = Grey, modifier = Modifier.padding(top = 2.dp))
+        }
+    }
+}
+
+@Composable
+fun SectHeader(title: String, count: Int, red: Boolean = false) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(start = 4.dp, end = 4.dp, top = 12.dp, bottom = 6.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(title, fontSize = 12.5.sp, fontWeight = FontWeight.Bold, color = Color(0xFF3A4356))
+        Spacer(Modifier.width(8.dp))
+        Box(
+            modifier = Modifier
+                .background(if (red) Color(0xFFFDE8E8) else BlueSoft, RoundedCornerShape(50))
+                .padding(horizontal = 7.dp, vertical = 1.dp)
+        ) {
+            Text(
+                "" + count,
+                fontSize = 11.sp,
+                fontWeight = FontWeight.Bold,
+                color = if (red) Color(0xFFC0392B) else Color(0xFF5B77E8)
+            )
+        }
+        Spacer(Modifier.width(8.dp))
+        Box(
+            Modifier
+                .height(1.dp)
+                .weight(1f)
+                .background(Line)
+        )
+    }
+}
+
+@Composable
+fun TaskCard(t: Task, cat: Cat?, onToggle: () -> Unit, onClick: () -> Unit) {
+    val overdue = !t.done && t.dueAt < System.currentTimeMillis()
+    Surface(
+        shape = RoundedCornerShape(16.dp),
+        color = if (overdue) RedBg else Color.White,
+        shadowElevation = 1.dp,
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable { onClick() }
+    ) {
+        Row(Modifier.padding(11.dp), verticalAlignment = Alignment.Top) {
+            Box(
+                modifier = Modifier
+                    .size(21.dp)
+                    .clip(CircleShape)
+                    .border(
+                        width = 2.dp,
+                        color = when {
+                            t.done -> Blue
+                            overdue -> Color(0xFFE39A96)
+                            else -> Color(0xFFC9D0DE)
+                        },
+                        shape = CircleShape
+                    )
+                    .background(if (t.done) Blue else Color.Transparent)
+                    .clickable { onToggle() },
+                contentAlignment = Alignment.Center
+            ) {
+                if (t.done) {
+                    Icon(Icons.Filled.Check, contentDescription = null, tint = Color.White, modifier = Modifier.size(14.dp))
+                }
+            }
+            Spacer(Modifier.width(11.dp))
+            Column(Modifier.weight(1f)) {
+                Text(
+                    t.title,
+                    fontSize = 14.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = when {
+                        t.done -> Color(0xFF98A1B2)
+                        overdue -> RedInk
+                        else -> Ink
+                    },
+                    textDecoration = if (t.done) TextDecoration.LineThrough else null,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Row(
+                    modifier = Modifier.padding(top = 3.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Icon(
+                        if (t.alarm) Icons.Filled.NotificationsActive else Icons.Filled.Schedule,
+                        contentDescription = null,
+                        tint = if (overdue) Color(0xFFC0564E) else if (t.alarm) Amber else Grey2,
+                        modifier = Modifier.size(13.dp)
+                    )
+                    Spacer(Modifier.width(4.dp))
+                    Text(
+                        fmtWhen(t),
+                        fontSize = 11.5.sp,
+                        color = if (overdue) Color(0xFFC0564E) else Grey,
+                        fontWeight = FontWeight.Medium
+                    )
+                    if (t.repeat != "none") {
+                        Spacer(Modifier.width(6.dp))
+                        Row(
+                            modifier = Modifier
+                                .background(BlueSoft, RoundedCornerShape(50))
+                                .padding(horizontal = 7.dp, vertical = 1.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Icon(
+                                Icons.Filled.Repeat, contentDescription = null,
+                                tint = Color(0xFF4A6FE0), modifier = Modifier.size(11.dp)
+                            )
+                            Spacer(Modifier.width(3.dp))
+                            Text(
+                                if (t.repeat == "daily") "كل يوم" else "كل أسبوع",
+                                fontSize = 10.5.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = Color(0xFF4A6FE0)
+                            )
+                        }
+                    }
+                    if (cat != null) {
+                        Spacer(Modifier.width(6.dp))
+                        CatChip(cat)
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun CatChip(cat: Cat) {
+    val c = Color(cat.color)
+    Row(
+        modifier = Modifier
+            .background(c.copy(alpha = 0.12f), RoundedCornerShape(50))
+            .padding(horizontal = 7.dp, vertical = 1.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Box(
+            Modifier
+                .size(5.dp)
+                .background(c, CircleShape)
+        )
+        Spacer(Modifier.width(4.dp))
+        Text(cat.name, fontSize = 10.5.sp, fontWeight = FontWeight.Bold, color = c)
+    }
+}
+
+@Composable
+fun SettingRow(
+    icon: ImageVector,
+    title: String,
+    sub: String? = null,
+    tint: Color = Blue,
+    onClick: (() -> Unit)? = null,
+    trailing: @Composable (() -> Unit)? = null
+) {
+    Surface(
+        shape = RoundedCornerShape(16.dp),
+        color = Color.White,
+        shadowElevation = 1.dp,
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(enabled = onClick != null) { onClick?.invoke() }
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(36.dp)
+                    .background(tint.copy(alpha = 0.12f), RoundedCornerShape(12.dp)),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(icon, contentDescription = null, tint = tint, modifier = Modifier.size(19.dp))
+            }
+            Spacer(Modifier.width(12.dp))
+            Column(Modifier.weight(1f)) {
+                Text(title, fontSize = 13.5.sp, fontWeight = FontWeight.SemiBold, color = Ink)
+                if (sub != null) {
+                    Text(sub, fontSize = 11.5.sp, color = Grey2, modifier = Modifier.padding(top = 1.dp))
+                }
+            }
+            if (trailing != null) trailing()
+        }
+    }
+}
+
+@Composable
+fun SegRow(options: List<String>, selected: Int, onSelect: (Int) -> Unit) {
+    Surface(shape = RoundedCornerShape(16.dp), color = Color.White, shadowElevation = 1.dp) {
+        Row(Modifier.padding(7.dp), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+            options.forEachIndexed { i, label ->
+                val on = i == selected
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .height(33.dp)
+                        .background(if (on) Blue else Color.Transparent, RoundedCornerShape(11.dp))
+                        .clickable { onSelect(i) },
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        label,
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = if (on) Color.White else Color(0xFF5F6878)
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun FieldLabel(text: String) {
+    Text(
+        text,
+        fontSize = 11.5.sp,
+        fontWeight = FontWeight.Bold,
+        color = Grey2,
+        modifier = Modifier.padding(start = 6.dp, top = 10.dp, bottom = 5.dp)
+    )
+}
+
+@Composable
+fun FieldRow(text: String, icon: ImageVector?, onClick: () -> Unit) {
+    Surface(
+        shape = RoundedCornerShape(16.dp),
+        color = Color.White,
+        shadowElevation = 1.dp,
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable { onClick() }
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 13.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            if (icon != null) {
+                Icon(icon, contentDescription = null, tint = Color(0xFF5B77E8), modifier = Modifier.size(19.dp))
+                Spacer(Modifier.width(9.dp))
+            }
+            Text(text, fontSize = 14.5.sp, fontWeight = FontWeight.SemiBold, color = Ink)
+        }
+    }
+}
+
+@Composable
+fun BottomBar(tab: Int, onTab: (Int) -> Unit) {
+    Surface(color = Color.White, shadowElevation = 8.dp) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(vertical = 6.dp),
+            horizontalArrangement = Arrangement.SpaceEvenly,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            TabItem("المهام", Icons.Filled.TaskAlt, tab == 0) { onTab(0) }
+            TabItem("المذكرات", Icons.Filled.EditNote, tab == 1) { onTab(1) }
+            TabItem("الإشعارات", Icons.Filled.Notifications, tab == 2) { onTab(2) }
+        }
+    }
+}
+
+@Composable
+private fun TabItem(label: String, icon: ImageVector, on: Boolean, onClick: () -> Unit) {
+    Column(
+        modifier = Modifier
+            .width(86.dp)
+            .clickable { onClick() },
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Box(
+            modifier = Modifier
+                .width(52.dp)
+                .height(28.dp)
+                .background(if (on) BlueSoft else Color.Transparent, RoundedCornerShape(50)),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(icon, contentDescription = null, tint = if (on) Blue else Grey2, modifier = Modifier.size(21.dp))
+        }
+        Text(
+            label,
+            fontSize = 10.5.sp,
+            fontWeight = FontWeight.SemiBold,
+            color = if (on) Blue else Grey2,
+            modifier = Modifier.padding(top = 1.dp)
+        )
+    }
+}

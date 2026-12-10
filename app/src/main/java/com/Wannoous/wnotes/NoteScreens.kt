@@ -1,0 +1,233 @@
+package com.Wannoous.wnotes
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.ExpandLess
+import androidx.compose.material.icons.filled.ExpandMore
+import androidx.compose.material.icons.filled.Search
+import androidx.compose.material3.Icon
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.TextFieldValue
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+
+private fun countMatches(text: String, q: String): Int {
+    if (q.isBlank()) return 0
+    var i = 0
+    var n = 0
+    while (true) {
+        val k = text.indexOf(q, i, ignoreCase = true)
+        if (k < 0) break
+        n++
+        i = k + q.length
+    }
+    return n
+}
+
+private fun highlight(text: String, q: String, active: Int): AnnotatedString {
+    if (q.isBlank()) return AnnotatedString(text)
+    return buildAnnotatedString {
+        append(text)
+        var i = 0
+        var n = 0
+        while (true) {
+            val k = text.indexOf(q, i, ignoreCase = true)
+            if (k < 0) break
+            addStyle(
+                SpanStyle(background = if (n == active) Color(0xFFFFD666) else Color(0xFFFFEDB0)),
+                k,
+                k + q.length
+            )
+            n++
+            i = k + q.length
+        }
+    }
+}
+
+@Composable
+fun NoteEditScreen(db: Db, id: Long, onBack: () -> Unit, onSaved: () -> Unit) {
+    val existing = remember(id) { if (id == 0L) null else db.note(id) }
+    var title by remember { mutableStateOf(existing?.title ?: "") }
+    var body by remember { mutableStateOf(existing?.body ?: "") }
+    var pinned by remember { mutableStateOf(existing?.pinned ?: false) }
+    var findOpen by remember { mutableStateOf(false) }
+    var query by remember { mutableStateOf("") }
+    var hit by remember { mutableIntStateOf(0) }
+    val total = countMatches(body, query)
+
+    val save = {
+        if (title.isNotBlank() || body.isNotBlank()) {
+            db.saveNote(Note(existing?.id ?: 0L, title.trim(), body, pinned))
+        }
+        onSaved()
+    }
+
+    Column(Modifier.fillMaxSize()) {
+        TopBackBar("المذكرة", { save() }) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                RoundIconBtn(Icons.Filled.Search) { findOpen = !findOpen }
+                TextButton(onClick = { save() }) {
+                    Text("حفظ", color = Blue, fontWeight = FontWeight.Bold, fontSize = 13.5.sp)
+                }
+            }
+        }
+
+        if (findOpen) {
+            Surface(
+                shape = RoundedCornerShape(14.dp),
+                color = Color.White,
+                shadowElevation = 1.dp,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp, vertical = 6.dp)
+            ) {
+                Row(
+                    Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Icon(Icons.Filled.Search, contentDescription = null, tint = Blue, modifier = Modifier.size(18.dp))
+                    Spacer(Modifier.width(8.dp))
+                    androidx.compose.foundation.text.BasicTextField(
+                        value = query,
+                        onValueChange = { query = it; hit = 0 },
+                        textStyle = androidx.compose.ui.text.TextStyle(
+                            fontFamily = Cairo, fontSize = 13.sp, color = Ink,
+                            fontWeight = FontWeight.SemiBold
+                        ),
+                        modifier = Modifier.weight(1f),
+                        decorationBox = { inner ->
+                            if (query.isEmpty()) Text("ابحث داخل المذكرة", color = Grey2, fontSize = 12.5.sp)
+                            inner()
+                        }
+                    )
+                    Text(
+                        if (query.isBlank()) "" else (if (total == 0) "لا نتائج" else (hit + 1).toString() + " من " + total),
+                        fontSize = 11.sp,
+                        color = Grey2,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                    RoundIconBtn(Icons.Filled.ExpandLess) {
+                        if (total > 0) hit = (hit - 1 + total) % total
+                    }
+                    RoundIconBtn(Icons.Filled.ExpandMore) {
+                        if (total > 0) hit = (hit + 1) % total
+                    }
+                    RoundIconBtn(Icons.Filled.Close) { findOpen = false; query = "" }
+                }
+            }
+            LazyColumn(
+                contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 10.dp, bottom = 30.dp)
+            ) {
+                item {
+                    Text(
+                        if (title.isBlank()) "بلا عنوان" else title,
+                        fontSize = 20.sp,
+                        fontWeight = FontWeight.ExtraBold,
+                        color = Ink,
+                        modifier = Modifier.padding(bottom = 10.dp)
+                    )
+                    Text(
+                        highlight(body, query, hit),
+                        fontSize = 14.5.sp,
+                        lineHeight = 30.sp,
+                        color = Ink2
+                    )
+                }
+            }
+        } else {
+            Column(
+                Modifier
+                    .fillMaxSize()
+                    .padding(horizontal = 16.dp)
+            ) {
+                OutlinedTextField(
+                    value = title,
+                    onValueChange = { title = it },
+                    placeholder = { Text("عنوان المذكرة", color = Grey2, fontSize = 14.sp) },
+                    singleLine = true,
+                    shape = RoundedCornerShape(16.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(top = 8.dp)
+                )
+                OutlinedTextField(
+                    value = body,
+                    onValueChange = { body = it },
+                    placeholder = { Text("اكتب هنا...", color = Grey2, fontSize = 14.sp) },
+                    shape = RoundedCornerShape(16.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .weight(1f)
+                        .padding(top = 10.dp, bottom = 10.dp)
+                )
+                Row(
+                    Modifier
+                        .fillMaxWidth()
+                        .padding(bottom = 14.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .background(if (pinned) BlueSoft else Color(0xFFF2F4F8), RoundedCornerShape(50))
+                            .clickable { pinned = !pinned }
+                            .padding(horizontal = 14.dp, vertical = 8.dp)
+                    ) {
+                        Text(
+                            if (pinned) "مثبتة في الأعلى" else "تثبيت المذكرة",
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = if (pinned) Blue else Grey
+                        )
+                    }
+                    Spacer(Modifier.weight(1f))
+                    if (existing != null) {
+                        Box(
+                            modifier = Modifier
+                                .background(Color(0xFFFDECEC), RoundedCornerShape(50))
+                                .clickable {
+                                    db.deleteNote(existing.id)
+                                    onSaved()
+                                }
+                                .padding(horizontal = 14.dp, vertical = 8.dp)
+                        ) {
+                            Text("حذف المذكرة", fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = RedInk)
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

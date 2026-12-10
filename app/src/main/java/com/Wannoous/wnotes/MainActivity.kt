@@ -1,0 +1,300 @@
+package com.Wannoous.wnotes
+
+import android.Manifest
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.os.Build
+import android.os.Bundle
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.compose.setContent
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.EditNote
+import androidx.compose.material.icons.filled.Star
+import androidx.compose.material.icons.filled.Warning
+import androidx.compose.material3.ExtendedFloatingActionButton
+import androidx.compose.material3.Icon
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.core.content.ContextCompat
+
+class MainActivity : ComponentActivity() {
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        Alarms.ensureChannel(this)
+        setContent {
+            WNotesTheme {
+                AppRoot()
+            }
+        }
+    }
+}
+
+@Composable
+fun AppRoot() {
+    val ctx = LocalContext.current
+    val db = remember { Db(ctx) }
+    val prefs = remember { Prefs(ctx) }
+    var dest by remember { mutableStateOf<Dest>(Dest.Root) }
+    var tab by remember { mutableStateOf(0) }
+    var ver by remember { mutableIntStateOf(0) }
+    val bump: () -> Unit = { ver = ver + 1 }
+
+    val notifPerm = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { bump() }
+    LaunchedEffect(Unit) {
+        if (Build.VERSION.SDK_INT >= 33 &&
+            ContextCompat.checkSelfPermission(ctx, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+        ) {
+            notifPerm.launch(Manifest.permission.POST_NOTIFICATIONS)
+        }
+        if (prefs.autoClear) db.logAutoClear(prefs.autoClearDays)
+        bump()
+    }
+
+    BackHandler(enabled = dest != Dest.Root) { dest = Dest.Root }
+
+    when (val d = dest) {
+        Dest.Root -> RootScaffold(db, prefs, tab, { tab = it }, ver, bump) { dest = it }
+        is Dest.TaskEdit -> TaskEditScreen(db, d.id, ver, { dest = Dest.Root }, { bump(); dest = Dest.Root })
+        is Dest.TaskDetail -> TaskDetailScreen(db, d.id, ver, { dest = Dest.Root }, { bump(); dest = Dest.Root }) { dest = it }
+        is Dest.NoteEdit -> NoteEditScreen(db, d.id, { dest = Dest.Root }, { bump(); dest = Dest.Root })
+        Dest.Search -> SearchScreen(db, { dest = Dest.Root }) { dest = it }
+        Dest.Cats -> CatsScreen(db, { dest = Dest.Root }) { bump() }
+        Dest.LogSettings -> LogSettingsScreen(db, prefs, { dest = Dest.Root })
+        Dest.Backup -> BackupScreen(db, prefs, { dest = Dest.Root })
+        Dest.Settings -> SettingsScreen(db, prefs, { dest = Dest.Root }) { dest = it }
+        Dest.NotifAccess -> NotifAccessScreen({ dest = Dest.Settings })
+        Dest.Battery -> BatteryScreen({ dest = Dest.Settings })
+    }
+}
+
+@Composable
+fun RootScaffold(
+    db: Db,
+    prefs: Prefs,
+    tab: Int,
+    onTab: (Int) -> Unit,
+    ver: Int,
+    bump: () -> Unit,
+    nav: (Dest) -> Unit
+) {
+    Scaffold(
+        containerColor = Bg,
+        bottomBar = { BottomBar(tab, onTab) },
+        floatingActionButton = {
+            if (tab == 0) {
+                ExtendedFloatingActionButton(
+                    onClick = { nav(Dest.TaskEdit(0L)) },
+                    containerColor = Blue,
+                    contentColor = Color.White,
+                    icon = { Icon(Icons.Filled.Add, contentDescription = null) },
+                    text = { Text("مهمة جديدة", fontSize = 13.5.sp, fontWeight = FontWeight.Bold) }
+                )
+            } else if (tab == 1) {
+                ExtendedFloatingActionButton(
+                    onClick = { nav(Dest.NoteEdit(0L)) },
+                    containerColor = Blue,
+                    contentColor = Color.White,
+                    icon = { Icon(Icons.Filled.Add, contentDescription = null) },
+                    text = { Text("مذكرة جديدة", fontSize = 13.5.sp, fontWeight = FontWeight.Bold) }
+                )
+            }
+        }
+    ) { inner ->
+        Column(Modifier.padding(inner).fillMaxSize()) {
+            when (tab) {
+                0 -> TasksTab(db, ver, bump, nav)
+                1 -> NotesTab(db, ver, nav)
+                else -> NotifTab(db, prefs, ver, bump, nav)
+            }
+        }
+    }
+}
+
+@Composable
+fun TasksTab(db: Db, ver: Int, bump: () -> Unit, nav: (Dest) -> Unit) {
+    val ctx = LocalContext.current
+    val tasks = remember(ver) { db.tasks() }
+    val cats = remember(ver) { db.cats() }
+    val now = System.currentTimeMillis()
+    val overdue = tasks.filter { !it.done && it.dueAt < now }
+    val today = tasks.filter { !(!it.done && it.dueAt < now) && sameDay(it.dueAt, now) }
+    val upcoming = tasks.filter { !it.done && dayStart(it.dueAt) > dayStart(now) }
+    val catOf = { t: Task -> cats.firstOrNull { it.id == t.catId } }
+    val toggle: (Task) -> Unit = { t ->
+        if (t.done) {
+            db.setDone(t.id, false)
+            Alarms.schedule(ctx, t.copy(done = false))
+        } else {
+            completeTask(ctx, db, t)
+        }
+        bump()
+    }
+    Column(Modifier.fillMaxSize()) {
+        BrandBar({ nav(Dest.Search) }, { nav(Dest.Settings) })
+        BigTitle("المهام", fmtDate(now))
+        LazyColumn(
+            modifier = Modifier.weight(1f),
+            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 96.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            if (overdue.isNotEmpty()) {
+                item { SectHeader("فات ميعادها", overdue.size, true) }
+                items(overdue) { t ->
+                    TaskCard(t, catOf(t), { toggle(t) }, { nav(Dest.TaskDetail(t.id)) })
+                }
+            }
+            item { SectHeader("اليوم", today.size) }
+            if (today.isEmpty()) {
+                item { EmptyLine("لا مهام اليوم") }
+            }
+            items(today) { t ->
+                TaskCard(t, catOf(t), { toggle(t) }, { nav(Dest.TaskDetail(t.id)) })
+            }
+            if (upcoming.isNotEmpty()) {
+                item { SectHeader("قادم", upcoming.size) }
+                items(upcoming) { t ->
+                    TaskCard(t, catOf(t), { toggle(t) }, { nav(Dest.TaskDetail(t.id)) })
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun EmptyLine(text: String) {
+    Text(
+        text,
+        fontSize = 12.5.sp,
+        color = Grey2,
+        modifier = Modifier.padding(start = 6.dp, top = 4.dp, bottom = 4.dp)
+    )
+}
+
+@Composable
+fun NotesTab(db: Db, ver: Int, nav: (Dest) -> Unit) {
+    val notes = remember(ver) { db.notes() }
+    Column(Modifier.fillMaxSize()) {
+        BrandBar({ nav(Dest.Search) }, { nav(Dest.Settings) })
+        BigTitle("المذكرات", "كل مذكراتك في مكان واحد")
+        LazyColumn(
+            modifier = Modifier.weight(1f),
+            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 10.dp, bottom = 96.dp),
+            verticalArrangement = Arrangement.spacedBy(9.dp)
+        ) {
+            if (notes.isEmpty()) {
+                item { EmptyLine("لا مذكرات بعد") }
+            }
+            items(notes) { n ->
+                Surface(
+                    shape = RoundedCornerShape(16.dp),
+                    color = Color.White,
+                    shadowElevation = 1.dp,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable { nav(Dest.NoteEdit(n.id)) }
+                ) {
+                    Box(Modifier.padding(15.dp)) {
+                        Column(Modifier.fillMaxWidth()) {
+                            Text(
+                                if (n.title.isBlank()) "بلا عنوان" else n.title,
+                                fontSize = 13.5.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = Ink,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                            Text(
+                                n.body,
+                                fontSize = 12.5.sp,
+                                color = Color(0xFF5F6878),
+                                lineHeight = 21.sp,
+                                maxLines = 3,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.padding(top = 3.dp)
+                            )
+                        }
+                        if (n.pinned) {
+                            Icon(
+                                Icons.Filled.Star,
+                                contentDescription = null,
+                                tint = Color(0xFFC3CAD8),
+                                modifier = Modifier
+                                    .align(Alignment.TopEnd)
+                                    .size(16.dp)
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun PermissionBanner(text: String, onClick: () -> Unit) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp, vertical = 6.dp)
+            .background(Color(0xFFFFF7E6), RoundedCornerShape(14.dp))
+            .clickable { onClick() }
+            .padding(horizontal = 13.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Icon(Icons.Filled.Warning, contentDescription = null, tint = Color(0xFFB07A00), modifier = Modifier.size(18.dp))
+        Spacer(Modifier.width(9.dp))
+        Text(text, fontSize = 12.sp, color = Color(0xFF6B5200), fontWeight = FontWeight.SemiBold)
+    }
+}
+
+@Composable
+fun TopBackBar(title: String, onBack: () -> Unit, action: @Composable (() -> Unit)? = null) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(start = 6.dp, end = 18.dp, top = 6.dp, bottom = 2.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        RoundIconBtn(Icons.Filled.ArrowBack, onBack)
+        Spacer(Modifier.width(2.dp))
+        Text(title, fontSize = 15.sp, fontWeight = FontWeight.ExtraBold, color = Ink)
+        Spacer(Modifier.weight(1f))
+        if (action != null) action()
+    }
+}
