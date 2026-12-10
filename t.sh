@@ -35,6 +35,25 @@ PYEOF
   sleep 1
 }
 
+tapdone() { # tap the done circle on the row whose title is $1
+  if ! dump_ui; then echo "SKIP tapdone '$1' (no dump)"; return 1; fi
+  local xy=$(python3 - "$1" <<'PYEOF'
+import sys, re
+t = sys.argv[1]
+s = open('/tmp/u.xml', encoding='utf-8', errors='ignore').read()
+for m in re.finditer(r'text="([^"]*)"[^>]*bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', s):
+    if t in m.group(1):
+        x1 = int(m.group(4)); y = (int(m.group(3)) + int(m.group(5))) // 2
+        print(x1 + 45, y)
+        break
+PYEOF
+)
+  if [ -z "$xy" ]; then echo "SKIP tapdone '$1' (row not on screen)"; return 1; fi
+  echo "tapdone '$1' at $xy"
+  adb shell input tap $xy
+  sleep 1
+}
+
 dump_ui() {
   local i
   for i in 1 2 3; do
@@ -517,6 +536,20 @@ tour() { # $1 = prefix
   taptext "حذف المذكرة"; sleep 2; shot "$s-16n-note-delete-confirm"
   taptext "إلغاء"; sleep 2; shot "$s-16o-note-delete-cancelled"
   adb shell input keyevent 4; sleep 2
+  echo "== done state: a repeating task ticks this occurrence only"
+  t 890 2280; sleep 1
+  t 273 1978; sleep 2
+  type_text "رياضة الصباح"; sleep 1
+  adb shell input keyevent 111; sleep 1
+  taptext "أسبوعي"; sleep 2
+  taptext "تم"; sleep 2
+  taptext "حفظ"; sleep 3
+  shot "$s-17a-repeating-task-open"
+  tapdone "رياضة الصباح"; sleep 1
+  shot "$s-17b-repeating-task-done"
+  adb shell input keyevent 4; sleep 1
+  t 890 2280; sleep 2
+  shot "$s-17c-repeating-task-still-today"
   echo "== largest font"
   t 157 211; sleep 1
   dump_ui

@@ -289,18 +289,35 @@ fun TasksTab(db: Db, ver: Int, bump: () -> Unit, nav: (Dest) -> Unit) {
     val tasks = remember(ver) { db.tasks() }
     val cats = remember(ver) { db.cats() }
     val now = System.currentTimeMillis()
-    val overdue = tasks.filter { !it.done && it.dueAt < now }
-    val today = tasks.filter { !(!it.done && it.dueAt < now) && sameDay(it.dueAt, now) }
-    val upcoming = tasks.filter { !it.done && dayStart(it.dueAt) > dayStart(now) }
+    // A repeating task carries one done mark per occurrence; a one-time task just has done.
+    val doneOf: (Task) -> Boolean = { t ->
+        if (isRepeating(t.repeat)) db.occDone(t.id, t.dueAt) else t.done
+    }
+    val overdue = tasks.filter { !doneOf(it) && it.dueAt < now }
+    val today = tasks.filter { !(!doneOf(it) && it.dueAt < now) && sameDay(it.dueAt, now) }
+    val upcoming = tasks.filter { !doneOf(it) && dayStart(it.dueAt) > dayStart(now) }
     val catOf = { t: Task -> cats.firstOrNull { it.id == t.catId } }
     val toggle: (Task) -> Unit = { t ->
-        if (t.done) {
-            db.setDone(t.id, false)
-            Alarms.schedule(ctx, t.copy(done = false))
+        if (doneOf(t)) {
+            if (isRepeating(t.repeat)) {
+                db.setOccDone(t.id, t.dueAt, false)
+                Alarms.schedule(ctx, t)
+            } else {
+                db.setDone(t.id, false)
+                Alarms.schedule(ctx, t.copy(done = false))
+            }
         } else {
             completeTask(ctx, db, t)
         }
         bump()
+    }
+    // Occurrences left behind on an earlier day move to the next one when the tab opens.
+    LaunchedEffect(Unit) {
+        val moved = db.rollForward()
+        if (moved.isNotEmpty()) {
+            moved.forEach { Alarms.schedule(ctx, it) }
+            bump()
+        }
     }
     var delTask by remember { mutableStateOf<Task?>(null) }
     var taskMenu by remember { mutableStateOf(0L) }
@@ -327,7 +344,7 @@ fun TasksTab(db: Db, ver: Int, bump: () -> Unit, nav: (Dest) -> Unit) {
                 items(overdue) { t ->
                     SwipeToDelete(onDelete = { removeTask(t) }) {
                         Box {
-                            TaskCard(t, catOf(t), { toggle(t) }, { nav(Dest.TaskDetail(t.id)) }, { taskMenu = t.id })
+                            TaskCard(t, catOf(t), { toggle(t) }, { nav(Dest.TaskDetail(t.id)) }, { taskMenu = t.id }, doneOf(t))
                             RowMenu(open = taskMenu == t.id, onDismiss = { taskMenu = 0L }) {
                                 taskMenu = 0L
                                 removeTask(t)
@@ -347,7 +364,7 @@ fun TasksTab(db: Db, ver: Int, bump: () -> Unit, nav: (Dest) -> Unit) {
             items(today) { t ->
                 SwipeToDelete(onDelete = { removeTask(t) }) {
                     Box {
-                        TaskCard(t, catOf(t), { toggle(t) }, { nav(Dest.TaskDetail(t.id)) }, { taskMenu = t.id })
+                        TaskCard(t, catOf(t), { toggle(t) }, { nav(Dest.TaskDetail(t.id)) }, { taskMenu = t.id }, doneOf(t))
                         RowMenu(open = taskMenu == t.id, onDismiss = { taskMenu = 0L }) {
                             taskMenu = 0L
                             removeTask(t)
@@ -360,7 +377,7 @@ fun TasksTab(db: Db, ver: Int, bump: () -> Unit, nav: (Dest) -> Unit) {
                 items(upcoming) { t ->
                     SwipeToDelete(onDelete = { removeTask(t) }) {
                         Box {
-                            TaskCard(t, catOf(t), { toggle(t) }, { nav(Dest.TaskDetail(t.id)) }, { taskMenu = t.id })
+                            TaskCard(t, catOf(t), { toggle(t) }, { nav(Dest.TaskDetail(t.id)) }, { taskMenu = t.id }, doneOf(t))
                             RowMenu(open = taskMenu == t.id, onDismiss = { taskMenu = 0L }) {
                                 taskMenu = 0L
                                 removeTask(t)

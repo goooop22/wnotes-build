@@ -74,9 +74,10 @@ object Alarms {
 
 fun completeTask(ctx: Context, db: Db, t: Task) {
     if (isRepeating(t.repeat)) {
-        val next = db.advance(t)
-        db.saveTask(next)
-        Alarms.schedule(ctx, next)
+        // Only today's occurrence is ticked. The task keeps its date, and the alarm moves
+        // on to the next occurrence so the series carries on by itself.
+        db.setOccDone(t.id, t.dueAt, true)
+        Alarms.schedule(ctx, db.advance(t))
     } else {
         db.setDone(t.id, true)
         Alarms.cancel(ctx, t.id)

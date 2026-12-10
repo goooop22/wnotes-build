@@ -1,5 +1,7 @@
 package com.Wannoous.wmemo
 
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -368,9 +370,12 @@ fun TaskCard(
     cat: Cat?,
     onToggle: () -> Unit,
     onClick: () -> Unit,
-    onLongPress: (() -> Unit)? = null
+    onLongPress: (() -> Unit)? = null,
+    done: Boolean = t.done
 ) {
-    val overdue = !t.done && t.dueAt < System.currentTimeMillis()
+    val overdue = !done && t.dueAt < System.currentTimeMillis()
+    // The tick lands with a small pop so he can see the tap registered.
+    val pop by animateFloatAsState(if (done) 1f else 0.86f, spring(dampingRatio = 0.4f, stiffness = 900f), label = "donePop")
     Surface(
         shape = RoundedCornerShape(16.dp),
         color = if (overdue) RedBg else Card,
@@ -388,21 +393,22 @@ fun TaskCard(
             Box(
                 modifier = Modifier
                     .size(21.dp)
+                    .graphicsLayer(scaleX = pop, scaleY = pop)
                     .clip(CircleShape)
                     .border(
                         width = 2.dp,
                         color = when {
-                            t.done -> Blue
+                            done -> Blue
                             overdue -> RedInk
                             else -> Line2
                         },
                         shape = CircleShape
                     )
-                    .background(if (t.done) Blue else Color.Transparent)
+                    .background(if (done) Blue else Color.Transparent)
                     .clickable { onToggle() },
                 contentAlignment = Alignment.Center
             ) {
-                if (t.done) {
+                if (done) {
                     Icon(Icons.Filled.Check, contentDescription = null, tint = Color.White, modifier = Modifier.size(14.dp))
                 }
             }
@@ -413,11 +419,11 @@ fun TaskCard(
                     fontSize = 14.sp,
                     fontWeight = FontWeight.SemiBold,
                     color = when {
-                        t.done -> Grey2
+                        done -> Grey2
                         overdue -> RedInk
                         else -> Ink
                     },
-                    textDecoration = if (t.done) TextDecoration.LineThrough else null,
+                    textDecoration = if (done) TextDecoration.LineThrough else null,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis
                 )

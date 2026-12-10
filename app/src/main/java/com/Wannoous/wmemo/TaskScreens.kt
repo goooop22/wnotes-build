@@ -864,19 +864,31 @@ fun TaskDetailScreen(
             }
 
             Spacer(Modifier.height(16.dp))
+            // Same rule as the list: a repeating task is done for this occurrence only.
+            val isDone = if (isRepeating(task.repeat)) db.occDone(task.id, task.dueAt) else task.done
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(50.dp)
                     .background(Blue, RoundedCornerShape(16.dp))
                     .clickable {
-                        completeTask(ctx, db, task)
+                        if (isDone) {
+                            if (isRepeating(task.repeat)) {
+                                db.setOccDone(task.id, task.dueAt, false)
+                                Alarms.schedule(ctx, task)
+                            } else {
+                                db.setDone(task.id, false)
+                                Alarms.schedule(ctx, task.copy(done = false))
+                            }
+                        } else {
+                            completeTask(ctx, db, task)
+                        }
                         onChange()
                     },
                 contentAlignment = Alignment.Center
             ) {
                 Text(
-                    if (task.done) s("إرجاع المهمة", "Restore the task") else s("تم إنجاز المهمة", "Task marked done"),
+                    if (isDone) s("إرجاع المهمة", "Restore the task") else s("تم إنجاز المهمة", "Task marked done"),
                     color = Color.White,
                     fontSize = 14.5.sp,
                     fontWeight = FontWeight.Bold

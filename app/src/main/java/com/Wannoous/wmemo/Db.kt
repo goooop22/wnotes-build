@@ -84,6 +84,14 @@ class Db(ctx: Context) : SQLiteOpenHelper(ctx.applicationContext, "wnotes.db", n
         }
     }
 
+    override fun onOpen(db: SQLiteDatabase) {
+        super.onOpen(db)
+        db.execSQL(
+            "CREATE TABLE IF NOT EXISTS task_done (" +
+                "task_id INTEGER NOT NULL, occ_at INTEGER NOT NULL, PRIMARY KEY(task_id, occ_at))"
+        )
+    }
+
     override fun onCreate(db: SQLiteDatabase) {
         db.execSQL(
             "CREATE TABLE tasks(id INTEGER PRIMARY KEY AUTOINCREMENT, title TEXT, due_at INTEGER, " +
@@ -149,6 +157,45 @@ class Db(ctx: Context) : SQLiteOpenHelper(ctx.applicationContext, "wnotes.db", n
 
     fun deleteTask(id: Long) {
         writableDatabase.delete("tasks", "id = ?", arrayOf(id.toString()))
+    }
+
+    // A repeating task is done occurrence by occurrence: the row for this Thursday is
+    // ticked, and next Thursday comes back open on its own.
+    fun occDone(taskId: Long, occAt: Long): Boolean = query(
+        "SELECT 1 FROM task_done WHERE task_id = ? AND occ_at = ?",
+        arrayOf(taskId.toString(), occAt.toString())
+    ) { 1 }.isNotEmpty()
+
+    fun setOccDone(taskId: Long, occAt: Long, done: Boolean) {
+        if (done) {
+            writableDatabase.execSQL(
+                "INSERT OR IGNORE INTO task_done (task_id, occ_at) VALUES (?, ?)",
+                arrayOf<Any>(taskId, occAt)
+            )
+        } else {
+            writableDatabase.delete("task_done", "task_id = ? AND occ_at = ?", arrayOf(taskId.toString(), occAt.toString()))
+        }
+    }
+
+    // Occurrences that belong to a day already gone move on to the next one, so a
+    // repeating task never sits on a stale date and its new occurrence starts open.
+    fun rollForward(): List<Task> {
+        val start = dayStart(System.currentTimeMillis())
+        val moved = mutableListOf<Task>()
+        for (t in tasks()) {
+            if (!isRepeating(t.repeat) || t.dueAt >= start) continue
+            var cur = t
+            var guard = 0
+            while (cur.dueAt < start && guard < 400) {
+                cur = advance(cur)
+                guard++
+            }
+            if (cur.dueAt != t.dueAt) {
+                saveTask(cur)
+                moved += cur
+            }
+        }
+        return moved
     }
 
     fun setDone(id: Long, done: Boolean) {
