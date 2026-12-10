@@ -207,9 +207,22 @@ class Db(ctx: Context) : SQLiteOpenHelper(ctx.applicationContext, "wnotes.db", n
             val days = parseRepeatDays(t.repeat)
             return if (days.isEmpty()) t else t.copy(dueAt = nextOnChosenDays(t.dueAt, days), done = false)
         }
-        if (t.repeat == "monthly" || t.repeat == "yearly") {
+        if (t.repeat.startsWith("monthly")) {
+            val day = monthlyDayOf(t.repeat)
             val c = cal(t.dueAt)
-            c.add(if (t.repeat == "monthly") Calendar.MONTH else Calendar.YEAR, 1)
+            c.set(Calendar.DAY_OF_MONTH, 1)
+            c.add(Calendar.MONTH, 1)
+            c.set(Calendar.DAY_OF_MONTH, minOf(day, c.getActualMaximum(Calendar.DAY_OF_MONTH)))
+            return t.copy(dueAt = c.timeInMillis, done = false)
+        }
+        if (t.repeat.startsWith("yearly")) {
+            val m = yearlyMonthOf(t.repeat)
+            val d = yearlyDayOf(t.repeat)
+            val c = cal(t.dueAt)
+            c.set(Calendar.DAY_OF_MONTH, 1)
+            c.set(Calendar.MONTH, (m - 1).coerceIn(0, 11))
+            c.add(Calendar.YEAR, 1)
+            c.set(Calendar.DAY_OF_MONTH, minOf(d, c.getActualMaximum(Calendar.DAY_OF_MONTH)))
             return t.copy(dueAt = c.timeInMillis, done = false)
         }
         val step = when (t.repeat) {

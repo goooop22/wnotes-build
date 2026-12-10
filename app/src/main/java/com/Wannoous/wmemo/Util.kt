@@ -185,13 +185,62 @@ fun parseRepeatDays(r: String): Set<Int> =
 fun encodeRepeatDays(days: Set<Int>): String = "days:" + days.sorted().joinToString(",")
 
 fun isRepeating(r: String): Boolean =
-    r == "daily" || r == "weekly" || r == "monthly" || r == "yearly" || parseRepeatDays(r).isNotEmpty()
+    r == "daily" || r == "weekly" || r.startsWith("monthly") || r.startsWith("yearly") ||
+        parseRepeatDays(r).isNotEmpty()
+
+// شهري and سنوي carry the day he picked: monthly:15 , yearly:3-15 (month-day).
+fun monthlyDayOf(r: String): Int = r.removePrefix("monthly:").toIntOrNull() ?: 1
+fun yearlyMonthOf(r: String): Int = r.removePrefix("yearly:").substringBefore("-").toIntOrNull() ?: 1
+fun yearlyDayOf(r: String): Int =
+    r.removePrefix("yearly:").substringAfter("-", "1").toIntOrNull() ?: 1
+
+fun monthlyRepeat(day: Int): String = "monthly:" + day
+fun yearlyRepeat(month: Int, day: Int): String = "yearly:" + month + "-" + day
+
+fun fmtMonthName(month: Int): String {
+    val c = cal(System.currentTimeMillis())
+    c.set(Calendar.DAY_OF_MONTH, 1)
+    c.set(Calendar.MONTH, (month - 1).coerceIn(0, 11))
+    return western(SimpleDateFormat("MMMM", loc()).format(Date(c.timeInMillis)))
+}
+
+// A day that does not exist in a month falls back to that month's last day, and the
+// chosen day comes back in the months that have it.
+fun nextOnDayOfMonth(from: Long, day: Int): Long {
+    val c = cal(from)
+    c.set(Calendar.DAY_OF_MONTH, 1)
+    var i = 0
+    while (i < 40) {
+        val cand = cal(c.timeInMillis)
+        cand.set(Calendar.DAY_OF_MONTH, minOf(day, c.getActualMaximum(Calendar.DAY_OF_MONTH)))
+        if (cand.timeInMillis >= from) return cand.timeInMillis
+        c.add(Calendar.MONTH, 1)
+        i++
+    }
+    return from
+}
+
+fun nextOnMonthDay(from: Long, month: Int, day: Int): Long {
+    val c = cal(from)
+    c.set(Calendar.DAY_OF_MONTH, 1)
+    c.set(Calendar.MONTH, (month - 1).coerceIn(0, 11))
+    var i = 0
+    while (i < 9) {
+        val cand = cal(c.timeInMillis)
+        cand.set(Calendar.DAY_OF_MONTH, minOf(day, c.getActualMaximum(Calendar.DAY_OF_MONTH)))
+        if (cand.timeInMillis >= from) return cand.timeInMillis
+        c.add(Calendar.YEAR, 1)
+        i++
+    }
+    return from
+}
 
 fun repeatLabel(r: String): String = when {
     r == "daily" -> s("كل يوم", "Every day")
     r == "weekly" -> s("كل أسبوع", "Every week")
-    r == "monthly" -> s("كل شهر", "Every month")
-    r == "yearly" -> s("كل سنة", "Every year")
+    r.startsWith("monthly") -> s("كل شهر يوم ", "Every month on day ") + monthlyDayOf(r)
+    r.startsWith("yearly") ->
+        s("كل سنة يوم ", "Every year on day ") + yearlyDayOf(r) + " " + fmtMonthName(yearlyMonthOf(r))
     repeatIsDays(r) -> {
         val d = parseRepeatDays(r)
         when {

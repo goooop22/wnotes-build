@@ -237,6 +237,17 @@ fun TaskEditScreen(db: Db, id: Long, ver: Int, onBack: () -> Unit, onSaved: () -
     }
 
     var daysOpen by remember { mutableStateOf(false) }
+    var monthOpen by remember { mutableStateOf(false) }
+    var yearOpen by remember { mutableStateOf(false) }
+    var pickDay by remember {
+        mutableIntStateOf(if (repeat.startsWith("monthly")) monthlyDayOf(repeat) else cal(due).get(Calendar.DAY_OF_MONTH))
+    }
+    var pickMonth by remember {
+        mutableIntStateOf(if (repeat.startsWith("yearly")) yearlyMonthOf(repeat) else cal(due).get(Calendar.MONTH) + 1)
+    }
+    var pickYearDay by remember {
+        mutableIntStateOf(if (repeat.startsWith("yearly")) yearlyDayOf(repeat) else cal(due).get(Calendar.DAY_OF_MONTH))
+    }
     val repDaysLabel = WEEK_ORDER.filter { repDays.contains(it) }.joinToString(s(" و", " and ")) { weekName(it) }
     val dueWeekday = isoWeekday(cal(due).get(Calendar.DAY_OF_WEEK))
     val firstOcc = if (repeat == "days" && repDays.isNotEmpty() && !repDays.contains(dueWeekday))
@@ -249,9 +260,11 @@ fun TaskEditScreen(db: Db, id: Long, ver: Int, onBack: () -> Unit, onSaved: () -
         repeat == "days" ->
             if (repDays.isEmpty()) s("كل ", "Every ") + fmtWeekday(due) + at + fmtTime(due)
             else repDaysLabel + at + fmtTime(due)
-        repeat == "monthly" -> s("يوم ", "Day ") + cal(due).get(Calendar.DAY_OF_MONTH) +
-            s(" من كل شهر", " of every month") + at + fmtTime(due)
-        repeat == "yearly" -> s("كل سنة في ", "Every year on ") + fmtDayMonth(due) + at + fmtTime(due)
+        repeat.startsWith("monthly") ->
+            s("كل شهر يوم ", "Every month on day ") + monthlyDayOf(repeat) + at + fmtTime(due)
+        repeat.startsWith("yearly") ->
+            s("كل سنة يوم ", "Every year on day ") + yearlyDayOf(repeat) + " " +
+                fmtMonthName(yearlyMonthOf(repeat)) + at + fmtTime(due)
         else -> s("مرة واحدة", "Once")
     }
 
@@ -306,6 +319,138 @@ fun TaskEditScreen(db: Db, id: Long, ver: Int, onBack: () -> Unit, onSaved: () -
         )
     }
 
+
+    if (monthOpen) {
+        AlertDialog(
+            onDismissRequest = { monthOpen = false },
+            containerColor = Card,
+            confirmButton = {
+                TextButton(onClick = {
+                    repeat = monthlyRepeat(pickDay)
+                    due = nextOnDayOfMonth(due, pickDay)
+                    monthOpen = false
+                }) { Text(s("تم", "Done"), color = Blue, fontWeight = FontWeight.Bold) }
+            },
+            dismissButton = {
+                TextButton(onClick = { monthOpen = false }) { Text(s("إلغاء", "Cancel"), color = Grey) }
+            },
+            title = { DlgTitle(s("يوم الشهر", "Day of the month")) },
+            text = {
+                Column {
+                    (1..31).chunked(7).forEach { rowDays ->
+                        Row(
+                            Modifier
+                                .fillMaxWidth()
+                                .padding(bottom = 6.dp),
+                            horizontalArrangement = Arrangement.spacedBy(5.dp)
+                        ) {
+                            rowDays.forEach { d ->
+                                val on = pickDay == d
+                                Box(
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .height(34.dp)
+                                        .background(if (on) Blue else Card2, RoundedCornerShape(50))
+                                        .clickable { pickDay = d },
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Text(
+                                        "" + d,
+                                        fontSize = 11.5.sp,
+                                        fontWeight = FontWeight.SemiBold,
+                                        color = if (on) Color.White else ChipInk
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        )
+    }
+
+    if (yearOpen) {
+        val maxDay = cal(System.currentTimeMillis()).apply {
+            set(Calendar.DAY_OF_MONTH, 1)
+            set(Calendar.MONTH, (pickMonth - 1).coerceIn(0, 11))
+        }.getActualMaximum(Calendar.DAY_OF_MONTH)
+        AlertDialog(
+            onDismissRequest = { yearOpen = false },
+            containerColor = Card,
+            confirmButton = {
+                TextButton(onClick = {
+                    val d = minOf(pickYearDay, maxDay)
+                    repeat = yearlyRepeat(pickMonth, d)
+                    due = nextOnMonthDay(due, pickMonth, d)
+                    yearOpen = false
+                }) { Text(s("تم", "Done"), color = Blue, fontWeight = FontWeight.Bold) }
+            },
+            dismissButton = {
+                TextButton(onClick = { yearOpen = false }) { Text(s("إلغاء", "Cancel"), color = Grey) }
+            },
+            title = { DlgTitle(s("الشهر واليوم", "Month and day")) },
+            text = {
+                Column {
+                    (1..12).chunked(4).forEach { rowMonths ->
+                        Row(
+                            Modifier
+                                .fillMaxWidth()
+                                .padding(bottom = 6.dp),
+                            horizontalArrangement = Arrangement.spacedBy(5.dp)
+                        ) {
+                            rowMonths.forEach { m ->
+                                val on = pickMonth == m
+                                Box(
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .height(34.dp)
+                                        .background(if (on) Blue else Card2, RoundedCornerShape(50))
+                                        .clickable { pickMonth = m },
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Text(
+                                        fmtMonthName(m),
+                                        fontSize = 10.5.sp,
+                                        fontWeight = FontWeight.SemiBold,
+                                        color = if (on) Color.White else ChipInk,
+                                        maxLines = 1
+                                    )
+                                }
+                            }
+                        }
+                    }
+                    Spacer(Modifier.height(4.dp))
+                    (1..maxDay).chunked(7).forEach { rowDays ->
+                        Row(
+                            Modifier
+                                .fillMaxWidth()
+                                .padding(bottom = 6.dp),
+                            horizontalArrangement = Arrangement.spacedBy(5.dp)
+                        ) {
+                            rowDays.forEach { d ->
+                                val on = pickYearDay == d
+                                Box(
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .height(34.dp)
+                                        .background(if (on) Blue else Card2, RoundedCornerShape(50))
+                                        .clickable { pickYearDay = d },
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Text(
+                                        "" + d,
+                                        fontSize = 11.5.sp,
+                                        fontWeight = FontWeight.SemiBold,
+                                        color = if (on) Color.White else ChipInk
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        )
+    }
 
     Column(Modifier.fillMaxSize()) {
         TopBackBar(if (existing == null) s("مهمة جديدة", "New task") else s("تعديل المهمة", "Edit the task"), onBack) {
@@ -408,11 +553,11 @@ fun TaskEditScreen(db: Db, id: Long, ver: Int, onBack: () -> Unit, onSaved: () -
                             s("شهري", "Monthly"),
                             s("سنوي", "Yearly")
                         ),
-                        when (repeat) {
-                            "daily" -> 1
-                            "weekly", "days" -> 2
-                            "monthly" -> 3
-                            "yearly" -> 4
+                        when {
+                            repeat == "daily" -> 1
+                            repeat == "weekly" || repeat == "days" -> 2
+                            repeat.startsWith("monthly") -> 3
+                            repeat.startsWith("yearly") -> 4
                             else -> 0
                         }
                     ) { i ->
@@ -420,8 +565,9 @@ fun TaskEditScreen(db: Db, id: Long, ver: Int, onBack: () -> Unit, onSaved: () -
                             1 -> repeat = "daily"
                             // أسبوعي asks which days, then keeps them.
                             2 -> { if (repeat != "days" && repeat != "weekly") repeat = "weekly"; daysOpen = true }
-                            3 -> repeat = "monthly"
-                            4 -> repeat = "yearly"
+                            // شهري asks which day of the month, سنوي asks the month and the day.
+                            3 -> { pickDay = cal(due).get(Calendar.DAY_OF_MONTH); monthOpen = true }
+                            4 -> { yearOpen = true }
                             else -> repeat = "none"
                         }
                     }

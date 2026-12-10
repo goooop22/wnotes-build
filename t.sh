@@ -488,8 +488,13 @@ tour() { # $1 = prefix
   taptext "السبت"; sleep 1
   taptext "الاثنين"; sleep 1
   taptext "تم"; sleep 2; shot "$s-14d-repeat-days-picked"
-  taptext "شهري"; sleep 1; shot "$s-14e-repeat-monthly"
-  taptext "سنوي"; sleep 1; shot "$s-14f-repeat-yearly"
+  taptext "شهري"; sleep 2; shot "$s-14e-month-day-picker"
+  taptext "15"; sleep 1
+  taptext "تم"; sleep 2; shot "$s-14e2-monthly-words"
+  taptext "سنوي"; sleep 2; shot "$s-14f-year-picker"
+  taptext "مارس"; sleep 1
+  taptext "3"; sleep 1
+  taptext "تم"; sleep 2; shot "$s-14f2-yearly-words"
   taptext "يومي"; sleep 1; shot "$s-14g-repeat-daily"
   taptext "مرة"; sleep 1
   taptext "رياضة"; sleep 1; shot "$s-14h-task-editor-filled"
