@@ -242,14 +242,10 @@ echo "== install"
 adb install -r "$APK" || exit 1
 adb shell am start -n $PKG/.MainActivity
 sleep 9
-t 540 2213
-sleep 2
 
 echo "== dump diagnostic"
 adb shell uiautomator dump /sdcard/u0.xml 2>&1 | tail -2
 adb shell ls -l /sdcard/u0.xml 2>&1 | tail -1
-adb shell cat /sdcard/u0.xml 2>/dev/null | head -c 500
-echo
 
 echo "== seed"
 adb root; adb wait-for-device; sleep 4
@@ -279,136 +275,142 @@ if curl -sSL --max-time 60 -o /tmp/adbk.apk https://github.com/senzhk/ADBKeyBoar
 fi
 echo "HAVE_ADBK=$HAVE_ADBK"
 
-echo "== TOUR LIGHT (follow system, system light)"
+tour() { # $1 = prefix
+  local s=$1
+  startapp
+  shot "$s-01-tasks"
+  t 540 2280; sleep 1; shot "$s-02-notes"
+  t 190 2280; sleep 1; shot "$s-03-notifs"
+
+  echo "== pinned note from the add button"
+  taptext "تثبيت ملاحظة"
+  shot "$s-04-pin-dialog"
+  taptext "اكتب الملاحظة"
+  type_text "ملاحظة مثبتة للاختبار"
+  shot "$s-05-pin-typed"
+  taptext "حفظ"
+  sleep 1; shot "$s-06-pin-card"
+
+  echo "== pin notifications"
+  tapdesc "تثبيت محمد"
+  shot "$s-07-pin-one"
+  tapdesc "تثبيت منبه"
+  shot "$s-08-pin-two"
+  startapp
+  t 190 2280; sleep 1
+  shot "$s-09-pins-after-restart"
+  taptext "كل التطبيقات"
+  taptext "Gmail"
+  shot "$s-10-pins-with-filter"
+  taptext "Gmail"
+  taptext "كل التطبيقات"
+
+  echo "== swipe thresholds"
+  t 540 2280; sleep 1
+  adb shell input swipe 950 550 780 550 400
+  sleep 1; shot "$s-11-short-snapback"
+  adb shell input swipe 540 1500 540 800 300
+  sleep 1; shot "$s-12-scroll-no-panel"
+  adb shell input swipe 950 550 300 550 500
+  sleep 1; shot "$s-13-full-delete"
+  sleep 3
+
+  echo "== other screens"
+  t 890 2280; sleep 1
+  t 250 1862; sleep 1; shot "$s-14-task-editor"
+  adb shell input keyevent 4; sleep 2
+  t 540 2280; sleep 1
+  taptext "قائمة مشتريات"
+  shot "$s-15-note-editor"
+  adb shell input keyevent 4; sleep 2
+  t 190 2280; sleep 1
+  taptext "رسالة طويلة من الإدارة"
+  sleep 1; shot "$s-16-notif-detail"
+  adb shell input keyevent 4; sleep 2
+
+  echo "== largest font"
+  t 157 211; sleep 1
+  taptext "أكبر"
+  sleep 1; shot "$s-17-settings-largest"
+  goback
+  t 890 2280; sleep 1; shot "$s-18-tasks-largest"
+  t 540 2280; sleep 1; shot "$s-19-notes-largest"
+  t 190 2280; sleep 1; shot "$s-20-notifs-largest"
+  t 157 211; sleep 1
+  taptext "عادي"
+  sleep 1
+
+  echo "== log settings and the exclusion dialog"
+  taptext "إعدادات السجل"
+  sleep 1; shot "$s-21-log-settings"
+  taptext "استثناء تطبيق"
+  sleep 3; shot "$s-22-exclude-list"
+  taptext "ابحث عن تطبيق"
+  type_text "whats"
+  sleep 1; shot "$s-23-exclude-search"
+  tapdesc "استثناء WhatsApp"
+  shot "$s-24-exclude-ticked"
+  adb shell input keyevent 67 67 67 67 67
+  sleep 1; shot "$s-25-exclude-full-list"
+  taptext "تم"
+  sleep 1; shot "$s-26-exclude-count"
+  taptext "استثناء تطبيق"
+  sleep 3; shot "$s-27-exclude-kept"
+  tapdesc "استثناء WhatsApp"
+  taptext "تم"
+  sleep 1
+  goback
+  goback
+  t 540 2280
+}
+
+echo "== TOUR LIGHT"
 tour L
 
-echo "== pinned note"
-adb shell am start -n $PKG/.MainActivity >/dev/null 2>&1
-sleep 3
-t 190 2280
-shot P-01-empty-fab
-taptext "تثبيت ملاحظة" 540 640
-sleep 1; shot P-02-dialog-empty
-taptext "اكتب الملاحظة" 540 900
-type_text "ملاحظة مثبتة للاختبار"
-sleep 1; shot P-03-typed
-taptext "حفظ" 800 1400
-sleep 1; shot P-04-card-top
-adb shell input swipe 540 1700 540 800 300
-sleep 1; shot P-05-card-scrolled-away
-adb shell input swipe 540 800 540 1700 300
-sleep 1
-taptext "كل التطبيقات" 900 520
-taptext "Gmail" 540 700
-sleep 1; shot P-06-card-with-filter
-taptext "Gmail" 900 520
-taptext "كل التطبيقات" 540 700
-startapp
-t 190 2280
-sleep 1; shot P-07-after-restart
-taptext "تعديل" 800 640
-sleep 1; shot P-08-edit-dialog
-taptext "اكتب الملاحظة" 540 900
-type_text " بعد التعديل"
-sleep 1
-taptext "حفظ" 800 1400
-sleep 1; shot P-09-edited
-
-echo "== pinned notifications"
-adb shell am start -n $PKG/.MainActivity >/dev/null 2>&1
-sleep 3
-t 190 2280
-tapdesc "تثبيت محمد"
-sleep 1; shot P-20-one-pinned
-tapdesc "تثبيت منبه"
-sleep 1; shot P-21-two-pinned
-startapp
-t 190 2280
-sleep 1; shot P-22-pinned-after-restart
-tapdesc "تثبيت فاتورة جديدة"
-sleep 1; shot P-23-three-pinned
-taptext "كل التطبيقات" 900 520
-taptext "Gmail" 540 700
-sleep 1; shot P-24-pinned-with-filter
-tapdesc "إلغاء تثبيت فاتورة جديدة"
-sleep 1; shot P-25-unpinned-with-filter
-taptext "Gmail" 900 520
-taptext "كل التطبيقات" 540 700
-taptext "ابحث في الإشعارات" 540 400
-type_text "what"
-sleep 2; shot P-26-pinned-with-search
-tapdesc "إلغاء تثبيت محمد"
-sleep 1; shot P-27-unpinned-in-search
-adb shell input keyevent 67 67 67 67 67 67 67
-sleep 1; shot P-28-search-cleared
-
-echo "== backup contains the pinned note"
-adb shell am start -n $PKG/.MainActivity >/dev/null 2>&1
-sleep 3
-t 157 211
-taptext "النسخ الاحتياطي" 540 890
-sleep 1; shot P-13-backup-screen
-taptext "نسخ احتياطي الآن" 540 500
-sleep 1; shot P-14-backup-confirm
-taptext "نسخ الآن" 800 1400
-sleep 3; shot P-15-backup-done
-echo "-- exported file:"
-adb shell "ls -1 '/sdcard/Download/W Notes/'" 2>&1 | tail -3
-echo "-- pinnedNote in the file:"
-adb shell "cat '/sdcard/Download/W Notes/'*.json" 2>/dev/null | grep -o 'pinnedNote[^,]*' | tail -2
-goback
-goback
-t 190 2280
-sleep 1; shot P-16-back-to-log
-
-echo "== switch to DARK inside the app"
+echo "== switch to DARK"
 t 540 2280
 t 157 211
-taptext "داكن" 200 265
-shot D-00-settings-after-switch
+taptext "داكن"
+shot D-00-settings-dark
 echo "== TOUR DARK"
 tour D
 
-echo "== back to light inside the app"
+echo "== back to light"
 t 540 2280
 t 157 211
-taptext "فاتح" 555 265
-shot L-00-settings-after-switch-light
-t 540 2280
-t 157 211
-taptext "زي النظام" 890 265
+taptext "فاتح"
+shot L-00-settings-light
+taptext "زي النظام"
 
-echo "== LARGEST FONT: content scales, header and titles stay fixed"
-t 157 211
-sleep 1
-taptext "أكبر" 163 470
-sleep 2; shot F-00-settings-largest
-goback
-t 540 2280
-sleep 1; shot F-01-notes-largest
-t 190 2280
-sleep 1; shot F-02-notifs-largest
-t 540 2280
-t 890 2280
-sleep 1; shot F-03-tasks-largest
-t 250 1862
-sleep 1; shot F-04-task-editor-largest
-goback
-t 540 2280
-t 157 211
-sleep 1
-taptext "عادي" 400 470
-sleep 1; shot F-05-settings-reset
-goback
+echo "== first run: notification access"
+adb shell cmd notification disallow_listener $PKG/$PKG.NotifListener
+adb shell pm clear $PKG
+adb shell cmd uimode night no
+adb shell am start -n $PKG/.MainActivity
+sleep 8
+shot O-01-onboarding-access-card
+adb shell input keyevent 3; sleep 1
+adb shell cmd notification allow_listener $PKG/$PKG.NotifListener
+adb shell am start -n $PKG/.MainActivity
+sleep 4
+shot O-02-onboarding-access-granted
+adb shell input keyevent 3; sleep 1
+adb shell cmd notification disallow_listener $PKG/$PKG.NotifListener
+adb shell am start -n $PKG/.MainActivity
+sleep 4
+shot O-03-onboarding-access-back
+t 540 2213
+sleep 3; shot O-04-after-skip
+t 190 2280; sleep 1; shot O-05-empty-log-and-add-button
+adb shell cmd notification allow_listener $PKG/$PKG.NotifListener
+adb shell cmd uimode night yes
+adb shell pm clear $PKG
+adb shell am start -n $PKG/.MainActivity
+sleep 8
+shot O-06-onboarding-dark
+adb shell cmd uimode night no
 
-echo "== pinned note delete"
-t 190 2280
-shot P-10-before-delete
-taptext "حذف" 300 640
-sleep 1; shot P-11-deleted
-sleep 1; shot P-12-fab-still-there
-
-echo "== reboot check: alarms restored after boot"
+echo "== reboot check"
 adb reboot
 adb wait-for-device
 sleep 45
@@ -416,39 +418,6 @@ adb shell dumpsys alarm 2>/dev/null | grep -i -e Wannoous -e wnnotes | head -6
 adb shell am start -n $PKG/.MainActivity
 sleep 6
 shot R-01-after-reboot
-
-echo "== first run screen, light and dark"
-adb shell cmd notification disallow_listener $PKG/$PKG.NotifListener
-adb shell cmd uimode night no
-adb shell pm clear $PKG
-adb shell am start -n $PKG/.MainActivity
-sleep 7
-shot O-01-onboarding-light
-echo "== grant notification access from settings, then come back"
-adb shell input keyevent 3
-sleep 1
-adb shell cmd notification allow_listener $PKG/$PKG.NotifListener
-adb shell am start -n $PKG/.MainActivity
-sleep 4
-shot O-02-onboarding-access-granted
-echo "== skip it instead"
-adb shell cmd notification disallow_listener $PKG/$PKG.NotifListener
-adb shell input keyevent 3
-sleep 1
-adb shell am start -n $PKG/.MainActivity
-sleep 4
-shot O-03-onboarding-access-back
-t 540 2213
-sleep 3; shot O-04-after-skip-main
-t 190 2280
-sleep 1; shot O-05-skip-log-banner
-adb shell cmd uimode night yes
-adb shell cmd notification allow_listener $PKG/$PKG.NotifListener
-adb shell pm clear $PKG
-adb shell am start -n $PKG/.MainActivity
-sleep 7
-shot O-06-onboarding-dark
-adb shell cmd uimode night no
 
 adb logcat -d | grep -iE "FATAL|AndroidRuntime" | head -20
 echo "== done"
