@@ -66,8 +66,8 @@ fun BrandBar(onSearch: () -> Unit, onSettings: () -> Unit, extra: @Composable ((
             .padding(start = 6.dp, end = 16.dp, top = 6.dp, bottom = 2.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        RoundIconBtn(Icons.Filled.Search, onSearch, "بحث")
-        RoundIconBtn(Icons.Filled.Settings, onSettings, "الإعدادات")
+        RoundIconBtn(Icons.Filled.Search, "بحث", onSearch)
+        RoundIconBtn(Icons.Filled.Settings, "الإعدادات", onSettings)
         if (extra != null) extra()
         Spacer(Modifier.weight(1f))
         Text(
@@ -90,7 +90,7 @@ fun BrandBar(onSearch: () -> Unit, onSettings: () -> Unit, extra: @Composable ((
 }
 
 @Composable
-fun RoundIconBtn(icon: ImageVector, onClick: () -> Unit, desc: String? = null) {
+fun RoundIconBtn(icon: ImageVector, desc: String? = null, onClick: () -> Unit) {
     Box(
         modifier = Modifier
             .size(36.dp)
