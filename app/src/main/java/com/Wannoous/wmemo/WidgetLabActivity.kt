@@ -51,6 +51,11 @@ class WidgetLabActivity : Activity() {
         bar.addView(btn("تثبيت") { pinNewest() })
         bar.addView(btn("إلغاء التثبيت") { unpinNewest() })
         col.addView(bar)
+        stats = TextView(this).apply {
+            setTextColor(0xFF9AE6B4.toInt())
+            textSize = 11f
+        }
+        col.addView(stats)
 
         for ((wDp, hDp) in sizes) {
             col.addView(TextView(this).apply {
@@ -61,6 +66,7 @@ class WidgetLabActivity : Activity() {
                 setPadding(0, (8 * d).toInt(), 0, (4 * d).toInt())
             })
             val holder = FrameLayout(this)
+            holder.layoutDirection = android.view.View.LAYOUT_DIRECTION_RTL
             holders.add(holder)
             col.addView(
                 holder,
@@ -81,7 +87,10 @@ class WidgetLabActivity : Activity() {
         handler.removeCallbacks(tick)
     }
 
+    private var stats: TextView? = null
+
     private fun render() {
+        val numbers = StringBuilder()
         for (i in sizes.indices) {
             val holder = holders[i]
             holder.removeAllViews()
@@ -95,7 +104,14 @@ class WidgetLabActivity : Activity() {
                     textSize = 11f
                 })
             }
+            val root = if (holder.childCount > 0) holder.getChildAt(0) else null
+            val head = (root as? ViewGroup)?.getChildAt(0)
+            numbers.append(
+                "${sizes[i].first}: box=" + holder.width + " root=" + (root?.width ?: -1) +
+                    " head=" + (head?.width ?: -1) + "\n"
+            )
         }
+        stats?.text = numbers.toString()
     }
 
     private fun btn(label: String, action: () -> Unit): Button =
