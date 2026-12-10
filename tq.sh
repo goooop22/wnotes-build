@@ -96,7 +96,7 @@ SAVEX=$((SW * 13 / 100)); SAVEY=$((SH * 8 / 100))
 taptext "مذكرة جديدة" || t $NEWX $NEWY
 sleep 2
 # The title box is the one the save needs; the body alone is refused.
-TITLEX=$((SW * 50 / 100)); TITLEY=$((SH * 10 / 100))
+TITLEX=$((SW * 50 / 100)); TITLEY=$((SH * 15 / 100))
 t $TITLEX $TITLEY
 sleep 1
 adb shell input text "test" >/dev/null 2>&1
@@ -119,7 +119,8 @@ t $NOTIFX $TABY; shot 07-notifs
 echo "== developer page"
 t $NOTESX $TABY; sleep 1
 t $GEARX $GEARY
-sleep 1
+sleep 2
+shot 09-settings
 taptext "عن المطور" || taptext "About the developer" || echo "SKIP dev row"
 sleep 2; shot 08-dev
 
