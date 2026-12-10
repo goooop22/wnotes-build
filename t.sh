@@ -452,27 +452,27 @@ tour() { # $1 = prefix
   shot "$s-42-app-drawer"
   adb shell am start -n $PKG/.MainActivity; sleep 3
 
-  echo "== other screens"
+  echo "== other screens: the task editor"
   t 890 2280; sleep 1
-  t 250 1862; sleep 1; shot "$s-14-task-editor"
-  echo "== repeat section states"
-  adb shell input swipe 540 1500 540 1200 300; sleep 1
-  shot "$s-14b-repeat-once"
-  taptext "يومي"; sleep 1; shot "$s-14c-repeat-daily"
-  taptext "أسبوعي"; sleep 1; shot "$s-14d-repeat-weekly"
-  taptext "أيام محددة"; sleep 1; shot "$s-14e-repeat-days"
-  taptext "الاثنين"; sleep 1; shot "$s-14f-repeat-days-picked"
-  taptext "مرة واحدة"; sleep 1; shot "$s-14g-repeat-back-once"
+  t 273 1978; sleep 2
+  shot "$s-14-task-editor-empty"
+  type_text "مراجعة تقرير المشروع"
+  sleep 1
+  adb shell input keyevent 111; sleep 1
+  shot "$s-14b-task-editor-typed"
+  echo "== repeat control"
+  taptext "أيام"; sleep 1; shot "$s-14c-repeat-days"
+  taptext "السبت"; sleep 1
+  taptext "الاثنين"; sleep 1; shot "$s-14d-repeat-days-picked"
+  taptext "أسبوعي"; sleep 1; shot "$s-14e-repeat-weekly"
+  taptext "يومي"; sleep 1; shot "$s-14f-repeat-daily"
+  taptext "مرة"; sleep 1
+  taptext "رياضة"; sleep 1; shot "$s-14g-task-editor-filled"
   adb shell input keyevent 4; sleep 2
   t 540 2280; sleep 1
   taptext "قائمة مشتريات"
   shot "$s-15-note-editor"
   adb shell input keyevent 4; sleep 2
-  t 190 2280; sleep 1
-  taptext "رسالة طويلة من الإدارة"
-  sleep 1; shot "$s-16-notif-detail"
-  adb shell input keyevent 4; sleep 2
-
   echo "== largest font"
   t 157 211; sleep 1
   dump_ui

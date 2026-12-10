@@ -44,6 +44,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
@@ -224,6 +227,15 @@ fun TaskEditScreen(db: Db, id: Long, ver: Int, onBack: () -> Unit, onSaved: () -
         )
     }
 
+    val titleFocus = remember { FocusRequester() }
+    LaunchedEffect(Unit) {
+        try { titleFocus.requestFocus() } catch (e: Exception) { }
+    }
+
+    val dueWeekday = isoWeekday(cal(due).get(Calendar.DAY_OF_WEEK))
+    val firstOcc = if (repeat == "days" && repDays.isNotEmpty() && !repDays.contains(dueWeekday))
+        nextOnChosenDays(due, repDays) else due
+
     Column(Modifier.fillMaxSize()) {
         TopBackBar(if (existing == null) s("مهمة جديدة", "New task") else s("تعديل المهمة", "Edit the task"), onBack) {
             TextButton(onClick = { save() }) {
@@ -234,301 +246,314 @@ fun TaskEditScreen(db: Db, id: Long, ver: Int, onBack: () -> Unit, onSaved: () -
             Modifier
                 .fillMaxSize()
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = 16.dp)
+                .padding(horizontal = 18.dp)
         ) {
-            FieldLabel(s("العنوان", "Title"))
-            Surface(shape = RoundedCornerShape(16.dp), color = Card, shadowElevation = 1.dp) {
-                androidx.compose.foundation.text.BasicTextField(
-                    value = title,
-                    onValueChange = { title = it },
-                    textStyle = androidx.compose.ui.text.TextStyle(
-                        fontFamily = Cairo, fontSize = 14.5.sp, color = Ink,
-                        fontWeight = FontWeight.SemiBold
-                    ),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 16.dp, vertical = 14.dp),
-                    decorationBox = { inner ->
-                        if (title.isEmpty()) {
-                            Text(s("اكتب عنوان المهمة", "Write the task title"), color = Grey2, fontSize = 14.sp)
-                        }
-                        inner()
-                    }
-                )
-            }
+            Spacer(Modifier.height(6.dp))
 
-            FieldLabel(s("التاريخ", "Date"))
-            DatePickButton(fmtDate(due), Icons.Filled.Event) {
-                val c = cal(due)
-                DatePickerDialog(
-                    ctx,
-                    { _, y, m, d -> due = setDate(due, y, m, d) },
-                    c.get(Calendar.YEAR),
-                    c.get(Calendar.MONTH),
-                    c.get(Calendar.DAY_OF_MONTH)
-                ).show()
-            }
-
-            FieldLabel(s("الوقت", "Time"))
-            DatePickButton(fmtTime(due), Icons.Filled.Schedule) {
-                val c = cal(due)
-                TimePickerDialog(
-                    ctx,
-                    { _, h, m -> due = setTime(due, h, m) },
-                    c.get(Calendar.HOUR_OF_DAY),
-                    c.get(Calendar.MINUTE),
-                    false
-                ).show()
-            }
-
-            FieldLabel(s("التكرار", "Repeat"))
-            SegRow(
-                listOf(s("مرة واحدة", "Once"), s("يومي", "Daily"), s("أسبوعي", "Weekly"), s("أيام محددة", "Chosen days")),
-                when (repeat) {
-                    "daily" -> 1
-                    "weekly" -> 2
-                    "days" -> 3
-                    else -> 0
-                }
-            ) { i ->
-                repeat = when (i) {
-                    1 -> "daily"
-                    2 -> "weekly"
-                    3 -> "days"
-                    else -> "none"
-                }
-            }
-            val repDaysLabel = WEEK_ORDER.filter { repDays.contains(it) }
-                .joinToString(s(" و", " and ")) { weekName(it) }
-            val dueWeekday = isoWeekday(cal(due).get(Calendar.DAY_OF_WEEK))
-            val firstOcc = if (repeat == "days" && repDays.isNotEmpty() && !repDays.contains(dueWeekday))
-                nextOnChosenDays(due, repDays) else due
-            val modeName = when {
-                repeat == "daily" -> s("كل يوم", "Every day")
-                repeat == "weekly" -> s("كل ", "Every ") + fmtWeekday(due)
-                repeat == "days" -> if (repDays.isEmpty()) s("مرة واحدة", "Once") else repDaysLabel
-                else -> s("مرة واحدة", "Once")
-            }
-            val modeNote = when {
-                repeat == "daily" -> s("كل يوم بداية من ", "Every day starting ") + fmtDayMonth(due) + "."
-                repeat == "weekly" -> s("كل ", "Every ") + fmtWeekday(due) + s(" بداية من ", " starting ") + fmtDayMonthOnly(due) + "."
-                repeat == "days" -> s("تتكرر المهمة في الأيام المختارة، وإن لم تختر أي يوم فهي مرة واحدة.", "The task repeats on the chosen days; if you pick none, it happens once.")
-                else -> s("مرة واحدة: ", "Once: ") + fmtDayMonth(due) + s("، ولا تتكرر.", ", and does not repeat.")
-            }
-            Spacer(Modifier.height(8.dp))
-            Surface(shape = RoundedCornerShape(16.dp), color = Card, shadowElevation = 1.dp) {
-                Column(
-                    Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 14.dp, vertical = 12.dp)
-                ) {
-                    DetailRow(s("البداية", "Start"), if (due > 0L) fmtDate(due) else s("لم يُحدَّد بعد", "Not set yet"))
-                    Spacer(Modifier.height(7.dp))
-                    DetailRow(s("الوقت", "Time"), if (due > 0L) fmtTime(due) else s("لم يُحدَّد بعد", "Not set yet"))
-                    Spacer(Modifier.height(7.dp))
-                    DetailRow(s("التكرار", "Repeat"), modeName)
-                    Spacer(Modifier.height(11.dp))
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(34.dp)
-                            .background(Blue.copy(alpha = 0.10f), RoundedCornerShape(11.dp))
-                            .padding(horizontal = 10.dp),
-                        contentAlignment = Alignment.CenterStart
-                    ) {
+            // The title is the first thing on the screen: a plain field with no box and
+            // no label, ready to type the moment the screen opens.
+            androidx.compose.foundation.text.BasicTextField(
+                value = title,
+                onValueChange = { title = it },
+                textStyle = androidx.compose.ui.text.TextStyle(
+                    fontFamily = Cairo,
+                    fontSize = 21.sp,
+                    color = Ink,
+                    fontWeight = FontWeight.ExtraBold
+                ),
+                cursorBrush = SolidColor(Blue),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .focusRequester(titleFocus)
+                    .padding(vertical = 6.dp),
+                decorationBox = { inner ->
+                    if (title.isEmpty()) {
                         Text(
-                            if (due > 0L) s("أول تنبيه: ", "First reminder: ") + fmtDayMonth(firstOcc) + s("، ", ", ") + fmtTime(firstOcc)
-                            else s("أول تنبيه: لم يُحدَّد تاريخ بعد", "First reminder: no date set yet"),
-                            fontSize = 12.sp,
-                            fontWeight = FontWeight.SemiBold,
-                            color = Blue,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
+                            s("اكتب عنوان المهمة", "Write the task title"),
+                            color = Grey2,
+                            fontSize = 18.sp,
+                            fontWeight = FontWeight.Bold
                         )
                     }
-                    Spacer(Modifier.height(10.dp))
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(100.dp),
-                        contentAlignment = if (repeat == "days") Alignment.TopStart else Alignment.CenterStart
-                    ) {
-                        if (repeat == "days") {
-                            Column(Modifier.fillMaxWidth()) {
-                                WEEK_ORDER.chunked(4).forEachIndexed { ri, rowDays ->
-                                    Row(
-                                        Modifier
-                                            .fillMaxWidth()
-                                            .padding(top = if (ri == 0) 0.dp else 6.dp),
-                                        horizontalArrangement = Arrangement.spacedBy(6.dp)
-                                    ) {
-                                        rowDays.forEach { d ->
-                                            val on = repDays.contains(d)
-                                            Box(
-                                                modifier = Modifier
-                                                    .weight(1f)
-                                                    .height(34.dp)
-                                                    .background(
-                                                        if (on) Blue else Card2,
-                                                        RoundedCornerShape(50)
-                                                    )
-                                                    .clickable {
-                                                        repDays = if (on) repDays - d else repDays + d
-                                                    },
-                                                contentAlignment = Alignment.Center
-                                            ) {
-                                                Text(
-                                                    weekName(d),
-                                                    fontSize = 11.sp,
-                                                    fontWeight = FontWeight.SemiBold,
-                                                    color = if (on) Color.White else ChipInk,
-                                                    maxLines = 1,
-                                                    overflow = TextOverflow.Ellipsis
-                                                )
-                                            }
-                                        }
-                                        repeat(4 - rowDays.size) { Spacer(Modifier.weight(1f)) }
-                                    }
-                                }
-                                Text(
-                                    modeNote,
-                                    fontSize = 11.5.sp,
-                                    color = Grey2,
-                                    lineHeight = 18.sp,
-                                    modifier = Modifier.padding(start = 4.dp, top = 8.dp, end = 4.dp)
-                                )
-                            }
-                        } else {
-                            Text(
-                                modeNote,
-                                fontSize = 11.5.sp,
-                                color = Grey2,
-                                lineHeight = 18.sp,
-                                modifier = Modifier.padding(horizontal = 4.dp)
-                            )
+                    inner()
+                }
+            )
+
+            Spacer(Modifier.height(14.dp))
+
+            // What the task needs, one short row each, the current value in place. The
+            // date and the time speak for themselves, so they carry an icon and no label.
+            Surface(
+                shape = RoundedCornerShape(18.dp),
+                color = Card,
+                shadowElevation = 1.dp,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Column {
+                    TaskPickRow(Icons.Filled.Event, fmtDate(due)) {
+                        val c = cal(due)
+                        DatePickerDialog(
+                            ctx,
+                            { _, y, m, d -> due = setDate(due, y, m, d) },
+                            c.get(Calendar.YEAR),
+                            c.get(Calendar.MONTH),
+                            c.get(Calendar.DAY_OF_MONTH)
+                        ).show()
+                    }
+                    TaskDivider()
+                    TaskPickRow(Icons.Filled.Schedule, fmtTime(due)) {
+                        val c = cal(due)
+                        TimePickerDialog(
+                            ctx,
+                            { _, h, m -> due = setTime(due, h, m) },
+                            c.get(Calendar.HOUR_OF_DAY),
+                            c.get(Calendar.MINUTE),
+                            false
+                        ).show()
+                    }
+                    TaskDivider()
+                    TaskSegRow(
+                        s("التكرار", "Repeat"),
+                        listOf(s("مرة", "Once"), s("يومي", "Daily"), s("أسبوعي", "Weekly"), s("أيام", "Days")),
+                        when (repeat) {
+                            "daily" -> 1
+                            "weekly" -> 2
+                            "days" -> 3
+                            else -> 0
+                        }
+                    ) { i ->
+                        repeat = when (i) {
+                            1 -> "daily"
+                            2 -> "weekly"
+                            3 -> "days"
+                            else -> "none"
+                        }
+                    }
+                    TaskDivider()
+                    TaskSegRow(
+                        s("تذكير مبكر", "Early reminder"),
+                        listOf(s("بدون", "None"), s("قبل 5 دقائق", "5 min before"), s("قبل 30 دقيقة", "30 min before")),
+                        when (preMin) {
+                            5 -> 1
+                            30 -> 2
+                            else -> 0
+                        }
+                    ) { i ->
+                        preMin = when (i) {
+                            1 -> 5
+                            2 -> 30
+                            else -> 0
                         }
                     }
                 }
             }
 
-            FieldLabel(s("التصنيف", "Category"))
-            Surface(shape = RoundedCornerShape(16.dp), color = Card, shadowElevation = 1.dp) {
+            // The chosen days only exist when the repeat needs them.
+            if (repeat == "days") {
+                Spacer(Modifier.height(8.dp))
                 Row(
-                    modifier = Modifier
+                    Modifier
                         .fillMaxWidth()
-                        .horizontalScroll(rememberScrollState())
-                        .padding(8.dp),
-                    horizontalArrangement = Arrangement.spacedBy(7.dp),
-                    verticalAlignment = Alignment.CenterVertically
+                        .horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
-                    cats.forEach { c ->
-                        val on = c.id == catId
+                    WEEK_ORDER.forEach { d ->
+                        val on = repDays.contains(d)
                         Box(
                             modifier = Modifier
-                                .then(if (on) Modifier.bringIntoViewRequester(chipRequester) else Modifier)
                                 .height(32.dp)
-                                .background(
-                                    if (on) Color(c.color) else Color.Transparent,
-                                    RoundedCornerShape(10.dp)
-                                )
-                                .clickable { catId = if (on) 0L else c.id }
+                                .background(if (on) Blue else Card2, RoundedCornerShape(50))
+                                .clickable { repDays = if (on) repDays - d else repDays + d }
                                 .padding(horizontal = 12.dp),
                             contentAlignment = Alignment.Center
                         ) {
                             Text(
-                                c.name,
-                                fontSize = 11.5.sp,
+                                weekName(d),
+                                fontSize = 11.sp,
                                 fontWeight = FontWeight.SemiBold,
                                 color = if (on) Color.White else ChipInk,
                                 maxLines = 1
                             )
                         }
                     }
+                }
+            }
+
+            // One line, once: when the first alarm actually is.
+            Spacer(Modifier.height(12.dp))
+            Text(
+                s("أول تنبيه: ", "First reminder: ") + fmtDayMonth(firstOcc) + s("، ", ", ") + fmtTime(firstOcc),
+                fontSize = 12.5.sp,
+                fontWeight = FontWeight.SemiBold,
+                color = Blue,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.padding(start = 4.dp)
+            )
+
+            // The category is the last thing he touches before saving.
+            Spacer(Modifier.height(18.dp))
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(7.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                cats.forEach { c ->
+                    val on = c.id == catId
                     Box(
                         modifier = Modifier
+                            .then(if (on) Modifier.bringIntoViewRequester(chipRequester) else Modifier)
                             .height(32.dp)
-                            .border(1.dp, Line, RoundedCornerShape(10.dp))
-                            .clickable {
-                                catName = ""
-                                catColor = swatches[0]
-                                newCat = true
-                            }
-                            .padding(horizontal = 12.dp),
+                            .background(
+                                if (on) Color(c.color) else Card2,
+                                RoundedCornerShape(50)
+                            )
+                            .clickable { catId = if (on) 0L else c.id }
+                            .padding(horizontal = 13.dp),
                         contentAlignment = Alignment.Center
                     ) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Icon(
-                                Icons.Filled.Add,
-                                contentDescription = null,
-                                tint = Blue,
-                                modifier = Modifier.size(14.dp)
-                            )
-                            Spacer(Modifier.width(4.dp))
-                            Text(
-                                s("تصنيف جديد", "New category"),
-                                fontSize = 11.5.sp,
-                                fontWeight = FontWeight.SemiBold,
-                                color = Blue,
-                                maxLines = 1
-                            )
+                        Text(
+                            c.name,
+                            fontSize = 11.5.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = if (on) Color.White else ChipInk,
+                            maxLines = 1
+                        )
+                    }
+                }
+                Box(
+                    modifier = Modifier
+                        .height(32.dp)
+                        .border(1.dp, Line, RoundedCornerShape(50))
+                        .clickable {
+                            catName = ""
+                            catColor = swatches[0]
+                            newCat = true
                         }
+                        .padding(horizontal = 13.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(Icons.Filled.Add, contentDescription = null, tint = Blue, modifier = Modifier.size(14.dp))
+                        Spacer(Modifier.width(4.dp))
+                        Text(
+                            s("تصنيف جديد", "New category"),
+                            fontSize = 11.5.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = Blue,
+                            maxLines = 1
+                        )
                     }
                 }
             }
 
-            FieldLabel(s("تذكير مبكر", "Early reminder"))
-            SegRow(listOf(s("بدون", "None"), s("قبل 5 دقائق", "5 minutes before"), s("قبل 30 دقيقة", "30 minutes before")), when (preMin) {
-                5 -> 1
-                30 -> 2
-                else -> 0
-            }) { i ->
-                preMin = when (i) {
-                    1 -> 5
-                    2 -> 30
-                    else -> 0
-                }
-            }
-
+            // Only when something is actually missing, so it is never noise.
             if (!ready.notifications) {
-                Spacer(Modifier.height(10.dp))
-                SettingRow(
-                    Icons.Filled.NotificationsActive,
-                    s("تنبيه في الموعد", "Reminder on time"),
-                    s("يصل حتى لو كان التطبيق مغلقاً", "arrives even if the app is closed"),
-                    tint = Amber
-                ) {
-                    Switch(checked = alarm, onCheckedChange = { alarm = it })
-                }
-                Text(
-                    readinessText(ready),
-                    fontSize = 11.5.sp,
-                    color = WarnIcon,
-                    lineHeight = 18.sp,
-                    modifier = Modifier.padding(start = 6.dp, top = 8.dp, end = 6.dp)
-                )
-                Text(
-                    s("إصلاح الصلاحيات", "Fix permissions"),
-                    fontSize = 12.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = Blue,
-                    modifier = Modifier
-                        .padding(start = 6.dp, top = 4.dp)
+                Spacer(Modifier.height(14.dp))
+                Row(
+                    Modifier
+                        .fillMaxWidth()
                         .clickable { nav(Dest.Settings) }
-                )
+                        .padding(horizontal = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Icon(
+                        Icons.Filled.NotificationsActive,
+                        contentDescription = null,
+                        tint = Amber,
+                        modifier = Modifier.size(16.dp)
+                    )
+                    Spacer(Modifier.width(8.dp))
+                    Text(
+                        readinessText(ready),
+                        fontSize = 11.5.sp,
+                        color = WarnIcon,
+                        lineHeight = 18.sp,
+                        modifier = Modifier.weight(1f)
+                    )
+                    Spacer(Modifier.width(8.dp))
+                    Text(
+                        s("إصلاح", "Fix"),
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = Blue
+                    )
+                }
             }
 
-            Spacer(Modifier.height(14.dp))
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(50.dp)
-                    .background(Blue, RoundedCornerShape(16.dp))
-                    .clickable { save() },
-                contentAlignment = Alignment.Center
-            ) {
-                Text(s("حفظ المهمة", "Save the task"), color = Color.White, fontSize = 14.5.sp, fontWeight = FontWeight.Bold)
-            }
             Spacer(Modifier.height(30.dp))
+        }
+    }
+}
+
+@Composable
+private fun TaskDivider() {
+    Box(
+        Modifier
+            .fillMaxWidth()
+            .padding(start = 44.dp)
+            .height(1.dp)
+            .background(Line)
+    )
+}
+
+@Composable
+private fun TaskPickRow(icon: androidx.compose.ui.graphics.vector.ImageVector, value: String, onClick: () -> Unit) {
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .clickable { onClick() }
+            .padding(horizontal = 14.dp, vertical = 14.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Icon(icon, contentDescription = null, tint = Blue, modifier = Modifier.size(18.dp))
+        Spacer(Modifier.width(12.dp))
+        Text(
+            value,
+            fontSize = 13.5.sp,
+            fontWeight = FontWeight.SemiBold,
+            color = Ink,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f)
+        )
+    }
+}
+
+@Composable
+private fun TaskSegRow(label: String, options: List<String>, selected: Int, onPick: (Int) -> Unit) {
+    Column(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 11.dp)) {
+        Text(label, fontSize = 11.5.sp, fontWeight = FontWeight.SemiBold, color = Grey2)
+        Spacer(Modifier.height(7.dp))
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .background(TrackOff, RoundedCornerShape(50))
+                .padding(2.dp),
+            horizontalArrangement = Arrangement.spacedBy(2.dp)
+        ) {
+            options.forEachIndexed { i, t ->
+                val on = i == selected
+                Box(
+                    Modifier
+                        .weight(1f)
+                        .height(28.dp)
+                        .background(if (on) Blue else Color.Transparent, RoundedCornerShape(50))
+                        .clickable { onPick(i) },
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        t,
+                        fontSize = 10.5.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = if (on) Color.White else ChipInk,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+            }
         }
     }
 }
