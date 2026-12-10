@@ -91,6 +91,7 @@ fun AppRoot() {
     val ctx = LocalContext.current
     val prefs = remember { Prefs(ctx) }
     var themeMode by remember { mutableIntStateOf(prefs.themeMode) }
+    var fontStep by remember { mutableIntStateOf(prefs.fontStep) }
     val dark = when (themeMode) {
         1 -> false
         2 -> true
@@ -106,22 +107,38 @@ fun AppRoot() {
         c.isAppearanceLightStatusBars = !dark
         c.isAppearanceLightNavigationBars = !dark
     }
+    val base = LocalDensity.current
+    val scale = when (fontStep) {
+        0 -> 0.9f
+        2 -> 1.15f
+        3 -> 1.3f
+        else -> 1f
+    }
     WNotesTheme(dark) {
         CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
-            AppContent(
-                themeMode,
-                onTheme = { mode ->
-                    themeMode = mode
-                    prefs.themeMode = mode
-                    WidgetProvider.refreshAll(ctx)
-                }
-            )
+            CompositionLocalProvider(
+                LocalDensity provides Density(base.density, base.fontScale * scale)
+            ) {
+                AppContent(
+                    themeMode,
+                    onTheme = { mode ->
+                        themeMode = mode
+                        prefs.themeMode = mode
+                        WidgetProvider.refreshAll(ctx)
+                    },
+                    fontStep = fontStep,
+                    onFont = { step ->
+                        fontStep = step
+                        prefs.fontStep = step
+                    }
+                )
+            }
         }
     }
 }
 
 @Composable
-fun AppContent(themeMode: Int, onTheme: (Int) -> Unit) {
+fun AppContent(themeMode: Int, onTheme: (Int) -> Unit, fontStep: Int, onFont: (Int) -> Unit) {
     val ctx = LocalContext.current
     val db = remember { Db(ctx) }
     val prefs = remember { Prefs(ctx) }
@@ -174,7 +191,7 @@ fun AppContent(themeMode: Int, onTheme: (Int) -> Unit) {
         Dest.Cats -> CatsScreen(db, back) { bump() }
         Dest.LogSettings -> LogSettingsScreen(prefs, back)
         Dest.Backup -> BackupScreen(db, prefs, back)
-        Dest.Settings -> SettingsScreen(db, prefs, themeMode, onTheme, back, go)
+        Dest.Settings -> SettingsScreen(db, prefs, themeMode, onTheme, fontStep, onFont, back, go)
         Dest.AppOrder -> AppOrderScreen(prefs, back) { bump() }
         is Dest.NotifDetail -> NotifDetailScreen(d.id, back)
         Dest.NotifAccess -> NotifAccessScreen(back)
@@ -420,6 +437,7 @@ fun PermissionBanner(text: String, onClick: () -> Unit) {
 
 @Composable
 fun TopBackBar(title: String, onBack: () -> Unit, action: @Composable (() -> Unit)? = null) {
+    FixedType {
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -431,5 +449,6 @@ fun TopBackBar(title: String, onBack: () -> Unit, action: @Composable (() -> Uni
         Text(title, fontSize = 15.sp, fontWeight = FontWeight.ExtraBold, color = Ink)
         Spacer(Modifier.weight(1f))
         if (action != null) action()
+    }
     }
 }

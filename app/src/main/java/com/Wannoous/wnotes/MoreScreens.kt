@@ -77,6 +77,8 @@ fun SettingsScreen(
     prefs: Prefs,
     themeMode: Int,
     onTheme: (Int) -> Unit,
+    fontStep: Int,
+    onFont: (Int) -> Unit,
     onBack: () -> Unit,
     nav: (Dest) -> Unit
 ) {
@@ -99,6 +101,17 @@ fun SettingsScreen(
                 },
                 fontSize = 11.sp,
                 color = Grey2,
+                modifier = Modifier.padding(start = 6.dp, top = 6.dp)
+            )
+
+            Spacer(Modifier.height(16.dp))
+            Text("حجم الخط", fontSize = 11.5.sp, fontWeight = FontWeight.Bold, color = Grey2, modifier = Modifier.padding(start = 6.dp, bottom = 6.dp))
+            SegRow(listOf("صغير", "عادي", "كبير", "أكبر"), fontStep) { onFont(it) }
+            Text(
+                "يكبّر المحتوى بس: صفوف المهام والمذكرات والإشعارات ونصها. الشريط العلوي وعناوين الشاشات وشريط التبويبات تفضل زي ما هي.",
+                fontSize = 11.sp,
+                color = Grey2,
+                lineHeight = 17.sp,
                 modifier = Modifier.padding(start = 6.dp, top = 6.dp)
             )
 

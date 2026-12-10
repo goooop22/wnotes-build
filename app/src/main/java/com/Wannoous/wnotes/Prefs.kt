@@ -18,6 +18,11 @@ class Prefs(ctx: Context) {
         set(v) { sp.edit().putInt("theme_mode", v).apply() }
 
 
+    // 0 صغير, 1 عادي, 2 كبير, 3 أكبر. clamped so an old stored value can never break the layout.
+    var fontStep: Int
+        get() = sp.getInt("font_step", 1).coerceIn(0, 3)
+        set(v) { sp.edit().putInt("font_step", v.coerceIn(0, 3)).apply() }
+
     var onboarded: Boolean
         get() = sp.getBoolean("onboarded", false)
         set(v) { sp.edit().putBoolean("onboarded", v).apply() }

@@ -352,6 +352,29 @@ t 540 2280
 t 157 211
 taptext "زي النظام" 890 265
 
+echo "== LARGEST FONT: content scales, header and titles stay fixed"
+t 157 211
+sleep 1
+taptext "أكبر" 163 470
+sleep 2; shot F-00-settings-largest
+goback
+t 540 2280
+sleep 1; shot F-01-notes-largest
+t 190 2280
+sleep 1; shot F-02-notifs-largest
+t 540 2280
+t 890 2280
+sleep 1; shot F-03-tasks-largest
+t 250 1862
+sleep 1; shot F-04-task-editor-largest
+goback
+t 540 2280
+t 157 211
+sleep 1
+taptext "عادي" 400 470
+sleep 1; shot F-05-settings-reset
+goback
+
 echo "== pinned note delete"
 t 190 2280
 shot P-10-before-delete

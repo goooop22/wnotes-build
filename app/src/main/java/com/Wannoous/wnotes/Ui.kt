@@ -68,8 +68,16 @@ sealed interface Dest {
     data object Battery : Dest
 }
 
+/** Keeps a region at the user's system text size, so the chrome never grows with the content setting. */
+@Composable
+fun FixedType(content: @Composable () -> Unit) {
+    val d = LocalDensity.current
+    CompositionLocalProvider(LocalDensity provides Density(d.density, 1f)) { content() }
+}
+
 @Composable
 fun BrandBar(onSettings: () -> Unit, extra: @Composable (() -> Unit)? = null) {
+    FixedType {
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -86,6 +94,7 @@ fun BrandBar(onSettings: () -> Unit, extra: @Composable (() -> Unit)? = null) {
         Spacer(Modifier.weight(1f))
         if (extra != null) extra()
         RoundIconBtn(Icons.Filled.Settings, "الإعدادات", onSettings)
+    }
     }
 }
 
@@ -167,10 +176,12 @@ fun RoundIconBtn(icon: ImageVector, desc: String? = null, onClick: () -> Unit) {
 
 @Composable
 fun BigTitle(title: String, sub: String? = null) {
-    Column(Modifier.padding(start = 18.dp, end = 18.dp, top = 4.dp)) {
-        Text(title, style = MaterialTheme.typography.headlineSmall, color = Ink)
-        if (sub != null) {
-            Text(sub, style = MaterialTheme.typography.bodySmall, color = Grey, modifier = Modifier.padding(top = 2.dp))
+    FixedType {
+        Column(Modifier.padding(start = 18.dp, end = 18.dp, top = 4.dp)) {
+            Text(title, style = MaterialTheme.typography.headlineSmall, color = Ink)
+            if (sub != null) {
+                Text(sub, style = MaterialTheme.typography.bodySmall, color = Grey, modifier = Modifier.padding(top = 2.dp))
+            }
         }
     }
 }
@@ -428,6 +439,7 @@ fun FieldRow(text: String, icon: ImageVector?, onClick: () -> Unit) {
 
 @Composable
 fun BottomBar(tab: Int, onTab: (Int) -> Unit) {
+    FixedType {
     Surface(color = Card) {
         Column(Modifier.fillMaxWidth()) {
             Box(
@@ -448,6 +460,7 @@ fun BottomBar(tab: Int, onTab: (Int) -> Unit) {
                 TabItem("الإشعارات", Icons.Filled.Notifications, tab == 2) { onTab(2) }
             }
         }
+    }
     }
 }
 
