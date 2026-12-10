@@ -209,6 +209,10 @@ sleep 3; shot 19-save-dialog
 t $((SW * 21 / 100)) $((SH * 60 / 100))
 sleep 8; shot 20-save-fix-screen
 echo "top activity after allow: $(adb shell dumpsys activity activities | grep -m1 -E 'topResumedActivity|mResumedActivity')"
+echo "app pid after allow: $(adb shell pidof $PKG)"
+echo "--- crash buffer ---"
+adb logcat -d -b crash 2>/dev/null | tail -40
+echo "--- end crash buffer ---"
 adb shell input keyevent 4 >/dev/null 2>&1; sleep 2
 
 echo "== once granted and exempt, the banner is gone"
