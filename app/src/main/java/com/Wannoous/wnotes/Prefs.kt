@@ -17,9 +17,6 @@ class Prefs(ctx: Context) {
         get() = sp.getInt("theme_mode", 0)
         set(v) { sp.edit().putInt("theme_mode", v).apply() }
 
-    var fontStep: Int
-        get() = sp.getInt("font_step", 1)
-        set(v) { sp.edit().putInt("font_step", v).apply() }
 
     var onboarded: Boolean
         get() = sp.getBoolean("onboarded", false)

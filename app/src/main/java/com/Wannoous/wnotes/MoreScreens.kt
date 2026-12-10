@@ -75,8 +75,6 @@ fun SettingsScreen(
     prefs: Prefs,
     themeMode: Int,
     onTheme: (Int) -> Unit,
-    fontStep: Int,
-    onFont: (Int) -> Unit,
     onBack: () -> Unit,
     nav: (Dest) -> Unit
 ) {
@@ -97,15 +95,6 @@ fun SettingsScreen(
                     2 -> "التطبيق داكن دائمًا."
                     else -> "التطبيق يتبع وضع الهاتف."
                 },
-                fontSize = 11.sp,
-                color = Grey2,
-                modifier = Modifier.padding(start = 6.dp, top = 6.dp)
-            )
-
-            Text("حجم الخط", fontSize = 11.5.sp, fontWeight = FontWeight.Bold, color = Grey2, modifier = Modifier.padding(start = 6.dp, top = 16.dp, bottom = 6.dp))
-            SegRow(listOf("صغير", "عادي", "كبير", "أكبر"), fontStep) { onFont(it) }
-            Text(
-                "يكبّر الخط في كل الشاشات: المهام والمذكرات والإشعارات والعنوان العلوي.",
                 fontSize = 11.sp,
                 color = Grey2,
                 modifier = Modifier.padding(start = 6.dp, top = 6.dp)
