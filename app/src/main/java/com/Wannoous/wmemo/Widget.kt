@@ -179,21 +179,22 @@ class WidgetProvider : AppWidgetProvider() {
 
             if (rows == 0) {
                 // A one-row widget: the section name and its count, centred, and nothing else.
-                rv.setInt(R.id.whead, "setGravity", android.view.Gravity.CENTER)
                 rv.setInt(R.id.wroot, "setGravity", android.view.Gravity.CENTER)
                 rv.setViewVisibility(R.id.wdate, View.GONE)
                 rv.setViewVisibility(R.id.wadd, View.GONE)
                 rv.setViewVisibility(R.id.wdots, View.GONE)
                 rv.setViewVisibility(R.id.wundo, View.GONE)
-                rv.setViewVisibility(R.id.wtitle, View.VISIBLE)
+                rv.setViewVisibility(R.id.whead, View.GONE)
                 rv.setViewVisibility(R.id.wcount, View.GONE)
-                rv.setInt(R.id.wtitle, "setGravity", android.view.Gravity.CENTER)
-                rv.setTextViewText(R.id.wtitle, SECTION_TITLES[section])
+                // One row: the section name alone, centred.
+                rv.setViewVisibility(R.id.wtitle1, View.VISIBLE)
+                rv.setTextViewText(R.id.wtitle1, SECTION_TITLES[section])
                 rv.setViewPadding(R.id.wroot, dp(ctx, 10), dp(ctx, 8), dp(ctx, 10), dp(ctx, 8))
             } else {
-                rv.setInt(R.id.whead, "setGravity", android.view.Gravity.CENTER_VERTICAL or android.view.Gravity.START)
                 rv.setInt(R.id.wroot, "setGravity", android.view.Gravity.TOP)
                 rv.setViewVisibility(R.id.wdate, View.GONE)
+                rv.setViewVisibility(R.id.whead, View.VISIBLE)
+                rv.setViewVisibility(R.id.wtitle1, View.GONE)
                 rv.setViewVisibility(R.id.wtitle, View.VISIBLE)
                 rv.setTextViewText(R.id.wtitle, SECTION_TITLES[section])
                 rv.setViewVisibility(R.id.wadd, View.VISIBLE)
