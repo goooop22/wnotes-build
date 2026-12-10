@@ -83,6 +83,9 @@ tour() { # $1 = suffix
   taptext "إلغاء" 540 1500
   t 157 211
   shot "$s-09-log-settings"
+  taptext "مسح تلقائي" 540 400
+  shot "$s-09c-autoclear-picker"
+  back
   taptext "استثناء تطبيق" 540 900
   shot "$s-09b-exclude-dialog"
   back
