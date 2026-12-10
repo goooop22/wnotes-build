@@ -351,20 +351,36 @@ sleep 6
 shot R-01-after-reboot
 
 echo "== first run screen, light and dark"
+adb shell cmd notification disallow_listener $PKG/$PKG.NotifListener
 adb shell cmd uimode night no
 adb shell pm clear $PKG
 adb shell am start -n $PKG/.MainActivity
-sleep 6
+sleep 7
 shot O-01-onboarding-light
+echo "== grant notification access from settings, then come back"
+adb shell input keyevent 3
+sleep 1
+adb shell cmd notification allow_listener $PKG/$PKG.NotifListener
+adb shell am start -n $PKG/.MainActivity
+sleep 4
+shot O-02-onboarding-access-granted
+echo "== skip it instead"
+adb shell cmd notification disallow_listener $PKG/$PKG.NotifListener
+adb shell input keyevent 3
+sleep 1
+adb shell am start -n $PKG/.MainActivity
+sleep 4
+shot O-03-onboarding-access-back
 t 540 2213
-shot O-02-onboarding-light-step2
+sleep 3; shot O-04-after-skip-main
+t 190 2280
+sleep 1; shot O-05-skip-log-banner
 adb shell cmd uimode night yes
+adb shell cmd notification allow_listener $PKG/$PKG.NotifListener
 adb shell pm clear $PKG
 adb shell am start -n $PKG/.MainActivity
-sleep 6
-shot O-03-onboarding-dark
-t 540 2213
-shot O-04-onboarding-dark-step2
+sleep 7
+shot O-06-onboarding-dark
 adb shell cmd uimode night no
 
 adb logcat -d | grep -iE "FATAL|AndroidRuntime" | head -20

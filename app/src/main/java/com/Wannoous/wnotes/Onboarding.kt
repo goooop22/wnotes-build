@@ -26,6 +26,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.BatteryAlert
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Notifications
+import androidx.compose.material.icons.filled.NotificationsActive
 import androidx.compose.material.icons.filled.Timer
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Surface
@@ -61,7 +62,8 @@ fun OnboardingScreen(onDone: () -> Unit) {
         onDispose { owner.lifecycle.removeObserver(obs) }
     }
     val r = remember(tick) { readiness(ctx) }
-    val anyMissing = !r.notifications || !r.exact || !r.battery
+    val notifAccess = remember(tick) { hasNotifAccess(ctx) }
+    val anyMissing = !r.notifications || !r.exact || !r.battery || !notifAccess
     val notifLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { tick++ }
 
     Column(
@@ -147,9 +149,24 @@ fun OnboardingScreen(onDone: () -> Unit) {
                 }
             }
             }
+            if (!notifAccess) {
+            Spacer(Modifier.height(9.dp))
+            PermissionCard(
+                Icons.Filled.NotificationsActive,
+                "سجل الإشعارات",
+                "صلاحية «الوصول إلى الإشعارات» عشان إشعارات تطبيقاتك تظهر في مكان واحد.",
+                notifAccess,
+                "فتح الإعدادات"
+            ) {
+                try {
+                    ctx.startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS))
+                } catch (e: Exception) {
+                }
+            }
+            }
             Spacer(Modifier.height(14.dp))
             Text(
-                "سجل الإشعارات محتاج صلاحية «الوصول إلى الإشعارات» من إعدادات الهاتف، وهنطلبها أول ما تفتح السجل.",
+                "لو سبت صلاحية سجل الإشعارات، السجل هيفضل فاضي وتقدر تفعّلها بعدين من تبويب الإشعارات.",
                 fontSize = 11.5.sp,
                 color = Grey2,
                 lineHeight = 19.sp
