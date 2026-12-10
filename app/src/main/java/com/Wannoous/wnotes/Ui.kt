@@ -69,7 +69,7 @@ sealed interface Dest {
 }
 
 @Composable
-fun BrandBar(onSearch: () -> Unit, onSettings: () -> Unit, extra: @Composable (() -> Unit)? = null) {
+fun BrandBar(onSettings: () -> Unit, extra: @Composable (() -> Unit)? = null) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -86,7 +86,6 @@ fun BrandBar(onSearch: () -> Unit, onSettings: () -> Unit, extra: @Composable ((
         Spacer(Modifier.weight(1f))
         if (extra != null) extra()
         RoundIconBtn(Icons.Filled.Settings, "الإعدادات", onSettings)
-        RoundIconBtn(Icons.Filled.Search, "بحث", onSearch)
     }
 }
 

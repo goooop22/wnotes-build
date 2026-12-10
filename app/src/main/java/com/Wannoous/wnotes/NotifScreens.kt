@@ -198,7 +198,7 @@ fun NotifTab(db: Db, prefs: Prefs, ver: Int, bump: () -> Unit, nav: (Dest) -> Un
     val appName = apps.firstOrNull { it.first == appFilter }?.second ?: "كل التطبيقات"
 
     Column(Modifier.fillMaxSize()) {
-        BrandBar({ nav(Dest.Search) }, { nav(Dest.LogSettings) })
+        BrandBar({ nav(Dest.LogSettings) })
         BigTitle("الإشعارات", "كل إشعارات تطبيقاتك في مكان واحد")
         Surface(
             shape = RoundedCornerShape(15.dp),

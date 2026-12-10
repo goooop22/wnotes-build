@@ -192,16 +192,9 @@ tour() { # $1 = suffix
   taptext "النسخ الاحتياطي" 540 890
   shot "$s-12-backup"
   back
-  t 63 211
-  shot "$s-13-search-empty"
-  type_text "WNotes"
-  sleep 2
-  shot "$s-14-search-results"
-  adb shell input keyevent 67 67 67 67 67 67 67
-  sleep 1
-  type_text "افكار"
-  sleep 2
-  shot "$s-14b-search-arabic"
+  shot "$s-13-topbar-gear-only"
+  t 157 211
+  sleep 1; shot "$s-13b-settings-open"
   back
   t 540 2280
   holdswipe 950 550 320 550 6000 "$s-15-swipe-undo"
