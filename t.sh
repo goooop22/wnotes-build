@@ -6,105 +6,61 @@ APK=app/build/outputs/apk/release/app-release.apk
 adb shell settings put global window_animation_scale 0
 adb shell settings put global transition_animation_scale 0
 adb shell settings put global animator_duration_scale 0
-
 shot() { adb exec-out screencap -p > "shots/$1.png"; echo "shot $1"; }
 front() { adb shell dumpsys activity activities | grep -m1 -E "topResumedActivity|mResumedActivity" | sed 's/^ *//'; }
+t() { echo "tap $1 $2"; adb shell input tap $1 $2; sleep 2; }
+bk() { echo "back"; adb shell input keyevent 4; sleep 2; }
 
-tap() {
-  adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1
-  adb pull /sdcard/ui.xml /tmp/ui.xml >/dev/null 2>&1
-  local xy
-  xy=$(python3 - "$1" <<'PY'
-import sys, re, xml.etree.ElementTree as ET
-want = sys.argv[1]
-try:
-    root = ET.parse('/tmp/ui.xml').getroot()
-except Exception:
-    sys.exit(0)
-hits = []
-for n in root.iter('node'):
-    txt = (n.get('text') or '') + '|' + (n.get('content-desc') or '')
-    if want in txt:
-        m = re.findall(r'\d+', n.get('bounds') or '')
-        if len(m) == 4:
-            x1, y1, x2, y2 = map(int, m)
-            hits.append(((x1 + x2) // 2, (y1 + y2) // 2))
-if hits:
-    x, y = max(hits, key=lambda p: p[1])
-    print(f"{x} {y}")
-PY
-)
-  if [ -n "$xy" ]; then echo "tap [$1] -> $xy"; adb shell input tap $xy; else echo "tap [$1] -> NOT FOUND"; fi
-  sleep 2
-}
+GEAR="916 191"
+TAB_NOTIF="210 2245"
+TAB_NOTES="541 2245"
+TAB_TASKS="871 2245"
+FAB="234 2000"
 
 echo "== install"
 adb install -r "$APK" || exit 1
 adb shell am start -n $PKG/.MainActivity
 sleep 8
 shot 01-onboard
-tap "ابدأ الاستخدام"
-sleep 2
+t 540 2213
 shot 02-tasks
-adb logcat -d | grep -iE "FATAL|AndroidRuntime.*wnotes" | head -20
+adb logcat -d | grep -iE "FATAL|AndroidRuntime.*wnotes" | head -10
 
-echo "== sub-screen back: tasks -> new task -> back"
-tap "مهمة جديدة"
-sleep 2
+echo "== new task -> back"
+t $FAB
 shot 03-taskedit
-adb shell input keyevent 4
-sleep 2
-shot 04-back-to-tasks
+bk
+shot 04-back-tasks
 echo "front: $(front)"
 
-echo "== sub-screen back: settings -> categories -> back -> settings -> back -> tasks"
-tap "الإعدادات"
-sleep 2
-shot 05-settings
-tap "التصنيفات"
-sleep 2
-shot 06-cats
-adb shell input keyevent 4
-sleep 2
-shot 07-back-to-settings
-adb shell input keyevent 4
-sleep 2
-shot 08-back-to-tasks
+echo "== notifications -> log settings -> back"
+t $TAB_NOTIF
+shot 05-notifs
+t $GEAR
+shot 06-logsettings
+bk
+shot 07-back-notifs
+echo "front: $(front)"
 
-echo "== notes tab -> back returns to tasks tab"
-tap "المذكرات"
-sleep 2
-shot 09-notes
-adb shell input keyevent 4
-sleep 2
-shot 10-notes-back-tasks
-
-echo "== notifications tab -> log settings -> back stays in app"
-tap "الإشعارات"
-sleep 2
-shot 11-notifs
-tap "الإعدادات"
-sleep 2
-shot 12-logsettings
-adb shell input keyevent 4
-sleep 2
-shot 13-logsettings-back
+echo "== notes -> back returns to tasks tab"
+t $TAB_NOTES
+shot 08-notes
+bk
+shot 09-notes-back-tasks
 echo "front: $(front)"
 
 echo "== widget add deep link"
 adb shell am start -a com.Wannoous.wnotes.ADD_TASK -n $PKG/.MainActivity
 sleep 4
-shot 14-widget-add
+shot 10-widget-add
 echo "front: $(front)"
-
-echo "== back at main screen"
-adb shell input keyevent 4
-sleep 2
-adb shell input keyevent 4
+bk
+sleep 1
+bk
 sleep 2
 echo "front after back at root: $(front)"
-shot 15-after-exit
+shot 11-after-exit
 
 echo "== crash check"
-adb logcat -d | grep -iE "FATAL EXCEPTION|AndroidRuntime.*com.Wannoous" | head -20
+adb logcat -d | grep -iE "FATAL EXCEPTION|AndroidRuntime.*com.Wannoous" | head -10
 echo "== done"
