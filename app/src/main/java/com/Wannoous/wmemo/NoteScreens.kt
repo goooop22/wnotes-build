@@ -233,9 +233,12 @@ fun NoteEditScreen(db: Db, id: Long, onBack: () -> Unit, onSaved: () -> Unit) {
                     onValueChange = { body = it },
                     placeholder = { Text(s("اكتب هنا...", "Write here..."), color = Grey2, fontSize = 14.sp) },
                     shape = RoundedCornerShape(16.dp),
+                    // A fixed box, the height he approved with the keyboard open. It does not
+                    // grow with the text and does not stretch to fill the screen; long text
+                    // scrolls inside it.
                     modifier = Modifier
                         .fillMaxWidth()
-                        .weight(1f)
+                        .height(240.dp)
                         .padding(top = 10.dp, bottom = 10.dp)
                 )
                 Row(
