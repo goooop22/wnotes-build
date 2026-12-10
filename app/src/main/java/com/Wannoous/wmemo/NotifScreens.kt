@@ -9,6 +9,8 @@ import android.os.PowerManager
 import android.provider.Settings
 import androidx.compose.foundation.Image
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
@@ -179,6 +181,9 @@ fun NotifTab(db: Db, prefs: Prefs, ver: Int, bump: () -> Unit, nav: (Dest) -> Un
         }
     }
     var pinAsk by remember { mutableStateOf<Logged?>(null) }
+    var lastDeleted by remember { mutableStateOf<Logged?>(null) }
+    var undoLeft by remember { mutableIntStateOf(0) }
+    val log = remember { Log(ctx) }
     val permLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         val r = pinAsk
         pinAsk = null
@@ -187,9 +192,6 @@ fun NotifTab(db: Db, prefs: Prefs, ver: Int, bump: () -> Unit, nav: (Dest) -> Un
             bump()
         }
     }
-    var lastDeleted by remember { mutableStateOf<Logged?>(null) }
-    var undoLeft by remember { mutableIntStateOf(0) }
-    val log = remember { Log(ctx) }
     val access = remember(ver) { hasNotifAccess(ctx) }
     val all = remember(ver) { log.log() }
     val apps = remember(ver) { orderedApps(log.logApps(), prefs.appOrder) }
