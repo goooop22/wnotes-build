@@ -196,7 +196,7 @@ tour() { # $1 = suffix
   sleep 1
   type_text "فاتوره"
   sleep 2; shot "$s-07b2-search-arabic"
-  taptext "كل التطبيقات" 900 520
+  taptext "فلتر التطبيقات" 900 520
   taptext "Gmail" 540 700
   sleep 1; shot "$s-07b3-search-chip"
   adb shell input keyevent 67 67 67 67 67 67 67 67
@@ -204,7 +204,7 @@ tour() { # $1 = suffix
   taptext "Gmail" 900 520
   taptext "كل التطبيقات" 540 700
   sleep 1; shot "$s-07b5-chip-reset"
-  taptext "كل التطبيقات" 900 520
+  taptext "فلتر التطبيقات" 900 520
   shot "$s-07c-app-menu"
   taptext "ترتيب التطبيقات" 540 760
   shot "$s-07d-app-order"
@@ -382,7 +382,7 @@ tour() { # $1 = prefix
   adb shell dumpsys notification --noredact 2>/dev/null | grep -c 'pin-' 
   dbq "select count(*), id, pinTs, read from notif_log where title='محمد'"
   dbq "select count(*) from (select pkg,title,body,count(*) c from notif_log group by pkg,title,body,ts/60000 having c > 1)"
-  taptext "كل التطبيقات"
+  taptext "فلتر التطبيقات"
   taptext "Gmail"
   shot "$s-10-pins-with-filter"
   taptext "Gmail"

@@ -215,7 +215,7 @@ fun NotifTab(db: Db, prefs: Prefs, ver: Int, bump: () -> Unit, nav: (Dest) -> Un
             .thenByDescending { it.ts }
     )
     val listState = rememberLazyListState()
-    val appName = apps.firstOrNull { it.first == appFilter }?.second ?: s("كل التطبيقات", "All apps")
+    val appName = apps.firstOrNull { it.first == appFilter }?.second ?: s("فلتر التطبيقات", "App filter")
 
     Column(Modifier.fillMaxSize()) {
         // The same gear as the other two tabs, in the same place, with no bell.
