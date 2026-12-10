@@ -93,6 +93,9 @@ fun AppRoot() {
     val prefs = remember { Prefs(ctx) }
     var themeMode by remember { mutableIntStateOf(prefs.themeMode) }
     var fontStep by remember { mutableIntStateOf(prefs.fontStep) }
+    var langMode by remember { mutableIntStateOf(prefs.lang) }
+    val resolvedLang = resolveLang(langMode)
+    if (uiLang.value != resolvedLang) uiLang.value = resolvedLang
     val dark = when (themeMode) {
         1 -> false
         2 -> true
@@ -116,7 +119,9 @@ fun AppRoot() {
         else -> 1f
     }
     WNotesTheme(dark) {
-        CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+        CompositionLocalProvider(
+            LocalLayoutDirection provides if (resolvedLang == "en") LayoutDirection.Ltr else LayoutDirection.Rtl
+        ) {
             CompositionLocalProvider(
                 LocalDensity provides Density(base.density, base.fontScale * scale)
             ) {
@@ -131,6 +136,14 @@ fun AppRoot() {
                     onFont = { step ->
                         fontStep = step
                         prefs.fontStep = step
+                    },
+                    langMode = langMode,
+                    onLang = { mode ->
+                        langMode = mode
+                        prefs.lang = mode
+                        uiLang.value = resolveLang(mode)
+                        WidgetProvider.refreshAll(ctx)
+                        Alarms.ensureChannel(ctx)
                     }
                 )
             }
@@ -139,7 +152,14 @@ fun AppRoot() {
 }
 
 @Composable
-fun AppContent(themeMode: Int, onTheme: (Int) -> Unit, fontStep: Int, onFont: (Int) -> Unit) {
+fun AppContent(
+    themeMode: Int,
+    onTheme: (Int) -> Unit,
+    fontStep: Int,
+    onFont: (Int) -> Unit,
+    langMode: Int,
+    onLang: (Int) -> Unit
+) {
     val ctx = LocalContext.current
     val db = remember { Db(ctx) }
     val prefs = remember { Prefs(ctx) }
@@ -192,7 +212,7 @@ fun AppContent(themeMode: Int, onTheme: (Int) -> Unit, fontStep: Int, onFont: (I
         Dest.Cats -> CatsScreen(db, back) { bump() }
         Dest.LogSettings -> LogSettingsScreen(prefs, back)
         Dest.Backup -> BackupScreen(db, prefs, back)
-        Dest.Settings -> SettingsScreen(db, prefs, themeMode, onTheme, fontStep, onFont, back, go)
+        Dest.Settings -> SettingsScreen(db, prefs, themeMode, onTheme, fontStep, onFont, langMode, onLang, back, go)
         Dest.AppOrder -> AppOrderScreen(prefs, back) { bump() }
         is Dest.NotifDetail -> NotifDetailScreen(d.id, back)
         Dest.NotifAccess -> NotifAccessScreen(back)
@@ -222,7 +242,7 @@ fun RootScaffold(
                     containerColor = Blue,
                     contentColor = Color.White,
                     icon = { Icon(Icons.Filled.Add, contentDescription = null) },
-                    text = { Text("مهمة جديدة", fontSize = 13.5.sp, fontWeight = FontWeight.Bold) }
+                    text = { Text(s("مهمة جديدة", "New task"), fontSize = 13.5.sp, fontWeight = FontWeight.Bold) }
                 )
             } else if (tab == 1) {
                 ExtendedFloatingActionButton(
@@ -230,7 +250,7 @@ fun RootScaffold(
                     containerColor = Blue,
                     contentColor = Color.White,
                     icon = { Icon(Icons.Filled.Add, contentDescription = null) },
-                    text = { Text("مذكرة جديدة", fontSize = 13.5.sp, fontWeight = FontWeight.Bold) }
+                    text = { Text(s("مذكرة جديدة", "New note"), fontSize = 13.5.sp, fontWeight = FontWeight.Bold) }
                 )
             } else {
                 ExtendedFloatingActionButton(
@@ -238,7 +258,7 @@ fun RootScaffold(
                     containerColor = Blue,
                     contentColor = Color.White,
                     icon = { Icon(Icons.Filled.PushPin, contentDescription = null) },
-                    text = { Text("تثبيت ملاحظة", fontSize = 13.5.sp, fontWeight = FontWeight.Bold) }
+                    text = { Text(s("تثبيت ملاحظة", "Pin a note"), fontSize = 13.5.sp, fontWeight = FontWeight.Bold) }
                 )
             }
         }
@@ -283,23 +303,23 @@ fun TasksTab(db: Db, ver: Int, bump: () -> Unit, nav: (Dest) -> Unit) {
     }
     Column(Modifier.fillMaxSize()) {
         BrandBar({ nav(Dest.Settings) })
-        BigTitle("المهام", fmtDate(now))
+        BigTitle(s("المهام", "Tasks"), fmtDate(now))
         LazyColumn(
             modifier = Modifier.weight(1f),
             contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 96.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             if (overdue.isNotEmpty()) {
-                item { SectHeader("فات ميعادها", overdue.size, true) }
+                item { SectHeader(s("فات ميعادها", "Overdue"), overdue.size, true) }
                 items(overdue) { t ->
                     SwipeToDelete(onDelete = { removeTask(t) }) {
                         TaskCard(t, catOf(t), { toggle(t) }, { nav(Dest.TaskDetail(t.id)) })
                     }
                 }
             }
-            item { SectHeader("اليوم", today.size) }
+            item { SectHeader(s("اليوم", "Today"), today.size) }
             if (today.isEmpty()) {
-                item { EmptyLine("لا مهام اليوم") }
+                item { EmptyLine(s("لا مهام اليوم", "No tasks for today")) }
             }
             items(today) { t ->
                 SwipeToDelete(onDelete = { removeTask(t) }) {
@@ -307,7 +327,7 @@ fun TasksTab(db: Db, ver: Int, bump: () -> Unit, nav: (Dest) -> Unit) {
                 }
             }
             if (upcoming.isNotEmpty()) {
-                item { SectHeader("قادم", upcoming.size) }
+                item { SectHeader(s("قادم", "Upcoming"), upcoming.size) }
                 items(upcoming) { t ->
                     SwipeToDelete(onDelete = { removeTask(t) }) {
                         TaskCard(t, catOf(t), { toggle(t) }, { nav(Dest.TaskDetail(t.id)) })
@@ -322,7 +342,7 @@ fun TasksTab(db: Db, ver: Int, bump: () -> Unit, nav: (Dest) -> Unit) {
                 undoLeft = undoLeft - 1
                 if (undoLeft == 0) delTask = null
             }
-            UndoBar("تم مسح المهمة") {
+            UndoBar(s("تم مسح المهمة", "Task deleted")) {
                 val back = db.saveTask(dt.copy(id = 0L))
                 Alarms.schedule(ctx, dt.copy(id = back))
                 delTask = null
@@ -350,14 +370,14 @@ fun NotesTab(db: Db, ver: Int, nav: (Dest) -> Unit, bump: () -> Unit) {
     var undoLeft by remember { mutableIntStateOf(0) }
     Column(Modifier.fillMaxSize()) {
         BrandBar({ nav(Dest.Settings) })
-        BigTitle("المذكرات")
+        BigTitle(s("المذكرات", "Notes"))
         LazyColumn(
             modifier = Modifier.weight(1f),
             contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 10.dp, bottom = 96.dp),
             verticalArrangement = Arrangement.spacedBy(9.dp)
         ) {
             if (notes.isEmpty()) {
-                item { EmptyLine("لا مذكرات بعد") }
+                item { EmptyLine(s("لا مذكرات بعد", "No notes yet")) }
             }
             items(notes) { n ->
               SwipeToDelete(
@@ -380,7 +400,7 @@ fun NotesTab(db: Db, ver: Int, nav: (Dest) -> Unit, bump: () -> Unit) {
                     Box(Modifier.padding(15.dp)) {
                         Column(Modifier.fillMaxWidth()) {
                             Text(
-                                if (n.title.isBlank()) "بلا عنوان" else n.title,
+                                if (n.title.isBlank()) s("بلا عنوان", "Untitled") else n.title,
                                 fontSize = 13.5.sp,
                                 fontWeight = FontWeight.Bold,
                                 color = Ink,
@@ -419,7 +439,7 @@ fun NotesTab(db: Db, ver: Int, nav: (Dest) -> Unit, bump: () -> Unit) {
                 undoLeft = undoLeft - 1
                 if (undoLeft == 0) delNote = null
             }
-            UndoBar("تم مسح المذكرة") {
+            UndoBar(s("تم مسح المذكرة", "Note deleted")) {
                 db.saveNote(dn.copy(id = 0L))
                 delNote = null
                 undoLeft = 0
@@ -455,7 +475,7 @@ fun TopBackBar(title: String, onBack: () -> Unit, action: @Composable (() -> Uni
             .padding(start = 6.dp, end = 18.dp, top = 6.dp, bottom = 2.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        RoundIconBtn(Icons.AutoMirrored.Filled.ArrowBack, "رجوع", onBack)
+        RoundIconBtn(Icons.AutoMirrored.Filled.ArrowBack, s("رجوع", "Back"), onBack)
         Spacer(Modifier.width(2.dp))
         Text(title, fontSize = 15.sp, fontWeight = FontWeight.ExtraBold, color = Ink)
         Spacer(Modifier.weight(1f))

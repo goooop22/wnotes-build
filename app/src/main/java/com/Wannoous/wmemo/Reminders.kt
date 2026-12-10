@@ -21,9 +21,9 @@ data class Readiness(
 
     fun issues(): List<String> {
         val out = ArrayList<String>()
-        if (!notifications) out.add("إذن الإشعارات غير مسموح")
-        if (!exact) out.add("التنبيهات الدقيقة غير مسموحة")
-        if (!battery) out.add("التطبيق مقيّد بتحسين البطارية")
+        if (!notifications) out.add(s("إذن الإشعارات غير مسموح", "Notification permission is not granted"))
+        if (!exact) out.add(s("التنبيهات الدقيقة غير مسموحة", "Exact reminders are not allowed"))
+        if (!battery) out.add(s("التطبيق مقيّد بتحسين البطارية", "The app is limited by battery optimisation"))
         return out
     }
 }
@@ -45,8 +45,8 @@ fun readiness(ctx: Context): Readiness {
 }
 
 fun readinessText(r: Readiness): String =
-    if (r.ok) "الصلاحيات مكتملة: التنبيه يوصل في وقته حتى لو كان التطبيق مغلقاً."
-    else "التنبيه قد يتأخر أو لا يصل: " + r.issues().joinToString("، ") + "."
+    if (r.ok) s("الصلاحيات مكتملة: التنبيه يوصل في وقته حتى لو كان التطبيق مغلقاً.", "All permissions are set: the reminder arrives on time even if the app is closed.")
+    else s("التنبيه قد يتأخر أو لا يصل: ", "The reminder may be late or may not arrive: ") + r.issues().joinToString(s("، ", ", ")) + "."
 
 /** Opens the screen that fixes the first missing permission. */
 fun openFix(ctx: Context, r: Readiness) {

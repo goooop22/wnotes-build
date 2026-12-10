@@ -13,6 +13,11 @@ class Prefs(ctx: Context) {
         get() = sp.getInt("auto_clear_days", 7)
         set(v) { sp.edit().putInt("auto_clear_days", v).apply() }
 
+    /** 0 = follow the device, 1 = العربية, 2 = English. */
+    var lang: Int
+        get() = sp.getInt("lang", 0).coerceIn(0, 2)
+        set(v) { sp.edit().putInt("lang", v.coerceIn(0, 2)).apply() }
+
     var themeMode: Int
         get() = sp.getInt("theme_mode", 0)
         set(v) { sp.edit().putInt("theme_mode", v).apply() }

@@ -95,7 +95,7 @@ PYEOF
 
 taptext() { tapfind "$1" text; }
 tapdesc() { tapfind "$1" desc; }
-goback() { tapdesc "رجوع" || adb shell input keyevent 4; sleep 1; }
+goback() { tapdesc "رجوع" || tapdesc "Back" || adb shell input keyevent 4; sleep 1; }
 type_text() {
   if [ "$HAVE_ADBK" = "1" ]; then
     adb shell am broadcast -a ADB_INPUT_TEXT --es msg "$1" >/dev/null 2>&1
@@ -380,6 +380,23 @@ tour() { # $1 = prefix
   goback
   sleep 1
   goback
+
+  echo "== language"
+  t 890 2280; sleep 1
+  tapdesc "الإعدادات"; sleep 1
+  shot "$s-36-settings-language"
+  taptext "English"; sleep 3
+  shot "$s-37-english-settings"
+  goback
+  t 890 2280; sleep 1; shot "$s-38-english-tasks"
+  t 540 2280; sleep 1; shot "$s-39-english-notes"
+  t 190 2280; sleep 1; shot "$s-40-english-notifs"
+  t 890 2280; sleep 1
+  tapdesc "Settings"; sleep 1
+  shot "$s-41-english-settings-again"
+  taptext "العربية"; sleep 3
+  goback
+  t 190 2280; sleep 1
 
   echo "== other screens"
   t 890 2280; sleep 1

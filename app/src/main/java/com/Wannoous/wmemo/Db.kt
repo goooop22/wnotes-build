@@ -48,8 +48,8 @@ class Db(ctx: Context) : SQLiteOpenHelper(ctx.applicationContext, "wnotes.db", n
     companion object {
         // ready categories: name and colour, in the order they appear
         val CAT_NAMES = listOf(
-            "شغل", "شخصي", "دراسة", "فلوس", "صحة",
-            "بيت", "مكالمات", "عائلة", "مشاوير"
+            s("شغل", "Work"), s("شخصي", "Personal"), s("دراسة", "Study"), s("فلوس", "Money"), s("صحة", "Health"),
+            s("بيت", "Home"), s("مكالمات", "Calls"), s("عائلة", "Family"), s("مشاوير", "Errands")
         )
         val CAT_COLORS = listOf(
             0xFF2F5BE0.toInt(), 0xFF12A150.toInt(), 0xFFE0A11B.toInt(),

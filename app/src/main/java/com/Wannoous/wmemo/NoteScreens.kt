@@ -96,11 +96,11 @@ fun NoteEditScreen(db: Db, id: Long, onBack: () -> Unit, onSaved: () -> Unit) {
     }
 
     Column(Modifier.fillMaxSize()) {
-        TopBackBar("المذكرة", { save() }) {
+        TopBackBar(s("المذكرة", "Note"), { save() }) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 RoundIconBtn(Icons.Filled.Search) { findOpen = !findOpen }
                 TextButton(onClick = { save() }) {
-                    Text("حفظ", color = Blue, fontWeight = FontWeight.Bold, fontSize = 13.5.sp)
+                    Text(s("حفظ", "Save"), color = Blue, fontWeight = FontWeight.Bold, fontSize = 13.5.sp)
                 }
             }
         }
@@ -129,12 +129,12 @@ fun NoteEditScreen(db: Db, id: Long, onBack: () -> Unit, onSaved: () -> Unit) {
                         ),
                         modifier = Modifier.weight(1f),
                         decorationBox = { inner ->
-                            if (query.isEmpty()) Text("ابحث داخل المذكرة", color = Grey2, fontSize = 12.5.sp)
+                            if (query.isEmpty()) Text(s("ابحث داخل المذكرة", "Search in the note"), color = Grey2, fontSize = 12.5.sp)
                             inner()
                         }
                     )
                     Text(
-                        if (query.isBlank()) "" else (if (total == 0) "لا نتائج" else (hit + 1).toString() + " من " + total),
+                        if (query.isBlank()) "" else (if (total == 0) s("لا نتائج", "No results") else (hit + 1).toString() + s(" من ", " of ") + total),
                         fontSize = 11.sp,
                         color = Grey2,
                         fontWeight = FontWeight.SemiBold
@@ -153,7 +153,7 @@ fun NoteEditScreen(db: Db, id: Long, onBack: () -> Unit, onSaved: () -> Unit) {
             ) {
                 item {
                     Text(
-                        if (title.isBlank()) "بلا عنوان" else title,
+                        if (title.isBlank()) s("بلا عنوان", "Untitled") else title,
                         fontSize = 20.sp,
                         fontWeight = FontWeight.ExtraBold,
                         color = Ink,
@@ -176,7 +176,7 @@ fun NoteEditScreen(db: Db, id: Long, onBack: () -> Unit, onSaved: () -> Unit) {
                 OutlinedTextField(
                     value = title,
                     onValueChange = { title = it },
-                    placeholder = { Text("عنوان المذكرة", color = Grey2, fontSize = 14.sp) },
+                    placeholder = { Text(s("عنوان المذكرة", "Note title"), color = Grey2, fontSize = 14.sp) },
                     singleLine = true,
                     shape = RoundedCornerShape(16.dp),
                     modifier = Modifier
@@ -186,7 +186,7 @@ fun NoteEditScreen(db: Db, id: Long, onBack: () -> Unit, onSaved: () -> Unit) {
                 OutlinedTextField(
                     value = body,
                     onValueChange = { body = it },
-                    placeholder = { Text("اكتب هنا...", color = Grey2, fontSize = 14.sp) },
+                    placeholder = { Text(s("اكتب هنا...", "Write here..."), color = Grey2, fontSize = 14.sp) },
                     shape = RoundedCornerShape(16.dp),
                     modifier = Modifier
                         .fillMaxWidth()
@@ -206,7 +206,7 @@ fun NoteEditScreen(db: Db, id: Long, onBack: () -> Unit, onSaved: () -> Unit) {
                             .padding(horizontal = 14.dp, vertical = 8.dp)
                     ) {
                         Text(
-                            if (pinned) "مثبتة في الأعلى" else "تثبيت المذكرة",
+                            if (pinned) s("مثبتة في الأعلى", "Pinned at the top") else s("تثبيت المذكرة", "Pin the note"),
                             fontSize = 12.sp,
                             fontWeight = FontWeight.SemiBold,
                             color = if (pinned) Blue else Grey
@@ -223,7 +223,7 @@ fun NoteEditScreen(db: Db, id: Long, onBack: () -> Unit, onSaved: () -> Unit) {
                                 }
                                 .padding(horizontal = 14.dp, vertical = 8.dp)
                         ) {
-                            Text("حذف المذكرة", fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = RedInk)
+                            Text(s("حذف المذكرة", "Delete the note"), fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = RedInk)
                         }
                     }
                 }

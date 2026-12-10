@@ -158,15 +158,15 @@ fun TaskEditScreen(db: Db, id: Long, ver: Int, onBack: () -> Unit, onSaved: () -
                     askPerm = false
                     openFix(ctx, ready)
                     onSaved()
-                }) { Text("السماح", color = Blue, fontWeight = FontWeight.Bold) }
+                }) { Text(s("السماح", "Allow"), color = Blue, fontWeight = FontWeight.Bold) }
             },
             dismissButton = {
-                TextButton(onClick = { askPerm = false; onSaved() }) { Text("لاحقاً", color = Grey) }
+                TextButton(onClick = { askPerm = false; onSaved() }) { Text(s("لاحقاً", "Later"), color = Grey) }
             },
-            title = { DlgTitle("التنبيه غير مضمون في وقته") },
+            title = { DlgTitle(s("التنبيه غير مضمون في وقته", "The reminder is not guaranteed on time")) },
             text = {
                 Text(
-                    "حُفظت المهمة، لكن التنبيه قد يتأخر: " + ready.issues().joinToString("، ") + ". يمكنك السماح الآن.",
+                    s("حُفظت المهمة، لكن التنبيه قد يتأخر: ", "The task was saved, but the reminder may be late: ") + ready.issues().joinToString(s("، ", ", ")) + s(". يمكنك السماح الآن.", ". You can allow it now."),
                     fontSize = 13.sp,
                     color = Grey,
                     lineHeight = 21.sp
@@ -187,18 +187,18 @@ fun TaskEditScreen(db: Db, id: Long, ver: Int, onBack: () -> Unit, onSaved: () -
                         catId = newId
                     }
                     newCat = false
-                }) { Text("إضافة", color = Blue, fontWeight = FontWeight.Bold) }
+                }) { Text(s("إضافة", "Add"), color = Blue, fontWeight = FontWeight.Bold) }
             },
             dismissButton = {
-                TextButton(onClick = { newCat = false }) { Text("إلغاء", color = Grey) }
+                TextButton(onClick = { newCat = false }) { Text(s("إلغاء", "Cancel"), color = Grey) }
             },
-            title = { DlgTitle("تصنيف جديد") },
+            title = { DlgTitle(s("تصنيف جديد", "New category")) },
             text = {
                 Column {
                     OutlinedTextField(
                         value = catName,
                         onValueChange = { catName = it },
-                        placeholder = { Text("اسم التصنيف", fontSize = 13.sp, color = Grey2) },
+                        placeholder = { Text(s("اسم التصنيف", "Category name"), fontSize = 13.sp, color = Grey2) },
                         singleLine = true,
                         shape = RoundedCornerShape(14.dp),
                         modifier = Modifier.fillMaxWidth()
@@ -224,9 +224,9 @@ fun TaskEditScreen(db: Db, id: Long, ver: Int, onBack: () -> Unit, onSaved: () -
     }
 
     Column(Modifier.fillMaxSize()) {
-        TopBackBar(if (existing == null) "مهمة جديدة" else "تعديل المهمة", onBack) {
+        TopBackBar(if (existing == null) s("مهمة جديدة", "New task") else s("تعديل المهمة", "Edit the task"), onBack) {
             TextButton(onClick = { save() }) {
-                Text("حفظ", color = Blue, fontWeight = FontWeight.Bold, fontSize = 13.5.sp)
+                Text(s("حفظ", "Save"), color = Blue, fontWeight = FontWeight.Bold, fontSize = 13.5.sp)
             }
         }
         Column(
@@ -235,7 +235,7 @@ fun TaskEditScreen(db: Db, id: Long, ver: Int, onBack: () -> Unit, onSaved: () -
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = 16.dp)
         ) {
-            FieldLabel("العنوان")
+            FieldLabel(s("العنوان", "Title"))
             Surface(shape = RoundedCornerShape(16.dp), color = Card, shadowElevation = 1.dp) {
                 androidx.compose.foundation.text.BasicTextField(
                     value = title,
@@ -249,14 +249,14 @@ fun TaskEditScreen(db: Db, id: Long, ver: Int, onBack: () -> Unit, onSaved: () -
                         .padding(horizontal = 16.dp, vertical = 14.dp),
                     decorationBox = { inner ->
                         if (title.isEmpty()) {
-                            Text("اكتب عنوان المهمة", color = Grey2, fontSize = 14.sp)
+                            Text(s("اكتب عنوان المهمة", "Write the task title"), color = Grey2, fontSize = 14.sp)
                         }
                         inner()
                     }
                 )
             }
 
-            FieldLabel("التاريخ")
+            FieldLabel(s("التاريخ", "Date"))
             DatePickButton(fmtDate(due), Icons.Filled.Event) {
                 val c = cal(due)
                 DatePickerDialog(
@@ -268,7 +268,7 @@ fun TaskEditScreen(db: Db, id: Long, ver: Int, onBack: () -> Unit, onSaved: () -
                 ).show()
             }
 
-            FieldLabel("الوقت")
+            FieldLabel(s("الوقت", "Time"))
             DatePickButton(fmtTime(due), Icons.Filled.Schedule) {
                 val c = cal(due)
                 TimePickerDialog(
@@ -280,9 +280,9 @@ fun TaskEditScreen(db: Db, id: Long, ver: Int, onBack: () -> Unit, onSaved: () -
                 ).show()
             }
 
-            FieldLabel("التكرار")
+            FieldLabel(s("التكرار", "Repeat"))
             SegRow(
-                listOf("مرة واحدة", "يومي", "أسبوعي", "أيام محددة"),
+                listOf(s("مرة واحدة", "Once"), s("يومي", "Daily"), s("أسبوعي", "Weekly"), s("أيام محددة", "Chosen days")),
                 when (repeat) {
                     "daily" -> 1
                     "weekly" -> 2
@@ -298,21 +298,21 @@ fun TaskEditScreen(db: Db, id: Long, ver: Int, onBack: () -> Unit, onSaved: () -
                 }
             }
             val repDaysLabel = WEEK_ORDER.filter { repDays.contains(it) }
-                .joinToString(" و") { WEEK_NAME[it] ?: "" }
+                .joinToString(s(" و", " and ")) { weekName(it) }
             val dueWeekday = isoWeekday(cal(due).get(Calendar.DAY_OF_WEEK))
             val firstOcc = if (repeat == "days" && repDays.isNotEmpty() && !repDays.contains(dueWeekday))
                 nextOnChosenDays(due, repDays) else due
             val modeName = when {
-                repeat == "daily" -> "كل يوم"
-                repeat == "weekly" -> "كل " + fmtWeekday(due)
-                repeat == "days" -> if (repDays.isEmpty()) "مرة واحدة" else repDaysLabel
-                else -> "مرة واحدة"
+                repeat == "daily" -> s("كل يوم", "Every day")
+                repeat == "weekly" -> s("كل ", "Every ") + fmtWeekday(due)
+                repeat == "days" -> if (repDays.isEmpty()) s("مرة واحدة", "Once") else repDaysLabel
+                else -> s("مرة واحدة", "Once")
             }
             val modeNote = when {
-                repeat == "daily" -> "كل يوم بداية من " + fmtDayMonth(due) + "."
-                repeat == "weekly" -> "كل " + fmtWeekday(due) + " بداية من " + fmtDayMonthOnly(due) + "."
-                repeat == "days" -> "تتكرر المهمة في الأيام المختارة، وإن لم تختر أي يوم فهي مرة واحدة."
-                else -> "مرة واحدة: " + fmtDayMonth(due) + "، ولا تتكرر."
+                repeat == "daily" -> s("كل يوم بداية من ", "Every day starting ") + fmtDayMonth(due) + "."
+                repeat == "weekly" -> s("كل ", "Every ") + fmtWeekday(due) + s(" بداية من ", " starting ") + fmtDayMonthOnly(due) + "."
+                repeat == "days" -> s("تتكرر المهمة في الأيام المختارة، وإن لم تختر أي يوم فهي مرة واحدة.", "The task repeats on the chosen days; if you pick none, it happens once.")
+                else -> s("مرة واحدة: ", "Once: ") + fmtDayMonth(due) + s("، ولا تتكرر.", ", and does not repeat.")
             }
             Spacer(Modifier.height(8.dp))
             Surface(shape = RoundedCornerShape(16.dp), color = Card, shadowElevation = 1.dp) {
@@ -321,11 +321,11 @@ fun TaskEditScreen(db: Db, id: Long, ver: Int, onBack: () -> Unit, onSaved: () -
                         .fillMaxWidth()
                         .padding(horizontal = 14.dp, vertical = 12.dp)
                 ) {
-                    DetailRow("البداية", if (due > 0L) fmtDate(due) else "لم يُحدَّد بعد")
+                    DetailRow(s("البداية", "Start"), if (due > 0L) fmtDate(due) else s("لم يُحدَّد بعد", "Not set yet"))
                     Spacer(Modifier.height(7.dp))
-                    DetailRow("الوقت", if (due > 0L) fmtTime(due) else "لم يُحدَّد بعد")
+                    DetailRow(s("الوقت", "Time"), if (due > 0L) fmtTime(due) else s("لم يُحدَّد بعد", "Not set yet"))
                     Spacer(Modifier.height(7.dp))
-                    DetailRow("التكرار", modeName)
+                    DetailRow(s("التكرار", "Repeat"), modeName)
                     Spacer(Modifier.height(11.dp))
                     Box(
                         modifier = Modifier
@@ -336,8 +336,8 @@ fun TaskEditScreen(db: Db, id: Long, ver: Int, onBack: () -> Unit, onSaved: () -
                         contentAlignment = Alignment.CenterStart
                     ) {
                         Text(
-                            if (due > 0L) "أول تنبيه: " + fmtDayMonth(firstOcc) + "، " + fmtTime(firstOcc)
-                            else "أول تنبيه: لم يُحدَّد تاريخ بعد",
+                            if (due > 0L) s("أول تنبيه: ", "First reminder: ") + fmtDayMonth(firstOcc) + s("، ", ", ") + fmtTime(firstOcc)
+                            else s("أول تنبيه: لم يُحدَّد تاريخ بعد", "First reminder: no date set yet"),
                             fontSize = 12.sp,
                             fontWeight = FontWeight.SemiBold,
                             color = Blue,
@@ -377,7 +377,7 @@ fun TaskEditScreen(db: Db, id: Long, ver: Int, onBack: () -> Unit, onSaved: () -
                                                 contentAlignment = Alignment.Center
                                             ) {
                                                 Text(
-                                                    WEEK_NAME[d] ?: "",
+                                                    weekName(d),
                                                     fontSize = 11.sp,
                                                     fontWeight = FontWeight.SemiBold,
                                                     color = if (on) Color.White else ChipInk,
@@ -410,7 +410,7 @@ fun TaskEditScreen(db: Db, id: Long, ver: Int, onBack: () -> Unit, onSaved: () -
                 }
             }
 
-            FieldLabel("التصنيف")
+            FieldLabel(s("التصنيف", "Category"))
             Surface(shape = RoundedCornerShape(16.dp), color = Card, shadowElevation = 1.dp) {
                 Row(
                     modifier = Modifier
@@ -464,7 +464,7 @@ fun TaskEditScreen(db: Db, id: Long, ver: Int, onBack: () -> Unit, onSaved: () -
                             )
                             Spacer(Modifier.width(4.dp))
                             Text(
-                                "تصنيف جديد",
+                                s("تصنيف جديد", "New category"),
                                 fontSize = 11.5.sp,
                                 fontWeight = FontWeight.SemiBold,
                                 color = Blue,
@@ -475,8 +475,8 @@ fun TaskEditScreen(db: Db, id: Long, ver: Int, onBack: () -> Unit, onSaved: () -
                 }
             }
 
-            FieldLabel("تذكير مبكر")
-            SegRow(listOf("بدون", "قبل 5 دقائق", "قبل 30 دقيقة"), when (preMin) {
+            FieldLabel(s("تذكير مبكر", "Early reminder"))
+            SegRow(listOf(s("بدون", "None"), s("قبل 5 دقائق", "5 minutes before"), s("قبل 30 دقيقة", "30 minutes before")), when (preMin) {
                 5 -> 1
                 30 -> 2
                 else -> 0
@@ -492,8 +492,8 @@ fun TaskEditScreen(db: Db, id: Long, ver: Int, onBack: () -> Unit, onSaved: () -
                 Spacer(Modifier.height(10.dp))
                 SettingRow(
                     Icons.Filled.NotificationsActive,
-                    "تنبيه في الموعد",
-                    "يصل حتى لو كان التطبيق مغلقاً",
+                    s("تنبيه في الموعد", "Reminder on time"),
+                    s("يصل حتى لو كان التطبيق مغلقاً", "arrives even if the app is closed"),
                     tint = Amber
                 ) {
                     Switch(checked = alarm, onCheckedChange = { alarm = it })
@@ -506,7 +506,7 @@ fun TaskEditScreen(db: Db, id: Long, ver: Int, onBack: () -> Unit, onSaved: () -
                     modifier = Modifier.padding(start = 6.dp, top = 8.dp, end = 6.dp)
                 )
                 Text(
-                    "إصلاح الصلاحيات",
+                    s("إصلاح الصلاحيات", "Fix permissions"),
                     fontSize = 12.sp,
                     fontWeight = FontWeight.Bold,
                     color = Blue,
@@ -525,7 +525,7 @@ fun TaskEditScreen(db: Db, id: Long, ver: Int, onBack: () -> Unit, onSaved: () -
                     .clickable { save() },
                 contentAlignment = Alignment.Center
             ) {
-                Text("حفظ المهمة", color = Color.White, fontSize = 14.5.sp, fontWeight = FontWeight.Bold)
+                Text(s("حفظ المهمة", "Save the task"), color = Color.White, fontSize = 14.5.sp, fontWeight = FontWeight.Bold)
             }
             Spacer(Modifier.height(30.dp))
         }
@@ -552,12 +552,12 @@ fun TaskDetailScreen(
     var showDelete by remember { mutableStateOf(false) }
 
     Column(Modifier.fillMaxSize()) {
-        TopBackBar("المهمة", onBack) {
+        TopBackBar(s("المهمة", "Task"), onBack) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 TextButton(onClick = { nav(Dest.TaskEdit(id)) }) {
                     Icon(Icons.Filled.Edit, contentDescription = null, tint = Blue, modifier = Modifier.size(17.dp))
                     Spacer(Modifier.width(5.dp))
-                    Text("تعديل", color = Blue, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                    Text(s("تعديل", "Edit"), color = Blue, fontWeight = FontWeight.Bold, fontSize = 13.sp)
                 }
             }
         }
@@ -587,7 +587,7 @@ fun TaskDetailScreen(
                 }
             }
 
-            FieldLabel("التاريخ")
+            FieldLabel(s("التاريخ", "Date"))
             DatePickButton(fmtDate(task.dueAt), Icons.Filled.Event) {
                 val c = cal(task.dueAt)
                 DatePickerDialog(
@@ -605,9 +605,9 @@ fun TaskDetailScreen(
                 ).show()
             }
 
-            FieldLabel("تغيير سريع للتاريخ")
+            FieldLabel(s("تغيير سريع للتاريخ", "Quick date change"))
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
-                QuickDate("اليوم", Icons.Filled.Today, Modifier.weight(1f)) {
+                QuickDate(s("اليوم", "Today"), Icons.Filled.Today, Modifier.weight(1f)) {
                     val t = task.copy(dueAt = setDate(task.dueAt, cal(System.currentTimeMillis()).get(Calendar.YEAR),
                         cal(System.currentTimeMillis()).get(Calendar.MONTH),
                         cal(System.currentTimeMillis()).get(Calendar.DAY_OF_MONTH)))
@@ -616,7 +616,7 @@ fun TaskDetailScreen(
                     WidgetProvider.refreshAll(ctx)
                     onChange()
                 }
-                QuickDate("غداً", Icons.Filled.Event, Modifier.weight(1f)) {
+                QuickDate(s("غداً", "Tomorrow"), Icons.Filled.Event, Modifier.weight(1f)) {
                     val tomorrow = addDays(System.currentTimeMillis(), 1)
                     val t = task.copy(dueAt = setDate(task.dueAt, cal(tomorrow).get(Calendar.YEAR),
                         cal(tomorrow).get(Calendar.MONTH), cal(tomorrow).get(Calendar.DAY_OF_MONTH)))
@@ -628,7 +628,7 @@ fun TaskDetailScreen(
             }
             Spacer(Modifier.height(7.dp))
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
-                QuickDate("الأسبوع القادم", Icons.Filled.Event, Modifier.weight(1f)) {
+                QuickDate(s("الأسبوع القادم", "Next week"), Icons.Filled.Event, Modifier.weight(1f)) {
                     val next = addDays(System.currentTimeMillis(), 7)
                     val t = task.copy(dueAt = setDate(task.dueAt, cal(next).get(Calendar.YEAR),
                         cal(next).get(Calendar.MONTH), cal(next).get(Calendar.DAY_OF_MONTH)))
@@ -637,7 +637,7 @@ fun TaskDetailScreen(
                     WidgetProvider.refreshAll(ctx)
                     onChange()
                 }
-                QuickDate("تاريخ آخر", Icons.Filled.Edit, Modifier.weight(1f)) {
+                QuickDate(s("تاريخ آخر", "Another date"), Icons.Filled.Edit, Modifier.weight(1f)) {
                     val c = cal(task.dueAt)
                     DatePickerDialog(
                         ctx,
@@ -655,7 +655,7 @@ fun TaskDetailScreen(
                 }
             }
 
-            FieldLabel("الوقت")
+            FieldLabel(s("الوقت", "Time"))
             DatePickButton(fmtTime(task.dueAt), Icons.Filled.Schedule) {
                 val c = cal(task.dueAt)
                 TimePickerDialog(
@@ -673,8 +673,8 @@ fun TaskDetailScreen(
                 ).show()
             }
 
-            FieldLabel("تذكير مبكر")
-            SegRow(listOf("بدون", "قبل 5 دقائق", "قبل 30 دقيقة"), when (task.preMin) {
+            FieldLabel(s("تذكير مبكر", "Early reminder"))
+            SegRow(listOf(s("بدون", "None"), s("قبل 5 دقائق", "5 minutes before"), s("قبل 30 دقيقة", "30 minutes before")), when (task.preMin) {
                 5 -> 1
                 30 -> 2
                 else -> 0
@@ -690,7 +690,7 @@ fun TaskDetailScreen(
                 onChange()
             }
 
-            FieldLabel("التصنيف")
+            FieldLabel(s("التصنيف", "Category"))
             Surface(shape = RoundedCornerShape(16.dp), color = Card, shadowElevation = 1.dp) {
                 Row(Modifier.padding(8.dp), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
                     cats.forEach { c ->
@@ -721,8 +721,8 @@ fun TaskDetailScreen(
             Spacer(Modifier.height(10.dp))
             SettingRow(
                 Icons.Filled.NotificationsActive,
-                "تنبيه في الموعد",
-                "يصل حتى لو كان التطبيق مغلقاً",
+                s("تنبيه في الموعد", "Reminder on time"),
+                s("يصل حتى لو كان التطبيق مغلقاً", "arrives even if the app is closed"),
                 tint = Amber
             ) {
                 Switch(checked = task.alarm, onCheckedChange = { v ->
@@ -742,7 +742,7 @@ fun TaskDetailScreen(
             )
             if (!ready.ok) {
                 Text(
-                    "إصلاح الصلاحيات",
+                    s("إصلاح الصلاحيات", "Fix permissions"),
                     fontSize = 12.sp,
                     fontWeight = FontWeight.Bold,
                     color = Blue,
@@ -765,7 +765,7 @@ fun TaskDetailScreen(
                 contentAlignment = Alignment.Center
             ) {
                 Text(
-                    if (task.done) "إرجاع المهمة" else "تم إنجاز المهمة",
+                    if (task.done) s("إرجاع المهمة", "Restore the task") else s("تم إنجاز المهمة", "Task marked done"),
                     color = Color.White,
                     fontSize = 14.5.sp,
                     fontWeight = FontWeight.Bold
@@ -780,7 +780,7 @@ fun TaskDetailScreen(
                     .clickable { showDelete = true },
                 contentAlignment = Alignment.Center
             ) {
-                Text("حذف المهمة", color = RedInk, fontSize = 13.5.sp, fontWeight = FontWeight.Bold)
+                Text(s("حذف المهمة", "Delete the task"), color = RedInk, fontSize = 13.5.sp, fontWeight = FontWeight.Bold)
             }
             Spacer(Modifier.height(30.dp))
         }
@@ -796,13 +796,13 @@ fun TaskDetailScreen(
                     WidgetProvider.refreshAll(ctx)
                     showDelete = false
                     onChange()
-                }) { Text("حذف", color = RedInk, fontWeight = FontWeight.Bold) }
+                }) { Text(s("حذف", "Delete"), color = RedInk, fontWeight = FontWeight.Bold) }
             },
             dismissButton = {
-                TextButton(onClick = { showDelete = false }) { Text("إلغاء", color = Grey) }
+                TextButton(onClick = { showDelete = false }) { Text(s("إلغاء", "Cancel"), color = Grey) }
             },
-            title = { DlgTitle("حذف المهمة؟") },
-            text = { Text("سيتم حذف المهمة وتنبيهها نهائياً.", fontSize = 13.sp, color = Grey) }
+            title = { DlgTitle(s("حذف المهمة؟", "Delete the task?")) },
+            text = { Text(s("سيتم حذف المهمة وتنبيهها نهائياً.", "The task and its reminder will be deleted for good."), fontSize = 13.sp, color = Grey) }
         )
     }
 }

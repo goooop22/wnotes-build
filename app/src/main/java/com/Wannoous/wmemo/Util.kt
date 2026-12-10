@@ -6,6 +6,7 @@ import java.util.Date
 import java.util.Locale
 
 private val AR = Locale("ar", "EG")
+private fun loc(): Locale = if (isEn()) Locale.US else AR
 
 fun western(s: String): String {
     val sb = StringBuilder(s.length)
@@ -30,27 +31,27 @@ fun dayStart(millis: Long): Long {
 fun sameDay(a: Long, b: Long): Boolean = dayStart(a) == dayStart(b)
 
 fun fmtDate(millis: Long): String {
-    val f = SimpleDateFormat("EEEE d MMMM yyyy", AR)
+    val f = SimpleDateFormat("EEEE d MMMM yyyy", loc())
     return western(f.format(Date(millis)))
 }
 
 fun fmtDayMonth(millis: Long): String {
-    val f = SimpleDateFormat("EEEE d MMMM", AR)
+    val f = SimpleDateFormat("EEEE d MMMM", loc())
     return western(f.format(Date(millis)))
 }
 
 fun fmtDayMonthOnly(millis: Long): String {
-    val f = SimpleDateFormat("d MMMM", AR)
+    val f = SimpleDateFormat("d MMMM", loc())
     return western(f.format(Date(millis)))
 }
 
 fun fmtDateShort(millis: Long): String {
-    val f = SimpleDateFormat("d MMMM yyyy", AR)
+    val f = SimpleDateFormat("d MMMM yyyy", loc())
     return western(f.format(Date(millis)))
 }
 
 fun fmtWeekday(millis: Long): String {
-    val f = SimpleDateFormat("EEEE", AR)
+    val f = SimpleDateFormat("EEEE", loc())
     return western(f.format(Date(millis)))
 }
 
@@ -65,15 +66,15 @@ fun fmtClock(millis: Long): String {
 fun fmtTime(millis: Long): String {
     val c = cal(millis)
     val pm = c.get(Calendar.AM_PM) == Calendar.PM
-    return fmtClock(millis) + (if (pm) " مساءً" else " صباحاً")
+    return fmtClock(millis) + (if (pm) s(" مساءً", " PM") else s(" صباحاً", " AM"))
 }
 
 fun fmtDayLabel(millis: Long): String {
     val now = System.currentTimeMillis()
     return when {
-        sameDay(millis, now) -> "اليوم"
-        sameDay(millis, now + 86400000L) -> "غداً"
-        sameDay(millis, now - 86400000L) -> "أمس"
+        sameDay(millis, now) -> s("اليوم", "Today")
+        sameDay(millis, now + 86400000L) -> s("غداً", "Tomorrow")
+        sameDay(millis, now - 86400000L) -> s("أمس", "Yesterday")
         else -> fmtDate(millis)
     }
 }
@@ -148,10 +149,22 @@ val WEEK_NAME = mapOf(
     6 to "السبت", 7 to "الأحد", 1 to "الاثنين", 2 to "الثلاثاء",
     3 to "الأربعاء", 4 to "الخميس", 5 to "الجمعة"
 )
+val WEEK_NAME_EN = mapOf(
+    6 to "Saturday", 7 to "Sunday", 1 to "Monday", 2 to "Tuesday",
+    3 to "Wednesday", 4 to "Thursday", 5 to "Friday"
+)
+
+fun weekName(d: Int): String = if (isEn()) WEEK_NAME_EN[d] ?: "" else WEEK_NAME[d] ?: ""
 val WEEK_SHORT = mapOf(
     6 to "سبت", 7 to "أحد", 1 to "اثنين", 2 to "ثلاثاء",
     3 to "أربعاء", 4 to "خميس", 5 to "جمعة"
 )
+val WEEK_SHORT_EN = mapOf(
+    6 to "Sat", 7 to "Sun", 1 to "Mon", 2 to "Tue",
+    3 to "Wed", 4 to "Thu", 5 to "Fri"
+)
+
+fun weekShort(d: Int): String = if (isEn()) WEEK_SHORT_EN[d] ?: "" else WEEK_SHORT[d] ?: ""
 
 fun isoWeekday(calendarDay: Int): Int = when (calendarDay) {
     Calendar.MONDAY -> 1
@@ -174,17 +187,17 @@ fun encodeRepeatDays(days: Set<Int>): String = "days:" + days.sorted().joinToStr
 fun isRepeating(r: String): Boolean = r == "daily" || r == "weekly" || parseRepeatDays(r).isNotEmpty()
 
 fun repeatLabel(r: String): String = when {
-    r == "daily" -> "كل يوم"
-    r == "weekly" -> "كل أسبوع"
+    r == "daily" -> s("كل يوم", "Every day")
+    r == "weekly" -> s("كل أسبوع", "Every week")
     repeatIsDays(r) -> {
         val d = parseRepeatDays(r)
         when {
-            d.isEmpty() -> "مرة واحدة"
-            d.size == 7 -> "كل يوم"
-            else -> WEEK_ORDER.filter { d.contains(it) }.joinToString("، ") { WEEK_SHORT[it] ?: "" }
+            d.isEmpty() -> s("مرة واحدة", "Once")
+            d.size == 7 -> s("كل يوم", "Every day")
+            else -> WEEK_ORDER.filter { d.contains(it) }.joinToString(s("، ", ", ")) { weekShort(it) }
         }
     }
-    else -> "مرة واحدة"
+    else -> s("مرة واحدة", "Once")
 }
 
 /** Next occurrence at the same time of day on one of the chosen weekdays. */

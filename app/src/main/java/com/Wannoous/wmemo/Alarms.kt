@@ -17,8 +17,8 @@ object Alarms {
     fun ensureChannel(ctx: Context) {
         val nm = ctx.getSystemService(NotificationManager::class.java) ?: return
         if (nm.getNotificationChannel(CH) == null) {
-            val c = NotificationChannel(CH, "تذكير المهام", NotificationManager.IMPORTANCE_HIGH)
-            c.description = "تنبيه المهمة في وقتها"
+            val c = NotificationChannel(CH, s("تذكير المهام", "Task reminders"), NotificationManager.IMPORTANCE_HIGH)
+            c.description = s("تنبيه المهمة في وقتها", "Task reminder at its time")
             c.enableVibration(true)
             nm.createNotificationChannel(c)
         }
@@ -121,7 +121,7 @@ class ReminderReceiver : BroadcastReceiver() {
             Intent(ctx, ReminderReceiver::class.java).setAction("snooze").putExtra("id", t.id),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
-        val body = if (pre) "بعد " + t.preMin + " دقائق · " + fmtClock(t.dueAt) else fmtTime(t.dueAt)
+        val body = if (pre) s("بعد ", "in ") + t.preMin + s(" دقائق · ", " min · ") + fmtClock(t.dueAt) else fmtTime(t.dueAt)
         val n = NotificationCompat.Builder(ctx, Alarms.CH)
             .setSmallIcon(R.drawable.ic_launcher_foreground)
             .setContentTitle(t.title)
@@ -131,8 +131,8 @@ class ReminderReceiver : BroadcastReceiver() {
             .setCategory(NotificationCompat.CATEGORY_REMINDER)
             .setAutoCancel(true)
             .setContentIntent(openPi)
-            .addAction(0, "تم", donePi)
-            .addAction(0, "تأجيل 10 دقائق", snoozePi)
+            .addAction(0, s("تم", "Done"), donePi)
+            .addAction(0, s("تأجيل 10 دقائق", "Snooze 10 minutes"), snoozePi)
             .build()
         try {
             NotificationManagerCompat.from(ctx).notify(t.id.toInt(), n)

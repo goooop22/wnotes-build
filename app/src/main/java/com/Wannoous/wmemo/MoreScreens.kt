@@ -93,11 +93,13 @@ fun SettingsScreen(
     onTheme: (Int) -> Unit,
     fontStep: Int,
     onFont: (Int) -> Unit,
+    langMode: Int,
+    onLang: (Int) -> Unit,
     onBack: () -> Unit,
     nav: (Dest) -> Unit
 ) {
     Column(Modifier.fillMaxSize()) {
-        TopBackBar("الإعدادات", onBack)
+        TopBackBar(s("الإعدادات", "Settings"), onBack)
         Column(
             Modifier
                 .fillMaxSize()
@@ -105,13 +107,13 @@ fun SettingsScreen(
                 .padding(horizontal = 16.dp)
         ) {
             Spacer(Modifier.height(16.dp))
-            Text("المظهر", fontSize = 11.5.sp, fontWeight = FontWeight.Bold, color = Grey2, modifier = Modifier.padding(start = 6.dp, bottom = 6.dp))
-            SegRow(listOf("زي النظام", "فاتح", "داكن"), themeMode) { onTheme(it) }
+            Text(s("المظهر", "Appearance"), fontSize = 11.5.sp, fontWeight = FontWeight.Bold, color = Grey2, modifier = Modifier.padding(start = 6.dp, bottom = 6.dp))
+            SegRow(listOf(s("زي النظام", "System"), s("فاتح", "Light"), s("داكن", "Dark")), themeMode) { onTheme(it) }
             Text(
                 when (themeMode) {
-                    1 -> "التطبيق فاتح دائمًا."
-                    2 -> "التطبيق داكن دائمًا."
-                    else -> "التطبيق يتبع وضع الهاتف."
+                    1 -> s("التطبيق فاتح دائمًا.", "The app is always light.")
+                    2 -> s("التطبيق داكن دائمًا.", "The app is always dark.")
+                    else -> s("التطبيق يتبع وضع الهاتف.", "The app follows the phone theme.")
                 },
                 fontSize = 11.sp,
                 color = Grey2,
@@ -119,10 +121,30 @@ fun SettingsScreen(
             )
 
             Spacer(Modifier.height(16.dp))
-            Text("حجم الخط", fontSize = 11.5.sp, fontWeight = FontWeight.Bold, color = Grey2, modifier = Modifier.padding(start = 6.dp, bottom = 6.dp))
-            SegRow(listOf("صغير", "عادي", "كبير", "أكبر"), fontStep) { onFont(it) }
             Text(
-                "يكبّر المحتوى فقط: صفوف المهام والمذكرات والإشعارات ونصوصها، أما الشريط العلوي وعناوين الشاشات وشريط التبويبات فتبقى كما هي.",
+                s("اللغة", "Language"),
+                fontSize = 11.5.sp,
+                fontWeight = FontWeight.Bold,
+                color = Grey2,
+                modifier = Modifier.padding(start = 6.dp, bottom = 6.dp)
+            )
+            SegRow(listOf(s("تلقائي", "Auto"), "العربية", "English"), langIndex(langMode)) { onLang(it) }
+            Text(
+                when (langMode) {
+                    LANG_AR -> s("التطبيق بالعربية دائمًا.", "The app is always in Arabic.")
+                    LANG_EN -> s("التطبيق بالإنجليزية دائمًا، من اليسار إلى اليمين.", "The app is always in English, left to right.")
+                    else -> s("التطبيق يتبع لغة الهاتف.", "The app follows the phone language.")
+                },
+                fontSize = 11.sp,
+                color = Grey2,
+                modifier = Modifier.padding(start = 6.dp, top = 6.dp)
+            )
+
+            Spacer(Modifier.height(16.dp))
+            Text(s("حجم الخط", "Text size"), fontSize = 11.5.sp, fontWeight = FontWeight.Bold, color = Grey2, modifier = Modifier.padding(start = 6.dp, bottom = 6.dp))
+            SegRow(listOf(s("صغير", "Small"), s("عادي", "Normal"), s("كبير", "Large"), s("أكبر", "Largest")), fontStep) { onFont(it) }
+            Text(
+                s("يكبّر المحتوى فقط: صفوف المهام والمذكرات والإشعارات ونصوصها، أما الشريط العلوي وعناوين الشاشات وشريط التبويبات فتبقى كما هي.", "Grows the content only: task, note and notification rows and their text. The top bar, screen titles and the tab bar stay as they are."),
                 fontSize = 11.sp,
                 color = Grey2,
                 lineHeight = 17.sp,
@@ -130,21 +152,21 @@ fun SettingsScreen(
             )
 
             Spacer(Modifier.height(16.dp))
-            Text("إعدادات التطبيق", fontSize = 11.5.sp, fontWeight = FontWeight.Bold, color = Grey2, modifier = Modifier.padding(start = 6.dp, bottom = 6.dp))
-            SettingRow(Icons.Filled.Category, "التصنيفات", "أسماء وألوان من اختيارك", tint = Purple, onClick = { nav(Dest.Cats) })
+            Text(s("إعدادات التطبيق", "App settings"), fontSize = 11.5.sp, fontWeight = FontWeight.Bold, color = Grey2, modifier = Modifier.padding(start = 6.dp, bottom = 6.dp))
+            SettingRow(Icons.Filled.Category, s("التصنيفات", "Categories"), s("أسماء وألوان من اختيارك", "Names and colours of your choice"), tint = Purple, onClick = { nav(Dest.Cats) })
             Spacer(Modifier.height(9.dp))
-            SettingRow(Icons.Filled.Backup, "النسخ الاحتياطي", "تصدير واستعادة المهام والمذكرات", tint = Green, onClick = { nav(Dest.Backup) })
+            SettingRow(Icons.Filled.Backup, s("النسخ الاحتياطي", "Backup"), s("تصدير واستعادة المهام والمذكرات", "Export and restore tasks and notes"), tint = Green, onClick = { nav(Dest.Backup) })
 
             Spacer(Modifier.height(20.dp))
-            Text("الإشعارات", fontSize = 11.5.sp, fontWeight = FontWeight.Bold, color = Grey2, modifier = Modifier.padding(start = 6.dp, bottom = 6.dp))
-            SettingRow(Icons.Filled.NotificationsActive, "إعدادات الإشعارات", "مسح تلقائي واستثناء تطبيقات", tint = Blue, onClick = { nav(Dest.LogSettings) })
+            Text(s("الإشعارات", "Notifications"), fontSize = 11.5.sp, fontWeight = FontWeight.Bold, color = Grey2, modifier = Modifier.padding(start = 6.dp, bottom = 6.dp))
+            SettingRow(Icons.Filled.NotificationsActive, s("إعدادات الإشعارات", "Notification settings"), s("مسح تلقائي واستثناء تطبيقات", "Auto-clear and app exclusions"), tint = Blue, onClick = { nav(Dest.LogSettings) })
             Spacer(Modifier.height(9.dp))
-            SettingRow(Icons.Filled.Notifications, "السماح بقراءة الإشعارات", "من إعدادات أندرويد مرة واحدة", tint = Amber, onClick = { nav(Dest.NotifAccess) })
+            SettingRow(Icons.Filled.Notifications, s("السماح بقراءة الإشعارات", "Allow reading notifications"), s("من إعدادات أندرويد مرة واحدة", "Once, from Android settings"), tint = Amber, onClick = { nav(Dest.NotifAccess) })
 
             Spacer(Modifier.height(16.dp))
-            SettingRow(Icons.Filled.Info, "W Memo 1.0", "من Wannoous", tint = Grey2)
+            SettingRow(Icons.Filled.Info, "W Memo 1.0", s("من Wannoous", "by Wannoous"), tint = Grey2)
             Spacer(Modifier.height(9.dp))
-            SettingRow(Icons.Filled.Person, "عن المطور", "@Wannoous وروابط التواصل", tint = Blue, onClick = { nav(Dest.Dev) })
+            SettingRow(Icons.Filled.Person, s("عن المطور", "About the developer"), s("@Wannoous وروابط التواصل", "@Wannoous and social links"), tint = Blue, onClick = { nav(Dest.Dev) })
             Spacer(Modifier.height(30.dp))
         }
     }
@@ -181,7 +203,7 @@ fun CatsScreen(db: Db, onBack: () -> Unit, onChange: () -> Unit) {
     }
 
     Column(Modifier.fillMaxSize()) {
-        TopBackBar("التصنيفات", onBack)
+        TopBackBar(s("التصنيفات", "Categories"), onBack)
         Column(
             Modifier
                 .weight(1f)
@@ -236,7 +258,7 @@ fun CatsScreen(db: Db, onBack: () -> Unit, onChange: () -> Unit) {
                                     overflow = TextOverflow.Ellipsis
                                 )
                                 Text(
-                                    "" + db.catTaskCount(c.id) + " مهام",
+                                    "" + db.catTaskCount(c.id) + s(" مهام", " tasks"),
                                     fontSize = 11.5.sp,
                                     color = Grey2,
                                     modifier = Modifier.padding(top = 1.dp)
@@ -278,7 +300,7 @@ fun CatsScreen(db: Db, onBack: () -> Unit, onChange: () -> Unit) {
                             ) {
                                 Icon(
                                     Icons.Filled.DragHandle,
-                                    contentDescription = "مقبض ترتيب التصنيف",
+                                    contentDescription = s("مقبض ترتيب التصنيف", "Category reorder handle"),
                                     tint = if (dragged) Blue else Grey2,
                                     modifier = Modifier.size(22.dp)
                                 )
@@ -306,11 +328,11 @@ fun CatsScreen(db: Db, onBack: () -> Unit, onChange: () -> Unit) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Icon(Icons.Filled.Add, contentDescription = null, tint = Blue, modifier = Modifier.size(18.dp))
                     Spacer(Modifier.width(6.dp))
-                    Text("إضافة تصنيف", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = Blue)
+                    Text(s("إضافة تصنيف", "Add category"), fontSize = 13.sp, fontWeight = FontWeight.Bold, color = Blue)
                 }
             }
             Text(
-                "اسحب المقبض لترتيب التصنيفات، والترتيب نفسه يظهر في المحرر وفي كل مكان.",
+                s("اسحب المقبض لترتيب التصنيفات، والترتيب نفسه يظهر في المحرر وفي كل مكان.", "Drag the handle to reorder categories; the same order shows in the editor and everywhere else."),
                 fontSize = 11.5.sp,
                 color = Grey2,
                 lineHeight = 18.sp,
@@ -340,7 +362,7 @@ fun CatsScreen(db: Db, onBack: () -> Unit, onChange: () -> Unit) {
                         ver++
                         onChange()
                     }
-                }) { Text("حفظ", color = Blue, fontWeight = FontWeight.Bold) }
+                }) { Text(s("حفظ", "Save"), color = Blue, fontWeight = FontWeight.Bold) }
             },
             dismissButton = {
                 Row {
@@ -350,21 +372,21 @@ fun CatsScreen(db: Db, onBack: () -> Unit, onChange: () -> Unit) {
                             editing = null
                             ver++
                             onChange()
-                        }) { Text("حذف", color = RedInk, fontWeight = FontWeight.Bold) }
+                        }) { Text(s("حذف", "Delete"), color = RedInk, fontWeight = FontWeight.Bold) }
                     }
                     TextButton(onClick = {
                         adding = false
                         editing = null
-                    }) { Text("إلغاء", color = Grey) }
+                    }) { Text(s("إلغاء", "Cancel"), color = Grey) }
                 }
             },
-            title = { DlgTitle(if (target == null) "إضافة تصنيف" else "تعديل التصنيف") },
+            title = { DlgTitle(if (target == null) s("إضافة تصنيف", "Add category") else s("تعديل التصنيف", "Edit category")) },
             text = {
                 Column {
                     OutlinedTextField(
                         value = name,
                         onValueChange = { name = it },
-                        placeholder = { Text("اسم التصنيف", fontSize = 13.sp, color = Grey2) },
+                        placeholder = { Text(s("اسم التصنيف", "Category name"), fontSize = 13.sp, color = Grey2) },
                         singleLine = true,
                         shape = RoundedCornerShape(14.dp),
                         modifier = Modifier.fillMaxWidth()
@@ -411,13 +433,13 @@ fun BackupScreen(db: Db, prefs: Prefs, onBack: () -> Unit) {
             if (uri != null) {
                 ctx.contentResolver.openOutputStream(uri)?.use { it.write(json.toByteArray()) }
                 prefs.lastBackup = System.currentTimeMillis()
-                info = "تم الحفظ في مجلد التنزيلات: " + name
+                info = s("تم الحفظ في مجلد التنزيلات: ", "Saved to the Downloads folder: ") + name
                 ver++
             } else {
-                info = "تعذر الحفظ."
+                info = s("تعذر الحفظ.", "Saving failed.")
             }
         } catch (e: Exception) {
-            info = "تعذر الحفظ."
+            info = s("تعذر الحفظ.", "Saving failed.")
         }
     }
 
@@ -429,10 +451,10 @@ fun BackupScreen(db: Db, prefs: Prefs, onBack: () -> Unit) {
                     val n = importJson(db, log, prefs, text)
                     WidgetProvider.refreshAll(ctx)
                     ver++
-                    info = "تم استيراد $n عنصراً."
+                    info = s("تم استيراد $n عنصراً.", "Imported $n items.")
                 }
             } catch (e: Exception) {
-                info = "تعذر الاستيراد."
+                info = s("تعذر الاستيراد.", "Import failed.")
             }
         }
     }
@@ -442,7 +464,7 @@ fun BackupScreen(db: Db, prefs: Prefs, onBack: () -> Unit) {
     val logCount = remember(ver) { log.logCount() }
 
     Column(Modifier.fillMaxSize()) {
-        TopBackBar("النسخ الاحتياطي", onBack)
+        TopBackBar(s("النسخ الاحتياطي", "Backup"), onBack)
         Column(
             Modifier
                 .fillMaxSize()
@@ -463,12 +485,12 @@ fun BackupScreen(db: Db, prefs: Prefs, onBack: () -> Unit) {
                         Spacer(Modifier.width(12.dp))
                         Column {
                             Text(
-                                if (prefs.lastBackup == 0L) "لا نسخة بعد" else "آخر نسخة · " + fmtDateShort(prefs.lastBackup),
+                                if (prefs.lastBackup == 0L) s("لا نسخة بعد", "No backup yet") else s("آخر نسخة · ", "Last backup · ") + fmtDateShort(prefs.lastBackup),
                                 fontSize = 11.5.sp,
                                 color = Color(0xCCFFFFFF)
                             )
                             Text(
-                                "$taskCount مهام · $noteCount مذكرات · $logCount إشعار",
+                                s("$taskCount مهام · $noteCount مذكرات · $logCount إشعار", "$taskCount tasks · $noteCount notes · $logCount notifications"),
                                 fontSize = 13.5.sp,
                                 fontWeight = FontWeight.Bold,
                                 color = Color.White
@@ -487,20 +509,20 @@ fun BackupScreen(db: Db, prefs: Prefs, onBack: () -> Unit) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Icon(Icons.Filled.Backup, contentDescription = null, tint = Blue, modifier = Modifier.size(17.dp))
                             Spacer(Modifier.width(6.dp))
-                            Text("نسخ احتياطي الآن", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = Blue)
+                            Text(s("نسخ احتياطي الآن", "Back up now"), fontSize = 13.sp, fontWeight = FontWeight.Bold, color = Blue)
                         }
                     }
                 }
             }
             Spacer(Modifier.height(12.dp))
-            SettingRow(Icons.Filled.Restore, "استعادة من نسخة", "من ملف في هاتفك", tint = Purple, onClick = {
+            SettingRow(Icons.Filled.Restore, s("استعادة من نسخة", "Restore from a backup"), s("من ملف في هاتفك", "From a file on your phone"), tint = Purple, onClick = {
                 importer.launch(arrayOf("application/json", "text/plain", "*/*"))
             })
             if (info.isNotBlank()) {
                 Text(info, fontSize = 12.sp, color = Green, modifier = Modifier.padding(start = 6.dp, top = 10.dp))
             }
             Text(
-                "النسخة تشمل المهام والمذكرات والتصنيفات وسجل الإشعارات والملاحظة المثبتة. تسألك عن المحتوى ومكان الحفظ قبل الكتابة.",
+                s("النسخة تشمل المهام والمذكرات والتصنيفات وسجل الإشعارات والملاحظة المثبتة. تسألك عن المحتوى ومكان الحفظ قبل الكتابة.", "The backup includes tasks, notes, categories, the notification log and the pinned note. It asks about the content and the save location before writing."),
                 fontSize = 11.5.sp,
                 color = Grey2,
                 lineHeight = 18.sp,
@@ -517,22 +539,22 @@ fun BackupScreen(db: Db, prefs: Prefs, onBack: () -> Unit) {
                 TextButton(onClick = {
                     confirmExport = false
                     doExport()
-                }) { Text("نسخ الآن", color = Blue, fontWeight = FontWeight.Bold) }
+                }) { Text(s("نسخ الآن", "Back up now"), color = Blue, fontWeight = FontWeight.Bold) }
             },
             dismissButton = {
-                TextButton(onClick = { confirmExport = false }) { Text("إلغاء", color = Grey) }
+                TextButton(onClick = { confirmExport = false }) { Text(s("إلغاء", "Cancel"), color = Grey) }
             },
-            title = { DlgTitle("نسخ احتياطي") },
+            title = { DlgTitle(s("نسخ احتياطي", "Backup")) },
             text = {
                 Column {
                     Text(
-                        "تشمل النسخة: $taskCount مهمة، $noteCount مذكرة، $catCount تصنيفاً، $logCount إشعاراً.",
+                        s("تشمل النسخة: $taskCount مهمة، $noteCount مذكرة، $catCount تصنيفاً، $logCount إشعاراً.", "The backup has: $taskCount tasks, $noteCount notes, $catCount categories, $logCount notifications."),
                         fontSize = 13.sp,
                         color = Ink2,
                         lineHeight = 21.sp
                     )
                     Text(
-                        "مكان الحفظ: مجلد التنزيلات › W Memo › WMemo-<التاريخ>.json",
+                        s("مكان الحفظ: مجلد التنزيلات › W Memo › WMemo-<التاريخ>.json", "Save location: Downloads › W Memo › WMemo-<date>.json"),
                         fontSize = 12.5.sp,
                         color = Grey,
                         lineHeight = 21.sp,
@@ -668,7 +690,7 @@ fun SearchScreen(db: Db, onBack: () -> Unit, nav: (Dest) -> Unit) {
     val cats = remember { db.cats() }
 
     Column(Modifier.fillMaxSize()) {
-        TopBackBar("البحث", onBack)
+        TopBackBar(s("البحث", "Search"), onBack)
         Surface(
             shape = RoundedCornerShape(15.dp),
             color = Card,
@@ -691,16 +713,16 @@ fun SearchScreen(db: Db, onBack: () -> Unit, nav: (Dest) -> Unit) {
                     ),
                     modifier = Modifier.weight(1f),
                     decorationBox = { inner ->
-                        if (q.isEmpty()) Text("ابحث في المهام والمذكرات", color = Grey2, fontSize = 12.5.sp)
+                        if (q.isEmpty()) Text(s("ابحث في المهام والمذكرات", "Search tasks and notes"), color = Grey2, fontSize = 12.5.sp)
                         inner()
                     }
                 )
             }
         }
         Row(Modifier.padding(horizontal = 16.dp, vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
-            PillChip("الكل", mode == 0) { mode = 0 }
-            PillChip("المهام", mode == 1) { mode = 1 }
-            PillChip("المذكرات", mode == 2) { mode = 2 }
+            PillChip(s("الكل", "All"), mode == 0) { mode = 0 }
+            PillChip(s("المهام", "Tasks"), mode == 1) { mode = 1 }
+            PillChip(s("المذكرات", "Notes"), mode == 2) { mode = 2 }
         }
         LazyColumn(
             state = listState,
@@ -709,13 +731,13 @@ fun SearchScreen(db: Db, onBack: () -> Unit, nav: (Dest) -> Unit) {
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             if (tokens.isNotEmpty() && mode != 2 && tasks.isNotEmpty()) {
-                item { SectHeader("المهام", tasks.size) }
+                item { SectHeader(s("المهام", "Tasks"), tasks.size) }
                 items(tasks) { t ->
                     TaskCard(t, cats.firstOrNull { it.id == t.catId }, {}, { nav(Dest.TaskDetail(t.id)) })
                 }
             }
             if (tokens.isNotEmpty() && mode != 1 && notes.isNotEmpty()) {
-                item { SectHeader("المذكرات", notes.size) }
+                item { SectHeader(s("المذكرات", "Notes"), notes.size) }
                 items(notes) { n ->
                     Surface(
                         shape = RoundedCornerShape(16.dp),
@@ -727,7 +749,7 @@ fun SearchScreen(db: Db, onBack: () -> Unit, nav: (Dest) -> Unit) {
                     ) {
                         Column(Modifier.padding(14.dp)) {
                             Text(
-                                if (n.title.isBlank()) "بلا عنوان" else n.title,
+                                if (n.title.isBlank()) s("بلا عنوان", "Untitled") else n.title,
                                 fontSize = 13.5.sp,
                                 fontWeight = FontWeight.Bold,
                                 color = Ink,
@@ -748,7 +770,7 @@ fun SearchScreen(db: Db, onBack: () -> Unit, nav: (Dest) -> Unit) {
                 }
             }
             if (tokens.isNotEmpty() && tasks.isEmpty() && notes.isEmpty()) {
-                item { EmptyLine("لا نتائج") }
+                item { EmptyLine(s("لا نتائج", "No results")) }
             }
         }
     }

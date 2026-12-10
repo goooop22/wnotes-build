@@ -202,15 +202,15 @@ fun NotifTab(db: Db, prefs: Prefs, ver: Int, bump: () -> Unit, nav: (Dest) -> Un
             .thenByDescending { it.ts }
     )
     val listState = rememberLazyListState()
-    val appName = apps.firstOrNull { it.first == appFilter }?.second ?: "كل التطبيقات"
+    val appName = apps.firstOrNull { it.first == appFilter }?.second ?: s("كل التطبيقات", "All apps")
 
     Column(Modifier.fillMaxSize()) {
         BrandBar(
             { nav(Dest.LogSettings) },
             icon = Icons.Filled.NotificationsActive,
-            desc = "إعدادات الإشعارات"
+            desc = s("إعدادات الإشعارات", "Notification settings")
         )
-        BigTitle("الإشعارات")
+        BigTitle(s("الإشعارات", "Notifications"))
         Surface(
             shape = RoundedCornerShape(15.dp),
             color = Card,
@@ -235,7 +235,7 @@ fun NotifTab(db: Db, prefs: Prefs, ver: Int, bump: () -> Unit, nav: (Dest) -> Un
                     ),
                     modifier = Modifier.weight(1f),
                     decorationBox = { inner ->
-                        if (q.isEmpty()) Text("ابحث في الإشعارات", color = Grey2, fontSize = 12.5.sp)
+                        if (q.isEmpty()) Text(s("ابحث في الإشعارات", "Search notifications"), color = Grey2, fontSize = 12.5.sp)
                         inner()
                     }
                 )
@@ -251,7 +251,7 @@ fun NotifTab(db: Db, prefs: Prefs, ver: Int, bump: () -> Unit, nav: (Dest) -> Un
                     ) {
                         Icon(
                             Icons.Filled.Close,
-                            contentDescription = "مسح البحث",
+                            contentDescription = s("مسح البحث", "Clear the search"),
                             tint = Grey2,
                             modifier = Modifier.size(16.dp)
                         )
@@ -264,14 +264,14 @@ fun NotifTab(db: Db, prefs: Prefs, ver: Int, bump: () -> Unit, nav: (Dest) -> Un
             horizontalArrangement = Arrangement.spacedBy(7.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            PillChip("الكل", appFilter == null) { appFilter = null }
+            PillChip(s("الكل", "All"), appFilter == null) { appFilter = null }
             Box {
                 PillChip(appName, appFilter != null, caret = true) { appMenu = true }
                 DropdownMenu(expanded = appMenu, onDismissRequest = { appMenu = false }) {
                     DropdownMenuItem(
                         text = {
                             Text(
-                                "كل التطبيقات",
+                                s("كل التطبيقات", "All apps"),
                                 fontSize = 13.sp,
                                 color = Ink2,
                                 maxLines = 1,
@@ -300,7 +300,7 @@ fun NotifTab(db: Db, prefs: Prefs, ver: Int, bump: () -> Unit, nav: (Dest) -> Un
                         DropdownMenuItem(
                             text = {
                                 Text(
-                                    "ترتيب التطبيقات",
+                                    s("ترتيب التطبيقات", "App order"),
                                     fontSize = 13.sp,
                                     color = Ink2,
                                     maxLines = 1,
@@ -337,7 +337,7 @@ fun NotifTab(db: Db, prefs: Prefs, ver: Int, bump: () -> Unit, nav: (Dest) -> Un
                     contentAlignment = Alignment.Center
                 ) {
                     Text(
-                        "مسح الكل",
+                        s("مسح الكل", "Clear all"),
                         fontSize = 12.5.sp,
                         fontWeight = FontWeight.SemiBold,
                         color = Ink2
@@ -364,7 +364,7 @@ fun NotifTab(db: Db, prefs: Prefs, ver: Int, bump: () -> Unit, nav: (Dest) -> Un
                 }
             }
             if (filtered.isEmpty()) {
-                item { EmptyLine(if (all.isEmpty()) "لا إشعارات في السجل بعد" else "لا نتائج") }
+                item { EmptyLine(if (all.isEmpty()) s("لا إشعارات في السجل بعد", "No notifications in the log yet") else s("لا نتائج", "No results")) }
             }
             items(shown, key = { it.id }) { r ->
                 SwipeToDelete(
@@ -454,7 +454,7 @@ fun NotifTab(db: Db, prefs: Prefs, ver: Int, bump: () -> Unit, nav: (Dest) -> Un
             }
         }
         if (!access) {
-            PermissionBanner("اسمح بقراءة الإشعارات ليظهر السجل") { nav(Dest.NotifAccess) }
+            PermissionBanner(s("اسمح بقراءة الإشعارات ليظهر السجل", "Allow notification access so the log appears")) { nav(Dest.NotifAccess) }
         }
         val del = lastDeleted
         if (del != null && undoLeft > 0) {
@@ -465,7 +465,7 @@ fun NotifTab(db: Db, prefs: Prefs, ver: Int, bump: () -> Unit, nav: (Dest) -> Un
                     if (undoLeft == 0) lastDeleted = null
                 }
             }
-            UndoBar("تم مسح الإشعار") {
+            UndoBar(s("تم مسح الإشعار", "Notification deleted")) {
                 log.logRestore(del.pkg, del.appLabel, del.title, del.text, del.ts, del.read)
                 lastDeleted = null
                 undoLeft = 0
@@ -483,19 +483,19 @@ fun NotifTab(db: Db, prefs: Prefs, ver: Int, bump: () -> Unit, nav: (Dest) -> Un
                     prefs.pinnedNote = v
                     pinned = v
                     editPin = false
-                }) { Text("حفظ", color = Blue, fontWeight = FontWeight.Bold) }
+                }) { Text(s("حفظ", "Save"), color = Blue, fontWeight = FontWeight.Bold) }
             },
             dismissButton = {
-                TextButton(onClick = { editPin = false }) { Text("إلغاء", color = Grey) }
+                TextButton(onClick = { editPin = false }) { Text(s("إلغاء", "Cancel"), color = Grey) }
             },
             title = {
-                DlgTitle(if (pinned.isBlank()) "تثبيت ملاحظة" else "تعديل الملاحظة")
+                DlgTitle(if (pinned.isBlank()) s("تثبيت ملاحظة", "Pin a note") else s("تعديل الملاحظة", "Edit the note"))
             },
             text = {
                 OutlinedTextField(
                     value = pinDraft,
                     onValueChange = { pinDraft = it },
-                    placeholder = { Text("اكتب الملاحظة", fontSize = 13.sp, color = Grey2) },
+                    placeholder = { Text(s("اكتب الملاحظة", "Write the note"), fontSize = 13.sp, color = Grey2) },
                     minLines = 3,
                     maxLines = 6,
                     shape = RoundedCornerShape(14.dp),
@@ -513,15 +513,15 @@ fun NotifTab(db: Db, prefs: Prefs, ver: Int, bump: () -> Unit, nav: (Dest) -> Un
                     log.logClear()
                     confirm = false
                     bump()
-                }) { Text("مسح الكل", color = RedInk, fontWeight = FontWeight.Bold) }
+                }) { Text(s("مسح الكل", "Clear all"), color = RedInk, fontWeight = FontWeight.Bold) }
             },
             dismissButton = {
-                TextButton(onClick = { confirm = false }) { Text("إلغاء", color = Grey) }
+                TextButton(onClick = { confirm = false }) { Text(s("إلغاء", "Cancel"), color = Grey) }
             },
-            title = { DlgTitle("مسح كل الإشعارات؟") },
+            title = { DlgTitle(s("مسح كل الإشعارات؟", "Clear all notifications?")) },
             text = {
                 Text(
-                    "" + all.size + " إشعاراً ستُحذف من السجل نهائياً، ولا يمكن استرجاعها.",
+                    "" + all.size + s(" إشعاراً ستُحذف من السجل نهائياً، ولا يمكن استرجاعها.", " notifications will be deleted from the log for good and cannot be recovered."),
                     fontSize = 13.sp,
                     color = Grey,
                     lineHeight = 21.sp
@@ -557,12 +557,12 @@ fun AppOrderScreen(prefs: Prefs, onBack: () -> Unit, onChanged: () -> Unit) {
 
     Column(Modifier.fillMaxSize()) {
         TopBackBar(
-            "ترتيب التطبيقات",
+            s("ترتيب التطبيقات", "App order"),
             onBack,
             action = {
                 if (editMode) {
                     Text(
-                        "تم",
+                        s("تم", "Done"),
                         fontSize = 13.sp,
                         fontWeight = FontWeight.Bold,
                         color = Blue,
@@ -574,8 +574,8 @@ fun AppOrderScreen(prefs: Prefs, onBack: () -> Unit, onChanged: () -> Unit) {
             }
         )
         Text(
-            if (editMode) "اسحب المقبض لتغيير الترتيب، ثم اضغط «تم»."
-            else "اضغط مطولاً على أي تطبيق لإظهار مقابض الترتيب.",
+            if (editMode) s("اسحب المقبض لتغيير الترتيب، ثم اضغط «تم».", "Drag the handle to reorder, then tap «Done».")
+            else s("اضغط مطولاً على أي تطبيق لإظهار مقابض الترتيب.", "Long-press any app to show the reorder handles."),
             fontSize = 11.5.sp,
             color = Grey2,
             lineHeight = 18.sp,
@@ -589,7 +589,7 @@ fun AppOrderScreen(prefs: Prefs, onBack: () -> Unit, onChanged: () -> Unit) {
         ) {
             if (order.isEmpty()) {
                 Text(
-                    "لا تطبيقات في السجل بعد.",
+                    s("لا تطبيقات في السجل بعد.", "No apps in the log yet."),
                     fontSize = 13.sp,
                     color = Grey,
                     modifier = Modifier.padding(top = 8.dp)
@@ -671,7 +671,7 @@ fun AppOrderScreen(prefs: Prefs, onBack: () -> Unit, onChanged: () -> Unit) {
                                 if (editMode || handleW > 0.dp) {
                                     Icon(
                                         Icons.Filled.DragHandle,
-                                        contentDescription = "مقبض الترتيب",
+                                        contentDescription = s("مقبض الترتيب", "Reorder handle"),
                                         tint = if (on) Blue else Grey2,
                                         modifier = Modifier.size(24.dp)
                                     )
@@ -696,7 +696,7 @@ private fun RowPin(pinned: Boolean, label: String, onToggle: () -> Unit) {
     ) {
         Icon(
             if (pinned) Icons.Filled.PinOn else Icons.Outlined.PinOff,
-            contentDescription = if (pinned) "إلغاء تثبيت $label" else "تثبيت $label",
+            contentDescription = if (pinned) s("إلغاء تثبيت $label", "Unpin $label") else s("تثبيت $label", "Pin $label"),
             tint = if (pinned) Amber else Grey2.copy(alpha = 0.5f),
             modifier = Modifier.size(15.dp)
         )
@@ -722,10 +722,10 @@ fun PinnedCard(text: String, onEdit: () -> Unit, onDelete: () -> Unit) {
                     modifier = Modifier.size(14.dp)
                 )
                 Spacer(Modifier.width(5.dp))
-                Text("ملاحظة مثبتة", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = Amber)
+                Text(s("ملاحظة مثبتة", "Pinned note"), fontSize = 11.sp, fontWeight = FontWeight.Bold, color = Amber)
                 Spacer(Modifier.weight(1f))
                 Text(
-                    "تعديل",
+                    s("تعديل", "Edit"),
                     fontSize = 11.5.sp,
                     fontWeight = FontWeight.Bold,
                     color = Blue,
@@ -734,7 +734,7 @@ fun PinnedCard(text: String, onEdit: () -> Unit, onDelete: () -> Unit) {
                         .padding(horizontal = 6.dp, vertical = 3.dp)
                 )
                 Text(
-                    "حذف",
+                    s("حذف", "Delete"),
                     fontSize = 11.5.sp,
                     fontWeight = FontWeight.Bold,
                     color = RedInk,
@@ -807,14 +807,14 @@ fun NotifDetailScreen(id: Long, onBack: () -> Unit) {
         }
     }
     val reason = when {
-        !installed -> "التطبيق غير مثبت على الجهاز، فلا يمكن فتحه ولا عرض معلوماته."
-        launch == null -> "التطبيق مثبت لكنه لا يوفّر طريقة لفتحه من هنا."
+        !installed -> s("التطبيق غير مثبت على الجهاز، فلا يمكن فتحه ولا عرض معلوماته.", "The app is not installed on this device, so it cannot be opened and its info cannot be shown.")
+        launch == null -> s("التطبيق مثبت لكنه لا يوفّر طريقة لفتحه من هنا.", "The app is installed but offers no way to open it from here.")
         else -> ""
     }
     var note by remember { mutableStateOf("") }
 
     Column(Modifier.fillMaxSize()) {
-        TopBackBar("الإشعار", onBack)
+        TopBackBar(s("الإشعار", "Notification"), onBack)
         Column(
             Modifier
                 .weight(1f)
@@ -860,7 +860,7 @@ fun NotifDetailScreen(id: Long, onBack: () -> Unit) {
                 )
             }
             Text(
-                if (item.text.isBlank()) "لا يوجد نص في هذا الإشعار." else item.text,
+                if (item.text.isBlank()) s("لا يوجد نص في هذا الإشعار.", "This notification has no text.") else item.text,
                 fontSize = 13.5.sp,
                 color = Ink2,
                 lineHeight = 23.sp,
@@ -880,7 +880,7 @@ fun NotifDetailScreen(id: Long, onBack: () -> Unit) {
                     )
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    ActionBtn("فتح التطبيق", Blue, Color.White, launch != null, Modifier.weight(1f)) {
+                    ActionBtn(s("فتح التطبيق", "Open the app"), Blue, Color.White, launch != null, Modifier.weight(1f)) {
                         val li = launch
                         if (li == null) {
                             note = reason
@@ -889,11 +889,11 @@ fun NotifDetailScreen(id: Long, onBack: () -> Unit) {
                                 li.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                                 ctx.startActivity(li)
                             } catch (e: Exception) {
-                                note = "تعذّر فتح التطبيق: " + (e.message ?: "خطأ غير معروف")
+                                note = s("تعذّر فتح التطبيق: ", "Could not open the app: ") + (e.message ?: s("خطأ غير معروف", "Unknown error"))
                             }
                         }
                     }
-                    ActionBtn("معلومات التطبيق", Card2, Ink, installed, Modifier.weight(1f)) {
+                    ActionBtn(s("معلومات التطبيق", "App info"), Card2, Ink, installed, Modifier.weight(1f)) {
                         if (!installed) {
                             note = reason
                         } else {
@@ -905,7 +905,7 @@ fun NotifDetailScreen(id: Long, onBack: () -> Unit) {
                                     ).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                                 )
                             } catch (e: Exception) {
-                                note = "تعذّر فتح معلومات التطبيق."
+                                note = s("تعذّر فتح معلومات التطبيق.", "Could not open the app info.")
                             }
                         }
                     }
@@ -958,9 +958,9 @@ private fun ExcludeDialog(prefs: Prefs, onClose: () -> Unit) {
     AlertDialog(
         onDismissRequest = onClose,
         confirmButton = {
-            TextButton(onClick = onClose) { Text("تم", color = Blue, fontWeight = FontWeight.Bold) }
+            TextButton(onClick = onClose) { Text(s("تم", "Done"), color = Blue, fontWeight = FontWeight.Bold) }
         },
-        title = { DlgTitle("استثناء تطبيقات") },
+        title = { DlgTitle(s("استثناء تطبيقات", "Exclude apps")) },
         text = {
             Column(Modifier.height(430.dp)) {
                 Surface(
@@ -992,14 +992,14 @@ private fun ExcludeDialog(prefs: Prefs, onClose: () -> Unit) {
                             ),
                             modifier = Modifier.weight(1f),
                             decorationBox = { inner ->
-                                if (q.isEmpty()) Text("ابحث عن تطبيق", color = Grey2, fontSize = 12.5.sp)
+                                if (q.isEmpty()) Text(s("ابحث عن تطبيق", "Search for an app"), color = Grey2, fontSize = 12.5.sp)
                                 inner()
                             }
                         )
                         if (q.isNotEmpty()) {
                             Icon(
                                 Icons.Filled.Close,
-                                contentDescription = "مسح البحث",
+                                contentDescription = s("مسح البحث", "Clear the search"),
                                 tint = Grey2,
                                 modifier = Modifier
                                     .size(17.dp)
@@ -1016,7 +1016,7 @@ private fun ExcludeDialog(prefs: Prefs, onClose: () -> Unit) {
                             .weight(1f),
                         contentAlignment = Alignment.Center
                     ) {
-                        Text("جارٍ تحميل التطبيقات…", fontSize = 13.sp, color = Grey)
+                        Text(s("جارٍ تحميل التطبيقات…", "Loading apps…"), fontSize = 13.sp, color = Grey)
                     }
                 } else if (shown.isEmpty()) {
                     Box(
@@ -1025,7 +1025,7 @@ private fun ExcludeDialog(prefs: Prefs, onClose: () -> Unit) {
                             .weight(1f),
                         contentAlignment = Alignment.Center
                     ) {
-                        Text("لا نتائج", fontSize = 13.sp, color = Grey)
+                        Text(s("لا نتائج", "No results"), fontSize = 13.sp, color = Grey)
                     }
                 } else {
                     LazyColumn(Modifier.fillMaxWidth().weight(1f)) {
@@ -1034,7 +1034,7 @@ private fun ExcludeDialog(prefs: Prefs, onClose: () -> Unit) {
                             Row(
                                 Modifier
                                     .fillMaxWidth()
-                                    .semantics { contentDescription = "استثناء " + app.label }
+                                    .semantics { contentDescription = s("استثناء ", "Exclude ") + app.label }
                                     .clickable { toggle(app.pkg, !on) }
                                     .padding(vertical = 3.dp),
                                 verticalAlignment = Alignment.CenterVertically
@@ -1070,7 +1070,7 @@ fun LogSettingsScreen(prefs: Prefs, onBack: () -> Unit) {
     var excluded by remember { mutableStateOf(prefs.excluded()) }
 
     Column(Modifier.fillMaxSize()) {
-        TopBackBar("إعدادات الإشعارات", onBack)
+        TopBackBar(s("إعدادات الإشعارات", "Notification settings"), onBack)
         Column(
             Modifier
                 .fillMaxSize()
@@ -1079,15 +1079,15 @@ fun LogSettingsScreen(prefs: Prefs, onBack: () -> Unit) {
         ) {
             SettingRow(
                 Icons.Filled.Timer,
-                "مسح تلقائي",
-                if (auto) "بعد " + days + " أيام" else "غير مفعّل",
+                s("مسح تلقائي", "Auto-clear"),
+                if (auto) s("بعد ", "in ") + days + s(" أيام", " days") else s("غير مفعّل", "Off"),
                 onClick = { showDays = true }
             )
             Spacer(Modifier.height(9.dp))
             SettingRow(
                 Icons.Filled.Block,
-                "استثناء تطبيق",
-                if (excluded.isEmpty()) "لا يوجد" else "" + excluded.size + " تطبيقات",
+                s("استثناء تطبيق", "Exclude an app"),
+                if (excluded.isEmpty()) s("لا يوجد", "None") else "" + excluded.size + s(" تطبيقات", " apps"),
                 tint = Purple,
                 onClick = { showExcl = true }
             )
@@ -1100,14 +1100,14 @@ fun LogSettingsScreen(prefs: Prefs, onBack: () -> Unit) {
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
-                        "ناقص: " + ready.issues().joinToString("، "),
+                        s("ناقص: ", "Missing: ") + ready.issues().joinToString(s("، ", ", ")),
                         fontSize = 11.sp,
                         color = WarnIcon,
                         lineHeight = 17.sp,
                         modifier = Modifier.weight(1f)
                     )
                     Text(
-                        "إصلاح",
+                        s("إصلاح", "Fix"),
                         fontSize = 11.sp,
                         fontWeight = FontWeight.Bold,
                         color = Blue,
@@ -1125,9 +1125,9 @@ fun LogSettingsScreen(prefs: Prefs, onBack: () -> Unit) {
         AlertDialog(
             onDismissRequest = { showDays = false },
             confirmButton = {
-                TextButton(onClick = { showDays = false }) { Text("تم", color = Blue, fontWeight = FontWeight.Bold) }
+                TextButton(onClick = { showDays = false }) { Text(s("تم", "Done"), color = Blue, fontWeight = FontWeight.Bold) }
             },
-            title = { DlgTitle("مسح تلقائي") },
+            title = { DlgTitle(s("مسح تلقائي", "Auto-clear")) },
             text = {
                 Column {
                     Row(
@@ -1142,7 +1142,7 @@ fun LogSettingsScreen(prefs: Prefs, onBack: () -> Unit) {
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text(
-                            "إيقاف",
+                            s("إيقاف", "Stop"),
                             fontSize = 14.sp,
                             color = if (!auto) Blue else Ink2,
                             fontWeight = FontWeight.SemiBold,
@@ -1168,7 +1168,7 @@ fun LogSettingsScreen(prefs: Prefs, onBack: () -> Unit) {
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Text(
-                                "بعد " + d + " أيام",
+                                s("بعد ", "in ") + d + s(" أيام", " days"),
                                 fontSize = 14.sp,
                                 color = if (auto && days == d) Blue else Ink2,
                                 fontWeight = FontWeight.SemiBold,
@@ -1196,7 +1196,7 @@ fun LogSettingsScreen(prefs: Prefs, onBack: () -> Unit) {
 fun NotifAccessScreen(onBack: () -> Unit) {
     val ctx = LocalContext.current
     Column(Modifier.fillMaxSize()) {
-        TopBackBar("السماح بقراءة الإشعارات", onBack)
+        TopBackBar(s("السماح بقراءة الإشعارات", "Allow reading notifications"), onBack)
         Column(
             Modifier
                 .fillMaxSize()
@@ -1214,14 +1214,14 @@ fun NotifAccessScreen(onBack: () -> Unit) {
                         Icon(Icons.Filled.Notifications, contentDescription = null, tint = Blue, modifier = Modifier.size(31.dp))
                     }
                     Text(
-                        "السماح بقراءة الإشعارات",
+                        s("السماح بقراءة الإشعارات", "Allow reading notifications"),
                         fontSize = 17.sp,
                         fontWeight = FontWeight.ExtraBold,
                         color = Ink,
                         modifier = Modifier.padding(top = 12.dp)
                     )
                     Text(
-                        "ليعرض التطبيق إشعارات تطبيقاتك في سجل واحد، يحتاج إذناً واحداً من إعدادات الهاتف.",
+                        s("ليعرض التطبيق إشعارات تطبيقاتك في سجل واحد، يحتاج إذناً واحداً من إعدادات الهاتف.", "To show your apps' notifications in one log, the app needs one permission from the phone settings."),
                         fontSize = 12.5.sp,
                         color = Grey,
                         lineHeight = 21.sp,
@@ -1234,9 +1234,9 @@ fun NotifAccessScreen(onBack: () -> Unit) {
                             .background(Card2, RoundedCornerShape(14.dp))
                             .padding(horizontal = 14.dp, vertical = 10.dp)
                     ) {
-                        Text("1  اضغط «فتح الإعدادات».", fontSize = 11.5.sp, color = Ink2, lineHeight = 21.sp)
-                        Text("2  اختر «W Memo» من قائمة التطبيقات.", fontSize = 11.5.sp, color = Ink2, lineHeight = 21.sp)
-                        Text("3  فعّل «السماح بالوصول إلى الإشعارات».", fontSize = 11.5.sp, color = Ink2, lineHeight = 21.sp)
+                        Text(s("1  اضغط «فتح الإعدادات».", "1  Tap «Open settings»."), fontSize = 11.5.sp, color = Ink2, lineHeight = 21.sp)
+                        Text(s("2  اختر «W Memo» من قائمة التطبيقات.", "2  Pick «W Memo» from the app list."), fontSize = 11.5.sp, color = Ink2, lineHeight = 21.sp)
+                        Text(s("3  فعّل «السماح بالوصول إلى الإشعارات».", "3  Turn on «Allow notification access»."), fontSize = 11.5.sp, color = Ink2, lineHeight = 21.sp)
                     }
                 }
             }
@@ -1254,7 +1254,7 @@ fun NotifAccessScreen(onBack: () -> Unit) {
                     },
                 contentAlignment = Alignment.Center
             ) {
-                Text("فتح الإعدادات", color = Color.White, fontSize = 14.5.sp, fontWeight = FontWeight.Bold)
+                Text(s("فتح الإعدادات", "Open settings"), color = Color.White, fontSize = 14.5.sp, fontWeight = FontWeight.Bold)
             }
         }
     }
@@ -1266,7 +1266,7 @@ fun BatteryScreen(onBack: () -> Unit) {
     val pm = ctx.getSystemService(PowerManager::class.java)
     val ignoring = pm != null && pm.isIgnoringBatteryOptimizations(ctx.packageName)
     Column(Modifier.fillMaxSize()) {
-        TopBackBar("تشغيل التنبيهات في الخلفية", onBack)
+        TopBackBar(s("تشغيل التنبيهات في الخلفية", "Keep reminders running in the background"), onBack)
         Column(
             Modifier
                 .fillMaxSize()
@@ -1284,14 +1284,14 @@ fun BatteryScreen(onBack: () -> Unit) {
                         Icon(Icons.Filled.BatteryAlert, contentDescription = null, tint = Blue, modifier = Modifier.size(31.dp))
                     }
                     Text(
-                        if (ignoring) "التنبيهات غير مقيّدة" else "تشغيل التنبيهات في الخلفية",
+                        if (ignoring) s("التنبيهات غير مقيّدة", "Reminders are unrestricted") else s("تشغيل التنبيهات في الخلفية", "Keep reminders running in the background"),
                         fontSize = 17.sp,
                         fontWeight = FontWeight.ExtraBold,
                         color = Ink,
                         modifier = Modifier.padding(top = 12.dp)
                     )
                     Text(
-                        "قد يؤجل أندرويد تنبيهات التطبيق أو يمنعها وهو مغلق. اسمح لـ W Memo بالعمل بلا قيود البطارية ليوصل التنبيه في وقته بالضبط.",
+                        s("قد يؤجل أندرويد تنبيهات التطبيق أو يمنعها وهو مغلق. اسمح لـ W Memo بالعمل بلا قيود البطارية ليوصل التنبيه في وقته بالضبط.", "Android may delay or block the app's reminders while it is closed. Let W Memo run without battery limits so reminders arrive exactly on time."),
                         fontSize = 12.5.sp,
                         color = Grey,
                         lineHeight = 21.sp,
@@ -1304,9 +1304,9 @@ fun BatteryScreen(onBack: () -> Unit) {
                             .background(Card2, RoundedCornerShape(14.dp))
                             .padding(horizontal = 14.dp, vertical = 10.dp)
                     ) {
-                        Text("1  اضغط «فتح الإعدادات».", fontSize = 11.5.sp, color = Ink2, lineHeight = 21.sp)
-                        Text("2  اختر «البطارية».", fontSize = 11.5.sp, color = Ink2, lineHeight = 21.sp)
-                        Text("3  اختر «بلا قيود».", fontSize = 11.5.sp, color = Ink2, lineHeight = 21.sp)
+                        Text(s("1  اضغط «فتح الإعدادات».", "1  Tap «Open settings»."), fontSize = 11.5.sp, color = Ink2, lineHeight = 21.sp)
+                        Text(s("2  اختر «البطارية».", "2  Tap «Battery»."), fontSize = 11.5.sp, color = Ink2, lineHeight = 21.sp)
+                        Text(s("3  اختر «بلا قيود».", "3  Choose «Unrestricted»."), fontSize = 11.5.sp, color = Ink2, lineHeight = 21.sp)
                     }
                 }
             }
@@ -1333,7 +1333,7 @@ fun BatteryScreen(onBack: () -> Unit) {
                 contentAlignment = Alignment.Center
             ) {
                 Text(
-                    if (ignoring) "الإعداد مفعّل بالفعل" else "فتح الإعدادات",
+                    if (ignoring) s("الإعداد مفعّل بالفعل", "Already enabled") else s("فتح الإعدادات", "Open settings"),
                     color = Color.White,
                     fontSize = 14.5.sp,
                     fontWeight = FontWeight.Bold

@@ -87,15 +87,15 @@ fun OnboardingScreen(onDone: () -> Unit) {
                 Text("W", color = Color.White, fontSize = 24.sp, fontWeight = FontWeight.ExtraBold)
             }
             Text(
-                "مرحباً في W Memo",
+                s("مرحباً في W Memo", "Welcome to W Memo"),
                 fontSize = 24.sp,
                 fontWeight = FontWeight.ExtraBold,
                 color = Ink,
                 modifier = Modifier.padding(top = 16.dp)
             )
             Text(
-                if (anyMissing) "بعض الصلاحيات مطلوبة قبل البدء. يمكنك السماح بها الآن أو تركها، وسنسألك عنها عند الحاجة فقط."
-                else "كل شيء جاهز. ابدأ الاستخدام.",
+                if (anyMissing) s("بعض الصلاحيات مطلوبة قبل البدء. يمكنك السماح بها الآن أو تركها، وسنسألك عنها عند الحاجة فقط.", "Some permissions are needed before you start. You can allow them now or leave them; we only ask when they are needed.")
+                else s("كل شيء جاهز. ابدأ الاستخدام.", "Everything is ready. Start using the app."),
                 fontSize = 13.sp,
                 color = Grey,
                 lineHeight = 22.sp,
@@ -104,10 +104,10 @@ fun OnboardingScreen(onDone: () -> Unit) {
 
             if (!r.notifications) PermissionCard(
                 Icons.Filled.Notifications,
-                "الإشعارات",
-                "لكي يصل التذكير في وقته.",
+                s("الإشعارات", "Notifications"),
+                s("لكي يصل التذكير في وقته.", "So the reminder arrives on time."),
                 r.notifications,
-                "السماح"
+                s("السماح", "Allow")
             ) {
                 if (Build.VERSION.SDK_INT >= 33) notifLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
                 else openFix(ctx, r)
@@ -116,10 +116,10 @@ fun OnboardingScreen(onDone: () -> Unit) {
             Spacer(Modifier.height(9.dp))
             PermissionCard(
                 Icons.Filled.Timer,
-                "التنبيهات الدقيقة",
-                "قد يؤخر أندرويد التذكير بدونها.",
+                s("التنبيهات الدقيقة", "Exact reminders"),
+                s("قد يؤخر أندرويد التذكير بدونها.", "Without it Android may delay the reminder."),
                 r.exact,
-                "السماح"
+                s("السماح", "Allow")
             ) {
                 try {
                     ctx.startActivity(
@@ -133,10 +133,10 @@ fun OnboardingScreen(onDone: () -> Unit) {
             Spacer(Modifier.height(9.dp))
             PermissionCard(
                 Icons.Filled.BatteryAlert,
-                "تحسين البطارية",
-                "قد يمنع توفير البطارية التنبيه والتطبيق مغلق.",
+                s("تحسين البطارية", "Battery optimisation"),
+                s("قد يمنع توفير البطارية التنبيه والتطبيق مغلق.", "Battery saving may block the reminder while the app is closed."),
                 r.battery,
-                "السماح"
+                s("السماح", "Allow")
             ) {
                 try {
                     ctx.startActivity(
@@ -153,10 +153,10 @@ fun OnboardingScreen(onDone: () -> Unit) {
             Spacer(Modifier.height(9.dp))
             PermissionCard(
                 Icons.Filled.NotificationsActive,
-                "سجل الإشعارات",
-                "صلاحية «الوصول إلى الإشعارات» لكي تظهر إشعارات تطبيقاتك في مكان واحد.",
+                s("سجل الإشعارات", "Notification log"),
+                s("صلاحية «الوصول إلى الإشعارات» لكي تظهر إشعارات تطبيقاتك في مكان واحد.", "The «notification access» permission, so your apps' notifications appear in one place."),
                 notifAccess,
-                "فتح الإعدادات"
+                s("فتح الإعدادات", "Open settings")
             ) {
                 try {
                     ctx.startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS))
@@ -166,7 +166,7 @@ fun OnboardingScreen(onDone: () -> Unit) {
             }
             Spacer(Modifier.height(14.dp))
             Text(
-                "إذا تركت صلاحية سجل الإشعارات، يبقى السجل فارغاً، ويمكنك تفعيلها لاحقاً من تبويب الإشعارات.",
+                s("إذا تركت صلاحية سجل الإشعارات، يبقى السجل فارغاً، ويمكنك تفعيلها لاحقاً من تبويب الإشعارات.", "If you skip notification access, the log stays empty; you can enable it later from the Notifications tab."),
                 fontSize = 11.5.sp,
                 color = Grey2,
                 lineHeight = 19.sp
@@ -186,7 +186,7 @@ fun OnboardingScreen(onDone: () -> Unit) {
                 },
             contentAlignment = Alignment.Center
         ) {
-            Text("ابدأ الاستخدام", color = Color.White, fontSize = 14.5.sp, fontWeight = FontWeight.Bold)
+            Text(s("ابدأ الاستخدام", "Start using the app"), color = Color.White, fontSize = 14.5.sp, fontWeight = FontWeight.Bold)
         }
     }
 }
@@ -224,7 +224,7 @@ private fun PermissionCard(
                 Text(sub, fontSize = 11.5.sp, color = Grey2, lineHeight = 18.sp, modifier = Modifier.padding(top = 1.dp))
             }
             if (granted) {
-                Text("مسموح", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = Green)
+                Text(s("مسموح", "Allowed"), fontSize = 12.sp, fontWeight = FontWeight.Bold, color = Green)
             } else {
                 Text(
                     action,

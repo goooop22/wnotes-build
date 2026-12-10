@@ -96,7 +96,7 @@ fun BrandBar(
     onSettings: () -> Unit,
     extra: @Composable (() -> Unit)? = null,
     icon: ImageVector = Icons.Filled.Settings,
-    desc: String = "الإعدادات"
+    desc: String = s("الإعدادات", "Settings")
 ) {
     FixedType {
     Row(
@@ -202,7 +202,7 @@ fun SwipeToDelete(
                     modifier = Modifier.size(20.dp)
                 )
                 Spacer(Modifier.width(7.dp))
-                Text("مسح", fontSize = 12.5.sp, fontWeight = FontWeight.Bold, color = Color.White)
+                Text(s("مسح", "Clear"), fontSize = 12.5.sp, fontWeight = FontWeight.Bold, color = Color.White)
             }
         }
         Box(
@@ -223,7 +223,7 @@ fun UndoBar(text: String, onUndo: () -> Unit) {
     ) {
         Text(text, fontSize = 12.sp, color = Ink2, modifier = Modifier.weight(1f))
         Text(
-            "تراجع",
+            s("تراجع", "Undo"),
             fontSize = 12.5.sp,
             fontWeight = FontWeight.Bold,
             color = Blue,
@@ -566,9 +566,9 @@ fun BottomBar(tab: Int, onTab: (Int) -> Unit) {
                 horizontalArrangement = Arrangement.SpaceEvenly,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                TabItem("المهام", Icons.Filled.TaskAlt, tab == 0) { onTab(0) }
-                TabItem("المذكرات", Icons.Filled.EditNote, tab == 1) { onTab(1) }
-                TabItem("الإشعارات", Icons.Filled.Notifications, tab == 2) { onTab(2) }
+                TabItem(s("المهام", "Tasks"), Icons.Filled.TaskAlt, tab == 0) { onTab(0) }
+                TabItem(s("المذكرات", "Notes"), Icons.Filled.EditNote, tab == 1) { onTab(1) }
+                TabItem(s("الإشعارات", "Notifications"), Icons.Filled.Notifications, tab == 2) { onTab(2) }
             }
         }
     }

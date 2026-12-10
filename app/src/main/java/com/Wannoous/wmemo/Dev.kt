@@ -72,7 +72,7 @@ private fun open(ctx: android.content.Context, url: String) {
 fun DevScreen(onBack: () -> Unit) {
     val ctx = LocalContext.current
     Column(Modifier.fillMaxSize()) {
-        TopBackBar("عن المطور", onBack)
+        TopBackBar(s("عن المطور", "About the developer"), onBack)
         Column(
             Modifier
                 .fillMaxSize()
@@ -94,7 +94,7 @@ fun DevScreen(onBack: () -> Unit) {
                 ) {
                     Image(
                         painter = painterResource(R.drawable.dev_skull),
-                        contentDescription = "شعار Wannoous",
+                        contentDescription = s("شعار Wannoous", "Wannoous logo"),
                         modifier = Modifier
                             .size(56.dp)
                             .clip(RoundedCornerShape(16.dp))
@@ -118,7 +118,7 @@ fun DevScreen(onBack: () -> Unit) {
                         )
                     }
                     Text(
-                        "كل الروابط",
+                        s("كل الروابط", "All links"),
                         fontSize = 11.5.sp,
                         color = Grey2,
                         maxLines = 1
@@ -127,7 +127,7 @@ fun DevScreen(onBack: () -> Unit) {
             }
 
             Text(
-                "تابعني",
+                s("تابعني", "Follow me"),
                 fontSize = 11.5.sp,
                 fontWeight = FontWeight.Bold,
                 color = Grey2,
@@ -135,13 +135,13 @@ fun DevScreen(onBack: () -> Unit) {
             )
             Row(horizontalArrangement = Arrangement.spacedBy(9.dp)) {
                 BrandTile(
-                    name = "واتساب",
+                    name = s("واتساب", "WhatsApp"),
                     icon = brandVector("whatsapp", WA_PATH, WA_COLOR),
                     color = WA_COLOR,
                     modifier = Modifier.weight(1f)
                 ) { open(ctx, "https://wa.me/Wannoous") }
                 BrandTile(
-                    name = "تليجرام",
+                    name = s("تليجرام", "Telegram"),
                     icon = brandVector("telegram", TG_PATH, TG_COLOR),
                     color = TG_COLOR,
                     modifier = Modifier.weight(1f)
@@ -150,7 +150,7 @@ fun DevScreen(onBack: () -> Unit) {
             Spacer(Modifier.height(9.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(9.dp)) {
                 BrandTile(
-                    name = "يوتيوب",
+                    name = s("يوتيوب", "YouTube"),
                     icon = brandVector("youtube", YT_PATH, YT_COLOR),
                     color = YT_COLOR,
                     modifier = Modifier.weight(1f)
@@ -159,7 +159,7 @@ fun DevScreen(onBack: () -> Unit) {
             }
 
             Text(
-                "الروابط تفتح في التطبيق المناسب على الهاتف.",
+                s("الروابط تفتح في التطبيق المناسب على الهاتف.", "Links open in the right app on your phone."),
                 fontSize = 11.5.sp,
                 color = Grey2,
                 lineHeight = 18.sp,
