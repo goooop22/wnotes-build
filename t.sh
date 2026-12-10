@@ -65,6 +65,7 @@ PYEOF
 
 taptext() { tapfind "$1" text; }
 tapdesc() { tapfind "$1" desc; }
+goback() { tapdesc "رجوع" || adb shell input keyevent 4; sleep 1; }
 type_text() {
   if [ "$HAVE_ADBK" = "1" ]; then
     adb shell am broadcast -a ADB_INPUT_TEXT --es msg "$1" >/dev/null 2>&1
@@ -83,7 +84,7 @@ tour() { # $1 = suffix
   shot "$s-02-task-editor"
   taptext "تاريخ آخر" 540 800
   shot "$s-03-date-picker"
-  back
+  goback
   taptext "اكتب عنوان المهمة" 540 380
   type_text "اختبار تنبيه"
   sleep 1
@@ -114,12 +115,12 @@ tour() { # $1 = suffix
   shot "$s-03h-after-save"
   t 540 580
   shot "$s-04-task-detail"
-  back
+  goback
   t 540 2280
   shot "$s-05-notes-list"
   t 540 550
   shot "$s-06-note-editor"
-  back
+  goback
   t 190 2280
   shot "$s-07-notifs-log"
   echo "== log rows"
@@ -128,10 +129,10 @@ tour() { # $1 = suffix
   sleep 1; shot "$s-07a1-detail-long"
   adb shell input swipe 540 1500 540 800 300
   sleep 1; shot "$s-07a2-detail-scrolled"
-  back
+  goback
   taptext "إشعار من تطبيق غير مثبت" 540 820
   sleep 1; shot "$s-07a3-detail-gone"
-  back
+  goback
   taptext "ابحث في الإشعارات" 540 400
   type_text "what"
   sleep 2; shot "$s-07b1-search-latin"
@@ -157,9 +158,9 @@ tour() { # $1 = suffix
   sleep 1.2; shot "$s-07f-app-order-drag"
   wait
   sleep 1; shot "$s-07g-app-order-after"
-  back
+  goback
   sleep 1; shot "$s-07h-app-order-exited"
-  back
+  goback
   taptext "مسح الكل" 700 560
   shot "$s-08-clear-dialog"
   taptext "إلغاء" 540 1500
@@ -167,7 +168,7 @@ tour() { # $1 = suffix
   shot "$s-09-log-settings"
   taptext "مسح تلقائي" 540 400
   shot "$s-09c-autoclear-picker"
-  back
+  goback
   taptext "استثناء تطبيق" 540 900
   sleep 3; shot "$s-09b-exclude-dialog"
   taptext "ابحث عن تطبيق" 540 700
@@ -185,21 +186,21 @@ tour() { # $1 = suffix
   sleep 1
   taptext "تم" 800 1400
   sleep 1
-  back
-  back
+  goback
+  goback
   t 540 2280
   t 157 211
   shot "$s-10-settings"
   taptext "التصنيفات" 540 674
   shot "$s-11-categories"
-  back
+  goback
   taptext "النسخ الاحتياطي" 540 890
   shot "$s-12-backup"
-  back
+  goback
   shot "$s-13-topbar-gear-only"
   t 157 211
   sleep 1; shot "$s-13b-settings-open"
-  back
+  goback
   t 540 2280
   holdswipe 950 550 320 550 6000 "$s-15-swipe-undo"
 }
@@ -329,8 +330,8 @@ echo "-- exported file:"
 adb shell "ls -1 '/sdcard/Download/W Notes/'" 2>&1 | tail -3
 echo "-- pinnedNote in the file:"
 adb shell "cat '/sdcard/Download/W Notes/'*.json" 2>/dev/null | grep -o 'pinnedNote[^,]*' | tail -2
-back
-back
+goback
+goback
 t 190 2280
 sleep 1; shot P-16-back-to-log
 

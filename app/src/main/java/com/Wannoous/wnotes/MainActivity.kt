@@ -426,7 +426,7 @@ fun TopBackBar(title: String, onBack: () -> Unit, action: @Composable (() -> Uni
             .padding(start = 6.dp, end = 18.dp, top = 6.dp, bottom = 2.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        RoundIconBtn(Icons.AutoMirrored.Filled.ArrowBack, onClick = onBack)
+        RoundIconBtn(Icons.AutoMirrored.Filled.ArrowBack, "رجوع", onBack)
         Spacer(Modifier.width(2.dp))
         Text(title, fontSize = 15.sp, fontWeight = FontWeight.ExtraBold, color = Ink)
         Spacer(Modifier.weight(1f))
