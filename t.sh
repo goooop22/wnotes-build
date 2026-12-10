@@ -5,8 +5,8 @@ PKG=com.Wannoous.wnotes
 APK=app/build/outputs/apk/release/app-release.apk
 shot() { adb exec-out screencap -p > "shots/$1.png"; echo "shot $1"; }
 t() { adb shell input tap $1 $2; sleep 2; }
-focus() { adb shell dumpsys window | grep -m1 mCurrentFocus; }
-holdswipe() { # x1 y1 x2 y2 dur name
+back() { adb shell input keyevent 4; sleep 2; }
+holdswipe() {
   adb shell input swipe $1 $2 $3 $4 $5 &
   local pid=$!
   sleep 1.2; shot "$6-a"
@@ -15,7 +15,7 @@ holdswipe() { # x1 y1 x2 y2 dur name
   wait $pid
   sleep 2; shot "$6-after"
 }
-taptext() { # text fallbackx fallbacky
+taptext() {
   adb shell uiautomator dump /sdcard/u.xml >/dev/null 2>&1
   adb shell cat /sdcard/u.xml > /tmp/u.xml 2>/dev/null
   local xy=$(python3 - "$1" <<'PY'
@@ -36,6 +36,52 @@ PY
   if [ -n "$xy" ]; then echo "tap '$1' at $xy"; adb shell input tap $xy; else echo "tap '$1' fallback"; adb shell input tap $2 $3; fi
   sleep 2
 }
+startapp() { adb shell am force-stop $PKG; adb shell am start -n $PKG/.MainActivity; sleep 7; }
+
+tour() { # $1 = suffix
+  local s=$1
+  startapp
+  shot "$s-01-tasks-list"
+  t 250 1862
+  shot "$s-02-task-editor"
+  taptext "تاريخ آخر" 540 800
+  shot "$s-03-date-picker"
+  back
+  back
+  t 540 580
+  shot "$s-04-task-detail"
+  back
+  t 540 2280
+  shot "$s-05-notes-list"
+  t 540 550
+  shot "$s-06-note-editor"
+  back
+  t 190 2280
+  shot "$s-07-notifs-log"
+  taptext "مسح الكل" 700 130
+  shot "$s-08-clear-dialog"
+  taptext "إلغاء" 540 1500
+  t 157 211
+  shot "$s-09-log-settings"
+  back
+  t 540 2280
+  t 157 211
+  shot "$s-10-settings"
+  taptext "التصنيفات" 540 674
+  shot "$s-11-categories"
+  back
+  taptext "النسخ الاحتياطي" 540 890
+  shot "$s-12-backup"
+  back
+  t 63 211
+  shot "$s-13-search-empty"
+  adb shell input text WNotes
+  sleep 2
+  shot "$s-14-search-results"
+  back
+  t 540 2280
+  holdswipe 950 550 320 550 6000 "$s-15-swipe-undo"
+}
 
 adb shell settings put global window_animation_scale 0
 adb shell settings put global transition_animation_scale 0
@@ -48,11 +94,10 @@ echo "== install"
 adb install -r "$APK" || exit 1
 adb shell am start -n $PKG/.MainActivity
 sleep 9
-focus
 t 540 2213
 sleep 2
 
-echo "== seed data"
+echo "== seed"
 adb root; adb wait-for-device; sleep 4
 adb shell am force-stop $PKG
 adb shell "rm -f /data/data/$PKG/databases/wnotes.db* /data/data/$PKG/databases/notif_log.db*"
@@ -69,51 +114,42 @@ adb shell "chmod 660 /data/data/$PKG/databases/wnotes.db /data/data/$PKG/databas
 adb shell "restorecon -R /data/data/$PKG/databases" 2>/dev/null
 adb unroot; adb wait-for-device; sleep 3
 
-echo "== LIGHT (follow system, system is light)"
-adb shell am start -n $PKG/.MainActivity
-sleep 8
-focus
-shot 01-tasks-light
-t 540 2280
-shot 02-notes-light
-t 190 2280
-shot 03-notifs-light
+echo "== TOUR LIGHT (follow system, system light)"
+tour L
 
-echo "== theme switch: same settings screen, dark"
+echo "== switch to DARK inside the app"
 t 540 2280
 t 157 211
-shot 20-settings-light
 taptext "داكن" 200 265
-shot 21-settings-dark
+shot D-00-settings-after-switch
+echo "== TOUR DARK"
+tour D
 
-echo "== whole app in dark from the in-app switch"
-adb shell input keyevent 4
-sleep 2
-shot 22-notes-dark
-t 190 2280
-shot 15-notifs-dark
-holdswipe 950 700 320 700 6000 sw-notifs-dark
-t 157 211
-shot 14-logsettings-dark
-
-echo "== back to light from the in-app switch"
-adb shell input keyevent 4
-sleep 2
+echo "== back to light inside the app"
 t 540 2280
 t 157 211
 taptext "فاتح" 555 265
-shot 24-settings-light-again
-adb shell input keyevent 4
-sleep 2
-shot 25-notes-light
-t 190 2280
-shot 26-notifs-light
-
-echo "== restore default (follow system)"
+shot L-00-settings-after-switch-light
 t 540 2280
 t 157 211
 taptext "زي النظام" 890 265
-shot 27-settings-system
+
+echo "== first run screen, light and dark"
+adb shell cmd uimode night no
+adb shell pm clear $PKG
+adb shell am start -n $PKG/.MainActivity
+sleep 6
+shot O-01-onboarding-light
+t 540 2213
+shot O-02-onboarding-light-step2
+adb shell cmd uimode night yes
+adb shell pm clear $PKG
+adb shell am start -n $PKG/.MainActivity
+sleep 6
+shot O-03-onboarding-dark
+t 540 2213
+shot O-04-onboarding-dark-step2
+adb shell cmd uimode night no
 
 adb logcat -d | grep -iE "FATAL|AndroidRuntime" | head -20
 echo "== done"
