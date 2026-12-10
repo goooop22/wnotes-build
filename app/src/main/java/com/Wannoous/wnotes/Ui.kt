@@ -86,6 +86,70 @@ fun BrandBar(onSearch: () -> Unit, onSettings: () -> Unit, extra: @Composable ((
 }
 
 @Composable
+fun SwipeToDelete(
+    shape: RoundedCornerShape = RoundedCornerShape(16.dp),
+    onDelete: () -> Unit,
+    content: @Composable () -> Unit
+) {
+    val state = rememberSwipeToDismissBoxState(
+        confirmValueChange = { v ->
+            if (v != SwipeToDismissBoxValue.Settled) {
+                onDelete()
+                true
+            } else false
+        }
+    )
+    SwipeToDismissBox(
+        state = state,
+        enableDismissFromStartToEnd = true,
+        enableDismissFromEndToStart = false,
+        backgroundContent = {
+            Box(
+                Modifier
+                    .fillMaxSize()
+                    .background(RedSolid, shape)
+                    .padding(horizontal = 18.dp),
+                contentAlignment = Alignment.CenterStart
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Icon(
+                        Icons.Filled.Delete,
+                        contentDescription = null,
+                        tint = Color.White,
+                        modifier = Modifier.size(20.dp)
+                    )
+                    Spacer(Modifier.width(7.dp))
+                    Text("مسح", fontSize = 12.5.sp, fontWeight = FontWeight.Bold, color = Color.White)
+                }
+            }
+        }
+    ) { content() }
+}
+
+@Composable
+fun UndoBar(text: String, onUndo: () -> Unit) {
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp, vertical = 6.dp)
+            .background(Card2, RoundedCornerShape(13.dp))
+            .padding(horizontal = 14.dp, vertical = 9.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(text, fontSize = 12.sp, color = Ink2, modifier = Modifier.weight(1f))
+        Text(
+            "تراجع",
+            fontSize = 12.5.sp,
+            fontWeight = FontWeight.Bold,
+            color = Blue,
+            modifier = Modifier
+                .clickable { onUndo() }
+                .padding(horizontal = 8.dp, vertical = 4.dp)
+        )
+    }
+}
+
+@Composable
 fun RoundIconBtn(icon: ImageVector, desc: String? = null, onClick: () -> Unit) {
     Box(
         modifier = Modifier

@@ -15,12 +15,34 @@ holdswipe() { # x1 y1 x2 y2 dur name
   wait $pid
   sleep 2; shot "$6-after"
 }
+taptext() { # text fallbackx fallbacky
+  adb shell uiautomator dump /sdcard/u.xml >/dev/null 2>&1
+  adb shell cat /sdcard/u.xml > /tmp/u.xml 2>/dev/null
+  local xy=$(python3 - "$1" <<'PY'
+import sys, re
+txt=sys.argv[1]
+try:
+    s=open('/tmp/u.xml',encoding='utf-8',errors='ignore').read()
+except Exception:
+    s=''
+out=''
+for m in re.finditer(r'text="([^"]*)"[^>]*bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', s):
+    if m.group(1).strip()==txt:
+        x1,y1,x2,y2=map(int,m.groups()[1:])
+        out='%d %d'%((x1+x2)//2,(y1+y2)//2); break
+print(out)
+PY
+)
+  if [ -n "$xy" ]; then echo "tap '$1' at $xy"; adb shell input tap $xy; else echo "tap '$1' fallback"; adb shell input tap $2 $3; fi
+  sleep 2
+}
 
 adb shell settings put global window_animation_scale 0
 adb shell settings put global transition_animation_scale 0
 adb shell settings put global animator_duration_scale 0
 adb shell settings put global hide_error_dialogs 1
 adb shell cmd notification allow_listener $PKG/$PKG.NotifListener
+adb shell cmd uimode night no
 
 echo "== install"
 adb install -r "$APK" || exit 1
@@ -47,7 +69,7 @@ adb shell "chmod 660 /data/data/$PKG/databases/wnotes.db /data/data/$PKG/databas
 adb shell "restorecon -R /data/data/$PKG/databases" 2>/dev/null
 adb unroot; adb wait-for-device; sleep 3
 
-echo "== LIGHT"
+echo "== LIGHT (follow system, system is light)"
 adb shell am start -n $PKG/.MainActivity
 sleep 8
 focus
@@ -57,33 +79,41 @@ shot 02-notes-light
 t 190 2280
 shot 03-notifs-light
 
-echo "== DARK"
-adb shell cmd uimode night yes
-sleep 3
-adb shell am force-stop $PKG
-adb shell am start -n $PKG/.MainActivity
-sleep 8
+echo "== theme switch: same settings screen, dark"
 t 540 2280
-shot 10-notes-dark
-holdswipe 950 500 320 500 6000 sw-notes-dark
+t 157 211
+shot 20-settings-light
+taptext "داكن" 200 265
+shot 21-settings-dark
 
-t 63 211
-shot 11-search-dark
-adb shell input text WNotes
-sleep 2
-shot 12-search-results-dark
+echo "== whole app in dark from the in-app switch"
 adb shell input keyevent 4
 sleep 2
-t 540 550
-shot 13-note-editor-dark
-adb shell input keyevent 4
-sleep 2
+shot 22-notes-dark
 t 190 2280
 shot 15-notifs-dark
 holdswipe 950 700 320 700 6000 sw-notifs-dark
 t 157 211
-shot 14-settings-dark
+shot 14-logsettings-dark
 
-adb shell cmd uimode night no
+echo "== back to light from the in-app switch"
+adb shell input keyevent 4
+sleep 2
+t 540 2280
+t 157 211
+taptext "فاتح" 555 265
+shot 24-settings-light-again
+adb shell input keyevent 4
+sleep 2
+shot 25-notes-light
+t 190 2280
+shot 26-notifs-light
+
+echo "== restore default (follow system)"
+t 540 2280
+t 157 211
+taptext "زي النظام" 890 265
+shot 27-settings-system
+
 adb logcat -d | grep -iE "FATAL|AndroidRuntime" | head -20
 echo "== done"

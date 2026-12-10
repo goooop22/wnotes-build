@@ -90,12 +90,12 @@ fun SettingsScreen(
         ) {
             Spacer(Modifier.height(16.dp))
             Text("المظهر", fontSize = 11.5.sp, fontWeight = FontWeight.Bold, color = Grey2, modifier = Modifier.padding(start = 6.dp, bottom = 6.dp))
-            SegRow(listOf("حسب النظام", "فاتح", "داكن"), themeMode) { onTheme(it) }
+            SegRow(listOf("زي النظام", "فاتح", "داكن"), themeMode) { onTheme(it) }
             Text(
                 when (themeMode) {
-                    1 -> "التطبيق فاتح دايمًا."
-                    2 -> "التطبيق داكن دايمًا."
-                    else -> "التطبيق بيتبع الوضع الداكن في الموبايل."
+                    1 -> "التطبيق فاتح دائمًا."
+                    2 -> "التطبيق داكن دائمًا."
+                    else -> "التطبيق يتبع وضع الهاتف."
                 },
                 fontSize = 11.sp,
                 color = Grey2,
@@ -105,7 +105,7 @@ fun SettingsScreen(
             Text("حجم الخط", fontSize = 11.5.sp, fontWeight = FontWeight.Bold, color = Grey2, modifier = Modifier.padding(start = 6.dp, top = 16.dp, bottom = 6.dp))
             SegRow(listOf("صغير", "عادي", "كبير", "أكبر"), fontStep) { onFont(it) }
             Text(
-                "بيكبر الخط في كل الشاشات: المهام والمذكرات والإشعارات والهيدر.",
+                "يكبّر الخط في كل الشاشات: المهام والمذكرات والإشعارات والعنوان العلوي.",
                 fontSize = 11.sp,
                 color = Grey2,
                 modifier = Modifier.padding(start = 6.dp, top = 6.dp)
