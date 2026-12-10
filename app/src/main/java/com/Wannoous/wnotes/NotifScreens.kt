@@ -151,9 +151,6 @@ fun NotifTab(db: Db, prefs: Prefs, ver: Int, bump: () -> Unit, nav: (Dest) -> Un
             }
         })
         BigTitle("الإشعارات", "كل إشعارات تطبيقاتك في مكان واحد")
-        if (!access) {
-            PermissionBanner("اسمح بقراءة الإشعارات ليظهر السجل") { nav(Dest.NotifAccess) }
-        }
         Surface(
             shape = RoundedCornerShape(15.dp),
             color = Color.White,
@@ -313,6 +310,9 @@ fun NotifTab(db: Db, prefs: Prefs, ver: Int, bump: () -> Unit, nav: (Dest) -> Un
                 }
                 }
             }
+        }
+        if (!access) {
+            PermissionBanner("اسمح بقراءة الإشعارات ليظهر السجل") { nav(Dest.NotifAccess) }
         }
         val del = lastDeleted
         if (del != null && undoLeft > 0) {
