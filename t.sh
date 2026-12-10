@@ -469,7 +469,12 @@ tour() { # $1 = prefix
   taptext "مرة"; sleep 1
   taptext "رياضة"; sleep 1; shot "$s-14g-task-editor-filled"
   adb shell input keyevent 4; sleep 2
-  t 540 2280; sleep 1
+  echo "== notes search"
+  t 540 2280; sleep 1; shot "$s-15a-notes-tab"
+  tapdesc "بحث في المذكرات"; sleep 2; shot "$s-15b-notes-search-open"
+  type_text "شراء"; sleep 2; shot "$s-15c-notes-search-results"
+  adb shell input keyevent 111; sleep 1
+  tapdesc "إغلاق البحث"; sleep 1; shot "$s-15d-notes-search-closed"
   taptext "قائمة مشتريات"
   shot "$s-15-note-editor"
   adb shell input keyevent 4; sleep 2

@@ -34,6 +34,8 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.PushPin
 import androidx.compose.material.icons.filled.EditNote
 import androidx.compose.material.icons.filled.Star
+import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.Icon
@@ -52,6 +54,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
@@ -374,18 +377,49 @@ fun NotesTab(db: Db, ver: Int, nav: (Dest) -> Unit, bump: () -> Unit) {
     val notes = remember(ver) { db.notes() }
     var delNote by remember { mutableStateOf<Note?>(null) }
     var undoLeft by remember { mutableIntStateOf(0) }
+    // Search stays out of the way until he asks for it, so the tab opens on the notes.
+    var searching by remember { mutableStateOf(false) }
+    var q by remember { mutableStateOf("") }
+    var qd by remember { mutableStateOf("") }
+    LaunchedEffect(q) {
+        if (q.isBlank()) {
+            qd = ""
+        } else {
+            kotlinx.coroutines.delay(140)
+            qd = q
+        }
+    }
+    val tokens = remember(qd) { queryTokens(qd) }
+    val hay = remember(notes) { notes.map { normAr(it.title + " " + it.body) } }
+    val shown = if (qd.isBlank()) notes else notes.filterIndexed { i, _ -> matchesAll(hay[i], tokens) }
+    BackHandler(enabled = searching) {
+        if (q.isNotEmpty()) q = "" else searching = false
+    }
     Column(Modifier.fillMaxSize()) {
-        BrandBar({ nav(Dest.Settings) })
+        BrandBar({ nav(Dest.Settings) }, extra = {
+            if (!searching) {
+                RoundIconBtn(Icons.Filled.Search, s("بحث في المذكرات", "Search notes")) { searching = true }
+            }
+        })
         BigTitle(s("المذكرات", "Notes"))
+        if (searching) {
+            NoteSearchBar(q, { q = it }) {
+                if (q.isNotEmpty()) q = "" else searching = false
+            }
+        }
         LazyColumn(
             modifier = Modifier.weight(1f),
             contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 10.dp, bottom = 116.dp),
             verticalArrangement = Arrangement.spacedBy(9.dp)
         ) {
-            if (notes.isEmpty()) {
-                item { EmptyLine(s("لا مذكرات بعد", "No notes yet")) }
+            if (shown.isEmpty()) {
+                item {
+                    EmptyLine(
+                        if (qd.isNotBlank()) s("لا نتائج", "No results") else s("لا مذكرات بعد", "No notes yet")
+                    )
+                }
             }
-            items(notes) { n ->
+            items(shown) { n ->
               SwipeToDelete(
                 shape = RoundedCornerShape(16.dp),
                 onDelete = {
@@ -450,6 +484,70 @@ fun NotesTab(db: Db, ver: Int, nav: (Dest) -> Unit, bump: () -> Unit) {
                 delNote = null
                 undoLeft = 0
                 bump()
+            }
+        }
+    }
+}
+
+@Composable
+fun NoteSearchBar(value: String, onChange: (String) -> Unit, onClose: () -> Unit) {
+    val fr = remember { androidx.compose.ui.focus.FocusRequester() }
+    LaunchedEffect(Unit) {
+        try { fr.requestFocus() } catch (e: Exception) { }
+    }
+    Surface(
+        shape = RoundedCornerShape(15.dp),
+        color = Card,
+        shadowElevation = 1.dp,
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp, vertical = 4.dp)
+    ) {
+        Row(
+            Modifier
+                .height(46.dp)
+                .padding(horizontal = 14.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Icon(Icons.Filled.Search, contentDescription = null, tint = Blue, modifier = Modifier.size(20.dp))
+            Spacer(Modifier.width(9.dp))
+            androidx.compose.foundation.text.BasicTextField(
+                value = value,
+                onValueChange = onChange,
+                singleLine = true,
+                textStyle = androidx.compose.ui.text.TextStyle(
+                    fontFamily = Cairo,
+                    fontSize = 13.sp,
+                    color = Ink,
+                    fontWeight = FontWeight.SemiBold
+                ),
+                modifier = Modifier.weight(1f).focusRequester(fr),
+                decorationBox = { inner ->
+                    if (value.isEmpty()) {
+                        Text(
+                            s("ابحث في المذكرات", "Search the notes"),
+                            color = Grey2,
+                            fontSize = 12.5.sp
+                        )
+                    }
+                    inner()
+                }
+            )
+            Spacer(Modifier.width(6.dp))
+            Box(
+                Modifier
+                    .size(30.dp)
+                    .clip(CircleShape)
+                    .background(Card2)
+                    .clickable { onClose() },
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    Icons.Filled.Close,
+                    contentDescription = s("إغلاق البحث", "Close the search"),
+                    tint = Grey2,
+                    modifier = Modifier.size(16.dp)
+                )
             }
         }
     }
