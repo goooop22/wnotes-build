@@ -30,6 +30,10 @@ class Prefs(ctx: Context) {
         get() = sp.getLong("last_backup", 0L)
         set(v) { sp.edit().putLong("last_backup", v).apply() }
 
+    var appOrder: List<String>
+        get() = (sp.getString("app_order", "") ?: "").split(",").filter { it.isNotBlank() }
+        set(v) { sp.edit().putString("app_order", v.joinToString(",")).apply() }
+
     fun excluded(): MutableSet<String> {
         val s = sp.getStringSet("excluded", null) ?: return mutableSetOf()
         return HashSet(s)

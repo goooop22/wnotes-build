@@ -9,6 +9,7 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -29,6 +30,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.DragHandle
+import androidx.compose.material.icons.filled.Apps
 import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.BatteryAlert
@@ -51,6 +54,8 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -59,8 +64,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -96,6 +103,18 @@ fun PillChip(text: String, on: Boolean, onClick: () -> Unit, caret: Boolean = fa
                 modifier = Modifier.size(18.dp)
             )
         }
+    }
+}
+
+@Composable
+fun AllAppsBadge() {
+    Box(
+        modifier = Modifier
+            .size(34.dp)
+            .background(Card2, RoundedCornerShape(11.dp)),
+        contentAlignment = Alignment.Center
+    ) {
+        Icon(Icons.Filled.Apps, contentDescription = null, tint = Grey2, modifier = Modifier.size(18.dp))
     }
 }
 
@@ -141,7 +160,7 @@ fun NotifTab(db: Db, prefs: Prefs, ver: Int, bump: () -> Unit, nav: (Dest) -> Un
     val log = remember { Log(ctx) }
     val access = remember(ver) { hasNotifAccess(ctx) }
     val all = remember(ver) { log.log() }
-    val apps = remember(ver) { log.logApps() }
+    val apps = remember(ver) { orderedApps(log.logApps(), prefs.appOrder) }
     val filtered = all.filter { r ->
         (appFilter == null || r.pkg == appFilter) &&
             (q.isBlank() || r.title.contains(q, true) || r.text.contains(q, true) || r.appLabel.contains(q, true))
@@ -209,13 +228,60 @@ fun NotifTab(db: Db, prefs: Prefs, ver: Int, bump: () -> Unit, nav: (Dest) -> Un
                 PillChip(appName, appFilter != null, caret = true) { appMenu = true }
                 DropdownMenu(expanded = appMenu, onDismissRequest = { appMenu = false }) {
                     DropdownMenuItem(
-                        text = { Text("كل التطبيقات", fontSize = 13.sp) },
+                        text = {
+                            Text(
+                                "كل التطبيقات",
+                                fontSize = 13.sp,
+                                color = Ink2,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        },
+                        leadingIcon = { AllAppsBadge() },
                         onClick = { appFilter = null; appMenu = false }
                     )
                     apps.forEach { pair ->
                         DropdownMenuItem(
-                            text = { Text(pair.second, fontSize = 13.sp) },
+                            text = {
+                                Text(
+                                    pair.second,
+                                    fontSize = 13.sp,
+                                    color = Ink2,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            },
+                            leadingIcon = { AppIcon(pair.first, pair.second) },
                             onClick = { appFilter = pair.first; appMenu = false }
+                        )
+                    }
+                    if (apps.isNotEmpty()) {
+                        DropdownMenuItem(
+                            text = {
+                                Text(
+                                    "ترتيب التطبيقات",
+                                    fontSize = 13.sp,
+                                    color = Ink2,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            },
+                            leadingIcon = {
+                                Box(
+                                    modifier = Modifier
+                                        .size(34.dp)
+                                        .background(Card2, RoundedCornerShape(11.dp)),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Icon(
+                                        Icons.Filled.DragHandle,
+                                        contentDescription = null,
+                                        tint = Grey2,
+                                        modifier = Modifier.size(18.dp)
+                                    )
+                                }
+                            },
+                            onClick = { appMenu = false; nav(Dest.AppOrder) }
                         )
                     }
                 }
@@ -366,6 +432,121 @@ fun NotifTab(db: Db, prefs: Prefs, ver: Int, bump: () -> Unit, nav: (Dest) -> Un
     }
 }
 
+fun orderedApps(apps: List<Pair<String, String>>, saved: List<String>): List<Pair<String, String>> {
+    if (saved.isEmpty()) return apps
+    val out = ArrayList<Pair<String, String>>(apps.size)
+    saved.forEach { p -> apps.firstOrNull { it.first == p }?.let { out.add(it) } }
+    apps.forEach { a -> if (out.none { it.first == a.first }) out.add(a) }
+    return out
+}
+
+@Composable
+fun AppOrderScreen(prefs: Prefs, onBack: () -> Unit, onChanged: () -> Unit) {
+    val ctx = LocalContext.current
+    val log = remember { Log(ctx) }
+    val apps = remember { orderedApps(log.logApps(), prefs.appOrder) }
+    var order by remember { mutableStateOf(apps) }
+    var dragPkg by remember { mutableStateOf<String?>(null) }
+    var acc by remember { mutableFloatStateOf(0f) }
+    val rowH = 58.dp
+    val step = with(LocalDensity.current) { rowH.toPx() }
+
+    Column(Modifier.fillMaxSize()) {
+        TopBackBar("ترتيب التطبيقات", onBack)
+        Text(
+            "اسحب التطبيق من مقبض الترتيب لتغيير مكانه. الترتيب يُحفظ ويظهر في قائمة الفلترة.",
+            fontSize = 11.5.sp,
+            color = Grey2,
+            lineHeight = 18.sp,
+            modifier = Modifier.padding(start = 18.dp, end = 18.dp, top = 4.dp)
+        )
+        Column(
+            Modifier
+                .fillMaxSize()
+                .verticalScroll(rememberScrollState())
+                .padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 24.dp)
+        ) {
+            if (order.isEmpty()) {
+                Text(
+                    "لا تطبيقات في السجل بعد.",
+                    fontSize = 13.sp,
+                    color = Grey,
+                    modifier = Modifier.padding(top = 8.dp)
+                )
+            }
+            order.forEach { pair ->
+                key(pair.first) {
+                    val on = dragPkg == pair.first
+                    Surface(
+                        shape = RoundedCornerShape(15.dp),
+                        color = if (on) Card2 else Card,
+                        shadowElevation = if (on) 6.dp else 1.dp,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(bottom = 6.dp)
+                            .pointerInput(pair.first) {
+                                detectDragGesturesAfterLongPress(
+                                    onDragStart = { dragPkg = pair.first; acc = 0f },
+                                    onDragEnd = {
+                                        dragPkg = null
+                                        acc = 0f
+                                        prefs.appOrder = order.map { it.first }
+                                        onChanged()
+                                    },
+                                    onDragCancel = { dragPkg = null; acc = 0f },
+                                    onDrag = { change, d ->
+                                        change.consume()
+                                        acc += d.y
+                                        val cur = order.indexOfFirst { it.first == pair.first }
+                                        if (cur >= 0) {
+                                            if (acc > step / 2f && cur < order.size - 1) {
+                                                val l = order.toMutableList()
+                                                l.add(cur + 1, l.removeAt(cur))
+                                                order = l
+                                                acc -= step
+                                            } else if (acc < -step / 2f && cur > 0) {
+                                                val l = order.toMutableList()
+                                                l.add(cur - 1, l.removeAt(cur))
+                                                order = l
+                                                acc += step
+                                            }
+                                        }
+                                    }
+                                )
+                            }
+                    ) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(rowH)
+                                .padding(horizontal = 12.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            AppIcon(pair.first, pair.second)
+                            Spacer(Modifier.width(11.dp))
+                            Text(
+                                pair.second,
+                                fontSize = 13.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                color = Ink2,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.weight(1f)
+                            )
+                            Icon(
+                                Icons.Filled.DragHandle,
+                                contentDescription = "مقبض الترتيب",
+                                tint = if (on) Blue else Grey2,
+                                modifier = Modifier.size(24.dp)
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
 @Composable
 fun LogSettingsScreen(prefs: Prefs, onBack: () -> Unit) {
     val ctx = LocalContext.current
@@ -508,7 +689,15 @@ fun LogSettingsScreen(prefs: Prefs, onBack: () -> Unit) {
                                     excluded = set
                                 }
                             )
-                            Text(pair.second, fontSize = 13.sp, color = Ink2)
+                            AppIcon(pair.first, pair.second)
+                            Spacer(Modifier.width(10.dp))
+                            Text(
+                                pair.second,
+                                fontSize = 13.sp,
+                                color = Ink2,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
                         }
                     }
                 }

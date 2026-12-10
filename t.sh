@@ -65,11 +65,23 @@ tour() { # $1 = suffix
   adb shell input keyevent 67
   sleep 1
   back
+  taptext "كل التطبيقات" 900 520
+  shot "$s-07c-app-menu"
+  taptext "ترتيب التطبيقات" 540 760
+  shot "$s-07d-app-order"
+  adb shell input swipe 540 474 540 300 3000 &
+  sleep 1.7; shot "$s-07e-app-order-drag"
+  wait
+  sleep 1; shot "$s-07f-app-order-after"
+  back
   taptext "مسح الكل" 700 560
   shot "$s-08-clear-dialog"
   taptext "إلغاء" 540 1500
   t 157 211
   shot "$s-09-log-settings"
+  taptext "استثناء تطبيق" 540 900
+  shot "$s-09b-exclude-dialog"
+  back
   back
   t 540 2280
   t 157 211
