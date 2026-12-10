@@ -25,11 +25,21 @@
 
         <TextView
             android:id="@+id/wtitle"
-            android:layout_width="wrap_content"
+            android:layout_width="0dp"
             android:layout_height="wrap_content"
+            android:layout_weight="1"
             android:text="مهام اليوم"
             android:textColor="#0F1420"
             android:textSize="14sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:id="@+id/wadd"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="＋ إضافة مهمة"
+            android:textColor="#2F5BE0"
+            android:textSize="12sp"
             android:textStyle="bold" />
 
         <TextView
@@ -114,10 +124,6 @@
             android:layout_weight="1" android:maxLines="1" android:ellipsize="end" android:textColor="#8A93A6"
             android:textSize="12sp" />
     </LinearLayout>
-
-    <TextView android:id="@+id/wadd" android:layout_width="match_parent" android:layout_height="wrap_content"
-        android:layout_marginTop="8dp" android:paddingTop="6dp" android:text="＋ إضافة مهمة"
-        android:textColor="#2F5BE0" android:textSize="12sp" android:textStyle="bold" />
 
     <!-- The section switch: one dot per section, the current one filled. -->
     <LinearLayout android:id="@+id/wdots" android:layout_width="match_parent" android:layout_height="wrap_content"

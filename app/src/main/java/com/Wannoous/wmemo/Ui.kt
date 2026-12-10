@@ -7,6 +7,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.absoluteOffset
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -318,7 +319,7 @@ fun SwipeToDelete(
             }
         }
         Box(
-            Modifier.offset { IntOffset(dx.floatValue.roundToInt(), 0) }
+            Modifier.absoluteOffset { IntOffset(dx.floatValue.roundToInt(), 0) }
         ) { content() }
     }
 }

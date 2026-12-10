@@ -187,6 +187,7 @@ class WidgetProvider : AppWidgetProvider() {
                 rv.setViewVisibility(R.id.wundo, View.GONE)
                 rv.setViewVisibility(R.id.wtitle, View.VISIBLE)
                 rv.setViewVisibility(R.id.wcount, View.GONE)
+                rv.setInt(R.id.wtitle, "setGravity", android.view.Gravity.CENTER)
                 rv.setTextViewText(R.id.wtitle, SECTION_TITLES[section])
                 rv.setViewPadding(R.id.wroot, dp(ctx, 10), dp(ctx, 8), dp(ctx, 10), dp(ctx, 8))
             } else {
@@ -194,6 +195,11 @@ class WidgetProvider : AppWidgetProvider() {
                 rv.setInt(R.id.wroot, "setGravity", android.view.Gravity.TOP)
                 rv.setViewVisibility(R.id.wdate, View.GONE)
                 rv.setViewVisibility(R.id.wtitle, View.VISIBLE)
+                rv.setInt(
+                    R.id.wtitle,
+                    "setGravity",
+                    android.view.Gravity.CENTER_VERTICAL or android.view.Gravity.START
+                )
                 rv.setTextViewText(R.id.wtitle, SECTION_TITLES[section])
                 rv.setViewVisibility(R.id.wadd, View.VISIBLE)
                 rv.setViewVisibility(R.id.wdots, View.GONE)
