@@ -290,7 +290,7 @@ fun BackupScreen(db: Db, prefs: Prefs, onBack: () -> Unit) {
     val catCount = remember(ver) { db.cats().size }
 
     val doExport: () -> Unit = {
-        val json = exportJson(db, log)
+        val json = exportJson(db, log, prefs)
         val name = "WNotes-" + SimpleDateFormat("yyyy-MM-dd-HHmm", Locale.US).format(Date()) + ".json"
         try {
             val values = ContentValues()
@@ -316,7 +316,7 @@ fun BackupScreen(db: Db, prefs: Prefs, onBack: () -> Unit) {
             try {
                 val text = ctx.contentResolver.openInputStream(uri)?.bufferedReader()?.use { it.readText() }
                 if (text != null) {
-                    val n = importJson(db, log, text)
+                    val n = importJson(db, log, prefs, text)
                     WidgetProvider.refreshAll(ctx)
                     ver++
                     info = "تم استيراد $n عنصراً."
@@ -390,7 +390,7 @@ fun BackupScreen(db: Db, prefs: Prefs, onBack: () -> Unit) {
                 Text(info, fontSize = 12.sp, color = Green, modifier = Modifier.padding(start = 6.dp, top = 10.dp))
             }
             Text(
-                "النسخة تشمل المهام والمذكرات والتصنيفات وسجل الإشعارات. تسألك عن المحتوى ومكان الحفظ قبل الكتابة.",
+                "النسخة تشمل المهام والمذكرات والتصنيفات وسجل الإشعارات والملاحظة المثبتة. تسألك عن المحتوى ومكان الحفظ قبل الكتابة.",
                 fontSize = 11.5.sp,
                 color = Grey2,
                 lineHeight = 18.sp,
@@ -434,7 +434,7 @@ fun BackupScreen(db: Db, prefs: Prefs, onBack: () -> Unit) {
     }
 }
 
-private fun exportJson(db: Db, log: Log): String {
+private fun exportJson(db: Db, log: Log, prefs: Prefs): String {
     val root = JSONObject()
     val tasks = JSONArray()
     db.tasks().forEach { t ->
@@ -477,10 +477,11 @@ private fun exportJson(db: Db, log: Log): String {
         logs.put(o)
     }
     root.put("notifications", logs)
+    root.put("pinnedNote", prefs.pinnedNote)
     return root.toString()
 }
 
-private fun importJson(db: Db, log: Log, text: String): Int {
+private fun importJson(db: Db, log: Log, prefs: Prefs, text: String): Int {
     var count = 0
     val root = JSONObject(text)
     val tasks = root.optJSONArray("tasks")
@@ -517,6 +518,10 @@ private fun importJson(db: Db, log: Log, text: String): Int {
             db.saveCat(Cat(0L, o.optString("name"), o.optInt("color", 0xFF2F5BE0.toInt()), i))
             count++
         }
+    }
+    if (root.has("pinnedNote")) {
+        val pv = root.optString("pinnedNote").trim()
+        if (pv.isNotBlank()) prefs.pinnedNote = pv
     }
     val logs = root.optJSONArray("notifications")
     if (logs != null) {
