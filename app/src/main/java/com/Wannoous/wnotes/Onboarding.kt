@@ -31,6 +31,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -40,6 +41,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -50,7 +54,14 @@ fun OnboardingScreen(onDone: () -> Unit) {
     val ctx = LocalContext.current
     val prefs = remember { Prefs(ctx) }
     var tick by remember { mutableStateOf(0) }
-    val r = readiness(ctx)
+    val owner = LocalLifecycleOwner.current
+    DisposableEffect(owner) {
+        val obs = LifecycleEventObserver { _, e -> if (e == Lifecycle.Event.ON_RESUME) tick++ }
+        owner.lifecycle.addObserver(obs)
+        onDispose { owner.lifecycle.removeObserver(obs) }
+    }
+    val r = remember(tick) { readiness(ctx) }
+    val anyMissing = !r.notifications || !r.exact || !r.battery
     val notifLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { tick++ }
 
     Column(
@@ -81,14 +92,15 @@ fun OnboardingScreen(onDone: () -> Unit) {
                 modifier = Modifier.padding(top = 16.dp)
             )
             Text(
-                "ثلاث صلاحيات سريعة قبل ما تبدأ. تقدر تسمح دلوقتي أو تسيبها، وهنسألك وقت الحاجة بس.",
+                if (anyMissing) "كام صلاحية قبل ما تبدأ. تقدر تسمح دلوقتي أو تسيبها، وهنسألك وقت الحاجة بس."
+                else "كل حاجة جاهزة. ابدأ الاستخدام.",
                 fontSize = 13.sp,
                 color = Grey,
                 lineHeight = 22.sp,
                 modifier = Modifier.padding(top = 6.dp, bottom = 14.dp)
             )
 
-            PermissionCard(
+            if (!r.notifications) PermissionCard(
                 Icons.Filled.Notifications,
                 "الإشعارات",
                 "عشان التذكير يوصل في وقته.",
@@ -98,6 +110,7 @@ fun OnboardingScreen(onDone: () -> Unit) {
                 if (Build.VERSION.SDK_INT >= 33) notifLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
                 else openFix(ctx, r)
             }
+            if (!r.exact) {
             Spacer(Modifier.height(9.dp))
             PermissionCard(
                 Icons.Filled.Timer,
@@ -113,6 +126,8 @@ fun OnboardingScreen(onDone: () -> Unit) {
                 } catch (e: Exception) {
                 }
             }
+            }
+            if (!r.battery) {
             Spacer(Modifier.height(9.dp))
             PermissionCard(
                 Icons.Filled.BatteryAlert,
@@ -130,6 +145,7 @@ fun OnboardingScreen(onDone: () -> Unit) {
                     )
                 } catch (e: Exception) {
                 }
+            }
             }
             Spacer(Modifier.height(14.dp))
             Text(

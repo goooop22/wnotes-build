@@ -45,6 +45,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -52,10 +53,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -77,6 +80,7 @@ fun AppRoot() {
     val ctx = LocalContext.current
     val prefs = remember { Prefs(ctx) }
     var themeMode by remember { mutableIntStateOf(prefs.themeMode) }
+    var fontStep by remember { mutableIntStateOf(prefs.fontStep) }
     val dark = when (themeMode) {
         1 -> false
         2 -> true
@@ -92,19 +96,38 @@ fun AppRoot() {
         c.isAppearanceLightStatusBars = !dark
         c.isAppearanceLightNavigationBars = !dark
     }
+    val base = LocalDensity.current
+    val scale = when (fontStep) {
+        0 -> 0.9f
+        2 -> 1.15f
+        3 -> 1.3f
+        else -> 1f
+    }
     WNotesTheme(dark) {
         CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
-            AppContent(themeMode) { mode ->
-                themeMode = mode
-                prefs.themeMode = mode
-                WidgetProvider.refreshAll(ctx)
+            CompositionLocalProvider(
+                LocalDensity provides Density(base.density, base.fontScale * scale)
+            ) {
+                AppContent(
+                    themeMode,
+                    onTheme = { mode ->
+                        themeMode = mode
+                        prefs.themeMode = mode
+                        WidgetProvider.refreshAll(ctx)
+                    },
+                    fontStep = fontStep,
+                    onFont = { step ->
+                        fontStep = step
+                        prefs.fontStep = step
+                    }
+                )
             }
         }
     }
 }
 
 @Composable
-fun AppContent(themeMode: Int, onTheme: (Int) -> Unit) {
+fun AppContent(themeMode: Int, onTheme: (Int) -> Unit, fontStep: Int, onFont: (Int) -> Unit) {
     val ctx = LocalContext.current
     val db = remember { Db(ctx) }
     val prefs = remember { Prefs(ctx) }
@@ -127,20 +150,32 @@ fun AppContent(themeMode: Int, onTheme: (Int) -> Unit) {
         return
     }
 
-    BackHandler(enabled = dest != Dest.Root) { dest = Dest.Root }
+    // Back stack: every screen is pushed, and back pops to where it came from.
+    val hist = remember { mutableStateListOf<Dest>() }
+    val go: (Dest) -> Unit = { d ->
+        if (d != dest) hist.add(dest)
+        dest = d
+    }
+    val back: () -> Unit = {
+        dest = if (hist.isNotEmpty()) hist.removeAt(hist.lastIndex) else Dest.Root
+    }
+
+    BackHandler(enabled = dest != Dest.Root || tab != 0) {
+        if (dest != Dest.Root) back() else tab = 0
+    }
 
     when (val d = dest) {
-        Dest.Root -> RootScaffold(db, prefs, tab, { tab = it }, ver, bump) { dest = it }
-        is Dest.TaskEdit -> TaskEditScreen(db, d.id, ver, { dest = Dest.Root }, { bump(); dest = Dest.Root }) { dest = it }
-        is Dest.TaskDetail -> TaskDetailScreen(db, d.id, ver, { dest = Dest.Root }, { bump(); dest = Dest.Root }) { dest = it }
-        is Dest.NoteEdit -> NoteEditScreen(db, d.id, { dest = Dest.Root }, { bump(); dest = Dest.Root })
-        Dest.Search -> SearchScreen(db, { dest = Dest.Root }) { dest = it }
-        Dest.Cats -> CatsScreen(db, { dest = Dest.Root }) { bump() }
-        Dest.LogSettings -> LogSettingsScreen(prefs, { dest = Dest.Root })
-        Dest.Backup -> BackupScreen(db, prefs, { dest = Dest.Root })
-        Dest.Settings -> SettingsScreen(db, prefs, themeMode, onTheme, { dest = Dest.Root }) { dest = it }
-        Dest.NotifAccess -> NotifAccessScreen({ dest = Dest.Settings })
-        Dest.Battery -> BatteryScreen({ dest = Dest.Settings })
+        Dest.Root -> RootScaffold(db, prefs, tab, { tab = it }, ver, bump, go)
+        is Dest.TaskEdit -> TaskEditScreen(db, d.id, ver, back, { bump(); dest = Dest.Root }, go)
+        is Dest.TaskDetail -> TaskDetailScreen(db, d.id, ver, back, { bump(); dest = Dest.Root }, go)
+        is Dest.NoteEdit -> NoteEditScreen(db, d.id, back, { bump(); dest = Dest.Root })
+        Dest.Search -> SearchScreen(db, back, go)
+        Dest.Cats -> CatsScreen(db, back) { bump() }
+        Dest.LogSettings -> LogSettingsScreen(prefs, back)
+        Dest.Backup -> BackupScreen(db, prefs, back)
+        Dest.Settings -> SettingsScreen(db, prefs, themeMode, onTheme, fontStep, onFont, back, go)
+        Dest.NotifAccess -> NotifAccessScreen(back)
+        Dest.Battery -> BatteryScreen(back)
     }
 }
 

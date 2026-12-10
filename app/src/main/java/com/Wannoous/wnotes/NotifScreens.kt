@@ -319,32 +319,6 @@ fun LogSettingsScreen(prefs: Prefs, onBack: () -> Unit) {
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = 16.dp)
         ) {
-            val ready = readiness(ctx)
-            Row(
-                Modifier
-                    .fillMaxWidth()
-                    .padding(start = 6.dp, end = 6.dp, bottom = 10.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(
-                    if (ready.ok) "الصلاحيات مكتملة" else "ناقص: " + ready.issues().joinToString("، "),
-                    fontSize = 11.5.sp,
-                    color = if (ready.ok) Grey2 else WarnIcon,
-                    lineHeight = 17.sp,
-                    modifier = Modifier.weight(1f)
-                )
-                if (!ready.ok) {
-                    Text(
-                        "إصلاح",
-                        fontSize = 11.5.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = Blue,
-                        modifier = Modifier
-                            .clickable { openFix(ctx, ready) }
-                            .padding(4.dp)
-                    )
-                }
-            }
             SettingRow(Icons.Filled.Timer, "مسح تلقائي", if (auto) "مفعّل" else "غير مفعّل") {
                 Switch(checked = auto, onCheckedChange = {
                     auto = it
@@ -369,6 +343,33 @@ fun LogSettingsScreen(prefs: Prefs, onBack: () -> Unit) {
                 lineHeight = 18.sp,
                 modifier = Modifier.padding(start = 6.dp, top = 10.dp)
             )
+            val ready = readiness(ctx)
+            if (!ready.ok) {
+                Row(
+                    Modifier
+                        .fillMaxWidth()
+                        .padding(start = 6.dp, end = 6.dp, top = 14.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        "ناقص: " + ready.issues().joinToString("، "),
+                        fontSize = 11.sp,
+                        color = WarnIcon,
+                        lineHeight = 17.sp,
+                        modifier = Modifier.weight(1f)
+                    )
+                    Text(
+                        "إصلاح",
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = Blue,
+                        modifier = Modifier
+                            .clickable { openFix(ctx, ready) }
+                            .padding(4.dp)
+                    )
+                }
+            }
+            Spacer(Modifier.height(24.dp))
         }
     }
 
