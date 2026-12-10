@@ -39,6 +39,12 @@ PYEOF
   sleep 2
 }
 
+echo "== quiet the system dialogs"
+adb shell settings put global hide_error_dialogs 1
+adb shell settings put global window_animation_scale 0
+adb shell settings put global transition_animation_scale 0
+adb shell settings put global animator_duration_scale 0
+
 echo "== install"
 adb install -r -g "$APK" || exit 1
 
@@ -61,7 +67,10 @@ adb shell "restorecon -R /data/data/$PKG/shared_prefs" >/dev/null 2>&1
 adb unroot >/dev/null 2>&1; adb wait-for-device; sleep 2
 
 echo "== launch"
-adb shell am start -n $PKG/.MainActivity >/dev/null; sleep 6
+# The launcher ANR dialog covers the app and swallows every tap; drop it before starting.
+adb shell am force-stop com.google.android.apps.nexuslauncher >/dev/null 2>&1
+adb shell am start -n $PKG/.MainActivity >/dev/null; sleep 8
+adb shell input keyevent 4 >/dev/null 2>&1; sleep 1
 shot 01-tasks
 
 echo "== make a note so there is something to swipe"
