@@ -135,7 +135,17 @@ fun TaskEditScreen(db: Db, id: Long, ver: Int, onBack: () -> Unit, onSaved: () -
     var readyTick by remember { mutableIntStateOf(0) }
     val lifeOwner = LocalLifecycleOwner.current
     DisposableEffect(lifeOwner) {
-        val obs = LifecycleEventObserver { _, e -> if (e == Lifecycle.Event.ON_RESUME) readyTick++ }
+        val obs = LifecycleEventObserver { _, e ->
+            if (e == Lifecycle.Event.ON_RESUME) {
+                readyTick++
+                // He went and granted it: the dialog has done its job, so the save finishes
+                // instead of sitting there waiting for a tap.
+                if (askPerm && readiness(ctx).ok) {
+                    askPerm = false
+                    onSaved()
+                }
+            }
+        }
         lifeOwner.lifecycle.addObserver(obs)
         onDispose { lifeOwner.lifecycle.removeObserver(obs) }
     }
