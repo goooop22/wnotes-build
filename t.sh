@@ -1,7 +1,7 @@
 #!/bin/bash
 mkdir -p shots
 exec > >(tee vlog.txt) 2>&1
-PKG=com.Wannoous.wnotes
+PKG=com.Wannoous.wmemo
 APK=app/build/outputs/apk/release/app-release.apk
 shot() { adb exec-out screencap -p > "shots/$1.png"; echo "shot $1"; }
 t() { adb shell input tap $1 $2; sleep 2; }

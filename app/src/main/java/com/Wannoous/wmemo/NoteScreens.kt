@@ -1,4 +1,4 @@
-package com.Wannoous.wnotes
+package com.Wannoous.wmemo
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable

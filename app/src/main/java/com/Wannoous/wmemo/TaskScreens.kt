@@ -1,4 +1,4 @@
-package com.Wannoous.wnotes
+package com.Wannoous.wmemo
 
 import android.app.DatePickerDialog
 import android.app.TimePickerDialog

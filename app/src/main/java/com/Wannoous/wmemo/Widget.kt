@@ -1,4 +1,4 @@
-package com.Wannoous.wnotes
+package com.Wannoous.wmemo
 
 import android.app.PendingIntent
 import android.appwidget.AppWidgetManager
@@ -34,8 +34,8 @@ class WidgetProvider : AppWidgetProvider() {
     }
 
     companion object {
-        const val ACTION_DONE = "com.Wannoous.wnotes.WIDGET_DONE"
-        const val ACTION_ADD = "com.Wannoous.wnotes.ADD_TASK"
+        const val ACTION_DONE = "com.Wannoous.wmemo.WIDGET_DONE"
+        const val ACTION_ADD = "com.Wannoous.wmemo.ADD_TASK"
 
         fun refreshAll(ctx: Context) {
             try {

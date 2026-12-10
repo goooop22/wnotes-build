@@ -59,7 +59,7 @@
             android:label="@string/widget_label">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
-                <action android:name="com.Wannoous.wnotes.WIDGET_DONE" />
+                <action android:name="com.Wannoous.wmemo.WIDGET_DONE" />
             </intent-filter>
             <meta-data
                 android:name="android.appwidget.provider"

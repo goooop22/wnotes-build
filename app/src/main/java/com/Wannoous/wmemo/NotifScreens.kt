@@ -1,4 +1,4 @@
-package com.Wannoous.wnotes
+package com.Wannoous.wmemo
 
 import android.content.Context
 import android.content.Intent

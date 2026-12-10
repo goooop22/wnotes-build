@@ -5,11 +5,11 @@ plugins {
 }
 
 android {
-    namespace = "com.Wannoous.wnotes"
+    namespace = "com.Wannoous.wmemo"
     compileSdk = 34
 
     defaultConfig {
-        applicationId = "com.Wannoous.wnotes"
+        applicationId = "com.Wannoous.wmemo"
         minSdk = 30
         targetSdk = 34
         versionCode = 1

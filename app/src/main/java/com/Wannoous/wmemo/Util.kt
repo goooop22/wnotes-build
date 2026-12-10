@@ -1,4 +1,4 @@
-package com.Wannoous.wnotes
+package com.Wannoous.wmemo
 
 import java.text.SimpleDateFormat
 import java.util.Calendar
