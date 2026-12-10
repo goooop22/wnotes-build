@@ -153,7 +153,7 @@ fun NotifTab(db: Db, prefs: Prefs, ver: Int, bump: () -> Unit, nav: (Dest) -> Un
         BigTitle("الإشعارات", "كل إشعارات تطبيقاتك في مكان واحد")
         Surface(
             shape = RoundedCornerShape(15.dp),
-            color = Color.White,
+            color = Card,
             shadowElevation = 1.dp,
             modifier = Modifier
                 .fillMaxWidth()

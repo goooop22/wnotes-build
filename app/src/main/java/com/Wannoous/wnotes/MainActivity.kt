@@ -358,7 +358,7 @@ fun NotesTab(db: Db, ver: Int, nav: (Dest) -> Unit, bump: () -> Unit) {
               ) {
                 Surface(
                     shape = RoundedCornerShape(16.dp),
-                    color = Color.White,
+                    color = Card,
                     shadowElevation = 1.dp,
                     modifier = Modifier
                         .fillMaxWidth()

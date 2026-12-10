@@ -50,7 +50,7 @@ import java.util.Calendar
 private fun DatePickButton(text: String, icon: androidx.compose.ui.graphics.vector.ImageVector, onClick: () -> Unit) {
     Surface(
         shape = RoundedCornerShape(16.dp),
-        color = Color.White,
+        color = Card,
         shadowElevation = 1.dp,
         modifier = Modifier
             .fillMaxWidth()
@@ -575,7 +575,7 @@ fun TaskDetailScreen(
 private fun QuickDate(text: String, icon: androidx.compose.ui.graphics.vector.ImageVector, modifier: Modifier, onClick: () -> Unit) {
     Surface(
         shape = RoundedCornerShape(14.dp),
-        color = Color.White,
+        color = Card,
         shadowElevation = 1.dp,
         modifier = modifier.clickable { onClick() }
     ) {

@@ -108,7 +108,7 @@ fun NoteEditScreen(db: Db, id: Long, onBack: () -> Unit, onSaved: () -> Unit) {
         if (findOpen) {
             Surface(
                 shape = RoundedCornerShape(14.dp),
-                color = Color.White,
+                color = Card,
                 shadowElevation = 1.dp,
                 modifier = Modifier
                     .fillMaxWidth()

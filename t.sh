@@ -29,7 +29,6 @@ sleep 9
 focus
 t 540 2213
 sleep 2
-shot 00-first-run
 
 echo "== seed data"
 adb root; adb wait-for-device; sleep 4
@@ -43,7 +42,6 @@ adb shell "mkdir -p /data/data/$PKG/databases"
 adb shell "cp /data/local/tmp/wnotes.db /data/data/$PKG/databases/wnotes.db"
 adb shell "cp /data/local/tmp/notif_log.db /data/data/$PKG/databases/notif_log.db"
 APPUID=$(adb shell stat -c %u /data/data/$PKG/databases | tr -d '\r')
-echo "app uid $APPUID"
 adb shell "chown $APPUID:$APPUID /data/data/$PKG/databases/wnotes.db /data/data/$PKG/databases/notif_log.db"
 adb shell "chmod 660 /data/data/$PKG/databases/wnotes.db /data/data/$PKG/databases/notif_log.db"
 adb shell "restorecon -R /data/data/$PKG/databases" 2>/dev/null
@@ -54,18 +52,10 @@ adb shell am start -n $PKG/.MainActivity
 sleep 8
 focus
 shot 01-tasks-light
-holdswipe 950 470 320 470 6000 sw-tasks-light-1
-holdswipe 950 760 320 760 6000 sw-tasks-light-2
-
 t 540 2280
 shot 02-notes-light
-holdswipe 950 500 320 500 6000 sw-notes-light-1
-holdswipe 950 760 320 760 6000 sw-notes-light-2
-
 t 190 2280
 shot 03-notifs-light
-holdswipe 950 500 320 500 6000 sw-notifs-light-1
-holdswipe 950 780 320 780 6000 sw-notifs-light-2
 
 echo "== DARK"
 adb shell cmd uimode night yes
@@ -73,20 +63,23 @@ sleep 3
 adb shell am force-stop $PKG
 adb shell am start -n $PKG/.MainActivity
 sleep 8
-focus
-shot 04-tasks-dark
-holdswipe 950 470 320 470 6000 sw-tasks-dark-1
-holdswipe 950 760 320 760 6000 sw-tasks-dark-2
-
 t 540 2280
-shot 05-notes-dark
-holdswipe 950 500 320 500 6000 sw-notes-dark-1
-holdswipe 950 760 320 760 6000 sw-notes-dark-2
+shot 10-notes-dark
+holdswipe 950 500 320 500 6000 sw-notes-dark
 
-t 190 2280
-shot 06-notifs-dark
-holdswipe 950 500 320 500 6000 sw-notifs-dark-1
-holdswipe 950 780 320 780 6000 sw-notifs-dark-2
+t 63 211
+shot 11-search-dark
+adb shell input text WNotes
+sleep 2
+shot 12-search-results-dark
+adb shell input keyevent 4
+sleep 2
+t 540 550
+shot 13-note-editor-dark
+adb shell input keyevent 4
+sleep 2
+t 157 211
+shot 14-settings-dark
 
 adb shell cmd uimode night no
 adb logcat -d | grep -iE "FATAL|AndroidRuntime" | head -20

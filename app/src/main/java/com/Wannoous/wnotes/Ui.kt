@@ -68,13 +68,9 @@ fun BrandBar(onSearch: () -> Unit, onSettings: () -> Unit, extra: @Composable ((
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(start = 6.dp, end = 16.dp, top = 6.dp, bottom = 2.dp),
+            .padding(start = 16.dp, end = 6.dp, top = 6.dp, bottom = 2.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        RoundIconBtn(Icons.Filled.Search, "بحث", onSearch)
-        RoundIconBtn(Icons.Filled.Settings, "الإعدادات", onSettings)
-        if (extra != null) extra()
-        Spacer(Modifier.weight(1f))
         Text(
             buildAnnotatedString {
                 withStyle(SpanStyle(color = Ink, fontWeight = FontWeight.ExtraBold)) { append("W ") }
@@ -82,79 +78,10 @@ fun BrandBar(onSearch: () -> Unit, onSettings: () -> Unit, extra: @Composable ((
             },
             fontSize = 19.sp
         )
-        Spacer(Modifier.width(9.dp))
-        Box(
-            modifier = Modifier
-                .size(34.dp)
-                .background(Blue, RoundedCornerShape(10.dp)),
-            contentAlignment = Alignment.Center
-        ) {
-            Text("W", color = Color.White, fontWeight = FontWeight.ExtraBold, fontSize = 18.sp)
-        }
-    }
-}
-
-@Composable
-fun SwipeToDelete(
-    shape: RoundedCornerShape = RoundedCornerShape(16.dp),
-    onDelete: () -> Unit,
-    content: @Composable () -> Unit
-) {
-    val state = rememberSwipeToDismissBoxState(
-        confirmValueChange = { v ->
-            if (v != SwipeToDismissBoxValue.Settled) {
-                onDelete()
-                true
-            } else false
-        }
-    )
-    SwipeToDismissBox(
-        state = state,
-        enableDismissFromStartToEnd = true,
-        enableDismissFromEndToStart = false,
-        backgroundContent = {
-            Box(
-                Modifier
-                    .fillMaxSize()
-                    .background(RedSolid, shape)
-                    .padding(horizontal = 18.dp),
-                contentAlignment = Alignment.CenterStart
-            ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(
-                        Icons.Filled.Delete,
-                        contentDescription = null,
-                        tint = Color.White,
-                        modifier = Modifier.size(20.dp)
-                    )
-                    Spacer(Modifier.width(7.dp))
-                    Text("مسح", fontSize = 12.5.sp, fontWeight = FontWeight.Bold, color = Color.White)
-                }
-            }
-        }
-    ) { content() }
-}
-
-@Composable
-fun UndoBar(text: String, onUndo: () -> Unit) {
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 6.dp)
-            .background(Card2, RoundedCornerShape(13.dp))
-            .padding(horizontal = 14.dp, vertical = 9.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Text(text, fontSize = 12.sp, color = Ink2, modifier = Modifier.weight(1f))
-        Text(
-            "تراجع",
-            fontSize = 12.5.sp,
-            fontWeight = FontWeight.Bold,
-            color = Blue,
-            modifier = Modifier
-                .clickable { onUndo() }
-                .padding(horizontal = 8.dp, vertical = 4.dp)
-        )
+        Spacer(Modifier.weight(1f))
+        if (extra != null) extra()
+        RoundIconBtn(Icons.Filled.Settings, "الإعدادات", onSettings)
+        RoundIconBtn(Icons.Filled.Search, "بحث", onSearch)
     }
 }
 
@@ -338,7 +265,7 @@ fun SettingRow(
 ) {
     Surface(
         shape = RoundedCornerShape(16.dp),
-        color = Color.White,
+        color = Card,
         shadowElevation = 1.dp,
         modifier = Modifier
             .fillMaxWidth()
@@ -409,7 +336,7 @@ fun FieldLabel(text: String) {
 fun FieldRow(text: String, icon: ImageVector?, onClick: () -> Unit) {
     Surface(
         shape = RoundedCornerShape(16.dp),
-        color = Color.White,
+        color = Card,
         shadowElevation = 1.dp,
         modifier = Modifier
             .fillMaxWidth()

@@ -151,7 +151,7 @@ fun CatsScreen(db: Db, onBack: () -> Unit, onChange: () -> Unit) {
             cats.forEach { c ->
                 Surface(
                     shape = RoundedCornerShape(16.dp),
-                    color = Color.White,
+                    color = Card,
                     shadowElevation = 1.dp,
                     modifier = Modifier
                         .fillMaxWidth()
@@ -552,7 +552,7 @@ fun SearchScreen(db: Db, onBack: () -> Unit, nav: (Dest) -> Unit) {
         TopBackBar("البحث", onBack)
         Surface(
             shape = RoundedCornerShape(15.dp),
-            color = Color.White,
+            color = Card,
             shadowElevation = 1.dp,
             modifier = Modifier
                 .fillMaxWidth()
@@ -599,7 +599,7 @@ fun SearchScreen(db: Db, onBack: () -> Unit, nav: (Dest) -> Unit) {
                 items(notes) { n ->
                     Surface(
                         shape = RoundedCornerShape(16.dp),
-                        color = Color.White,
+                        color = Card,
                         shadowElevation = 1.dp,
                         modifier = Modifier
                             .fillMaxWidth()
