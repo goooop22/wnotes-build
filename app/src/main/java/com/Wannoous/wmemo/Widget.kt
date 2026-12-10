@@ -128,6 +128,12 @@ class WidgetProvider : AppWidgetProvider() {
             val opts = try { mgr.getAppWidgetOptions(id) } catch (e: Exception) { null }
             val wDp = opts?.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 180) ?: 180
             val hDp = opts?.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, 110) ?: 110
+            return buildSized(ctx, wDp, hDp)
+        }
+
+        // The same builder the launcher gets, but at a size picked by the caller. The
+        // widget lab screen uses it to show what the launcher would really render.
+        fun buildSized(ctx: Context, wDp: Int, hDp: Int): RemoteViews {
             // Small: the section and its count. Medium: the next two. Large: four and the add link.
             val rows = when {
                 hDp < 80 || wDp < 150 -> 0

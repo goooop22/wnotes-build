@@ -169,5 +169,13 @@ sleep 1; shot 10-settings-bottom
 taptext "المطور" || taptext "About" || echo "SKIP dev row"
 sleep 2; shot 08-dev
 
+echo "== widget lab: the widget's own RemoteViews, rendered at real sizes"
+adb root >/dev/null 2>&1; adb wait-for-device; sleep 2
+adb shell am start -n $PKG/.WidgetLabActivity >/dev/null 2>&1
+sleep 4; shot 12-widget-lab
+adb shell input swipe $((SW / 2)) $((SH * 80 / 100)) $((SW / 2)) $((SH * 40 / 100)) 300
+sleep 1; shot 13-widget-lab-2
+adb unroot >/dev/null 2>&1
+
 echo "== done"
 ls -l shots | tail -5
