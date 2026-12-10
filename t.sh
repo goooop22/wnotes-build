@@ -324,6 +324,14 @@ tour() { # $1 = prefix
   sleep 1; shot "$s-13-full-delete"
   sleep 3
 
+  echo "== settings separation"
+  t 890 2280; sleep 1
+  tapdesc "الإعدادات"; sleep 1; shot "$s-29-settings"
+  goback
+  t 190 2280; sleep 1; shot "$s-30-notifs-header-bell"
+  tapdesc "إعدادات الإشعارات"; sleep 1; shot "$s-31-notif-settings"
+  goback
+
   echo "== other screens"
   t 890 2280; sleep 1
   t 250 1862; sleep 1; shot "$s-14-task-editor"
@@ -353,6 +361,10 @@ tour() { # $1 = prefix
   t 890 2280; sleep 1; shot "$s-18-tasks-largest"
   t 540 2280; sleep 1; shot "$s-19-notes-largest"
   t 190 2280; sleep 1; shot "$s-20-notifs-largest"
+  t 890 2280; sleep 1
+  tapdesc "الإعدادات"; sleep 1; shot "$s-20d-settings-largest"
+  goback
+  t 190 2280; sleep 1
   t 157 211; sleep 1
   taptext "عادي"
   sleep 1

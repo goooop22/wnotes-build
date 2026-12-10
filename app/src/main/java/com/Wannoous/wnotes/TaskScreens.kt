@@ -154,7 +154,7 @@ fun TaskEditScreen(db: Db, id: Long, ver: Int, onBack: () -> Unit, onSaved: () -
             dismissButton = {
                 TextButton(onClick = { askPerm = false; onSaved() }) { Text("لاحقاً", color = Grey) }
             },
-            title = { Text("التنبيه غير مضمون في وقته", fontWeight = FontWeight.Bold) },
+            title = { DlgTitle("التنبيه غير مضمون في وقته") },
             text = {
                 Text(
                     "حُفظت المهمة، لكن التنبيه قد يتأخر: " + ready.issues().joinToString("، ") + ". يمكنك السماح الآن.",
@@ -183,7 +183,7 @@ fun TaskEditScreen(db: Db, id: Long, ver: Int, onBack: () -> Unit, onSaved: () -
             dismissButton = {
                 TextButton(onClick = { newCat = false }) { Text("إلغاء", color = Grey) }
             },
-            title = { Text("تصنيف جديد", fontWeight = FontWeight.Bold) },
+            title = { DlgTitle("تصنيف جديد") },
             text = {
                 Column {
                     OutlinedTextField(
@@ -791,7 +791,7 @@ fun TaskDetailScreen(
             dismissButton = {
                 TextButton(onClick = { showDelete = false }) { Text("إلغاء", color = Grey) }
             },
-            title = { Text("حذف المهمة؟", fontWeight = FontWeight.Bold) },
+            title = { DlgTitle("حذف المهمة؟") },
             text = { Text("سيتم حذف المهمة وتنبيهها نهائياً.", fontSize = 13.sp, color = Grey) }
         )
     }

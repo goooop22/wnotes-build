@@ -6,6 +6,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -52,7 +53,9 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
@@ -88,7 +91,12 @@ fun FixedType(content: @Composable () -> Unit) {
 }
 
 @Composable
-fun BrandBar(onSettings: () -> Unit, extra: @Composable (() -> Unit)? = null) {
+fun BrandBar(
+    onSettings: () -> Unit,
+    extra: @Composable (() -> Unit)? = null,
+    icon: ImageVector = Icons.Filled.Settings,
+    desc: String = "الإعدادات"
+) {
     FixedType {
     Row(
         modifier = Modifier
@@ -105,7 +113,7 @@ fun BrandBar(onSettings: () -> Unit, extra: @Composable (() -> Unit)? = null) {
         )
         Spacer(Modifier.weight(1f))
         if (extra != null) extra()
-        RoundIconBtn(Icons.Filled.Settings, "الإعدادات", onSettings)
+        RoundIconBtn(icon, desc, onSettings)
     }
     }
 }
@@ -428,7 +436,14 @@ fun SettingRow(
             }
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
-                Text(title, fontSize = 13.5.sp, fontWeight = FontWeight.SemiBold, color = Ink)
+                Text(
+                    title,
+                    fontSize = 13.5.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = Ink,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
                 if (sub != null) {
                     Text(sub, fontSize = 11.5.sp, color = Grey2, modifier = Modifier.padding(top = 1.dp))
                 }
@@ -463,6 +478,38 @@ fun SegRow(options: List<String>, selected: Int, onSelect: (Int) -> Unit) {
                 }
             }
         }
+    }
+}
+
+
+@Composable
+fun DlgTitle(text: String) {
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
+        val avail = constraints.maxWidth.toFloat()
+        val measurer = rememberTextMeasurer()
+        val style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold)
+        val size = remember(text, avail) {
+            var s = 20f
+            var picked = 12f
+            while (s >= 12f) {
+                val r = measurer.measure(
+                    text = AnnotatedString(text),
+                    style = style.copy(fontSize = s.sp),
+                    maxLines = 1,
+                    softWrap = false
+                )
+                if (r.size.width <= avail) { picked = s; break }
+                s -= 0.5f
+            }
+            picked
+        }
+        Text(
+            text,
+            style = style.copy(fontSize = size.sp),
+            maxLines = 1,
+            softWrap = false,
+            overflow = TextOverflow.Ellipsis
+        )
     }
 }
 

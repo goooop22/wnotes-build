@@ -204,7 +204,11 @@ fun NotifTab(db: Db, prefs: Prefs, ver: Int, bump: () -> Unit, nav: (Dest) -> Un
     val appName = apps.firstOrNull { it.first == appFilter }?.second ?: "كل التطبيقات"
 
     Column(Modifier.fillMaxSize()) {
-        BrandBar({ nav(Dest.LogSettings) })
+        BrandBar(
+            { nav(Dest.LogSettings) },
+            icon = Icons.Filled.NotificationsActive,
+            desc = "إعدادات الإشعارات"
+        )
         BigTitle("الإشعارات", "كل إشعارات تطبيقاتك في مكان واحد")
         Surface(
             shape = RoundedCornerShape(15.dp),
@@ -484,10 +488,7 @@ fun NotifTab(db: Db, prefs: Prefs, ver: Int, bump: () -> Unit, nav: (Dest) -> Un
                 TextButton(onClick = { editPin = false }) { Text("إلغاء", color = Grey) }
             },
             title = {
-                Text(
-                    if (pinned.isBlank()) "تثبيت ملاحظة" else "تعديل الملاحظة",
-                    fontWeight = FontWeight.Bold
-                )
+                DlgTitle(if (pinned.isBlank()) "تثبيت ملاحظة" else "تعديل الملاحظة")
             },
             text = {
                 OutlinedTextField(
@@ -516,7 +517,7 @@ fun NotifTab(db: Db, prefs: Prefs, ver: Int, bump: () -> Unit, nav: (Dest) -> Un
             dismissButton = {
                 TextButton(onClick = { confirm = false }) { Text("إلغاء", color = Grey) }
             },
-            title = { Text("مسح كل الإشعارات؟", fontWeight = FontWeight.Bold) },
+            title = { DlgTitle("مسح كل الإشعارات؟") },
             text = {
                 Text(
                     "" + all.size + " إشعاراً ستُحذف من السجل نهائياً، ولا يمكن استرجاعها.",
@@ -958,7 +959,7 @@ private fun ExcludeDialog(prefs: Prefs, onClose: () -> Unit) {
         confirmButton = {
             TextButton(onClick = onClose) { Text("تم", color = Blue, fontWeight = FontWeight.Bold) }
         },
-        title = { Text("استثناء تطبيقات من السجل", fontWeight = FontWeight.Bold) },
+        title = { DlgTitle("استثناء تطبيقات") },
         text = {
             Column(Modifier.height(430.dp)) {
                 Surface(
@@ -1068,7 +1069,7 @@ fun LogSettingsScreen(prefs: Prefs, onBack: () -> Unit) {
     var excluded by remember { mutableStateOf(prefs.excluded()) }
 
     Column(Modifier.fillMaxSize()) {
-        TopBackBar("إعدادات السجل", onBack)
+        TopBackBar("إعدادات الإشعارات", onBack)
         Column(
             Modifier
                 .fillMaxSize()
@@ -1125,7 +1126,7 @@ fun LogSettingsScreen(prefs: Prefs, onBack: () -> Unit) {
             confirmButton = {
                 TextButton(onClick = { showDays = false }) { Text("تم", color = Blue, fontWeight = FontWeight.Bold) }
             },
-            title = { Text("مسح تلقائي", fontWeight = FontWeight.Bold) },
+            title = { DlgTitle("مسح تلقائي") },
             text = {
                 Column {
                     Row(

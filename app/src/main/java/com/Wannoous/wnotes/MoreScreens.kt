@@ -36,11 +36,12 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Backup
+import androidx.compose.material.icons.filled.Notifications
+import androidx.compose.material.icons.filled.NotificationsActive
 import androidx.compose.material.icons.filled.BatteryAlert
 import androidx.compose.material.icons.filled.Category
 import androidx.compose.material.icons.filled.CloudDone
 import androidx.compose.material.icons.filled.Info
-import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.Restore
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Timer
@@ -116,12 +117,16 @@ fun SettingsScreen(
             )
 
             Spacer(Modifier.height(16.dp))
-            Text("التطبيق", fontSize = 11.5.sp, fontWeight = FontWeight.Bold, color = Grey2, modifier = Modifier.padding(start = 6.dp, bottom = 6.dp))
+            Text("إعدادات التطبيق", fontSize = 11.5.sp, fontWeight = FontWeight.Bold, color = Grey2, modifier = Modifier.padding(start = 6.dp, bottom = 6.dp))
             SettingRow(Icons.Filled.Category, "التصنيفات", "أسماء وألوان من اختيارك", tint = Purple, onClick = { nav(Dest.Cats) })
             Spacer(Modifier.height(9.dp))
-            SettingRow(Icons.Filled.Timer, "إعدادات السجل", "مسح تلقائي واستثناء تطبيقات", tint = Blue, onClick = { nav(Dest.LogSettings) })
-            Spacer(Modifier.height(9.dp))
             SettingRow(Icons.Filled.Backup, "النسخ الاحتياطي", "تصدير واستعادة المهام والمذكرات", tint = Green, onClick = { nav(Dest.Backup) })
+
+            Spacer(Modifier.height(20.dp))
+            Text("الإشعارات", fontSize = 11.5.sp, fontWeight = FontWeight.Bold, color = Grey2, modifier = Modifier.padding(start = 6.dp, bottom = 6.dp))
+            SettingRow(Icons.Filled.NotificationsActive, "إعدادات الإشعارات", "مسح تلقائي واستثناء تطبيقات", tint = Blue, onClick = { nav(Dest.LogSettings) })
+            Spacer(Modifier.height(9.dp))
+            SettingRow(Icons.Filled.Notifications, "السماح بقراءة الإشعارات", "من إعدادات أندرويد مرة واحدة", tint = Amber, onClick = { nav(Dest.NotifAccess) })
 
             Spacer(Modifier.height(16.dp))
             SettingRow(Icons.Filled.Info, "W Notes 1.0", "من Wannoous", tint = Grey2)
@@ -261,7 +266,7 @@ fun CatsScreen(db: Db, onBack: () -> Unit, onChange: () -> Unit) {
                     }) { Text("إلغاء", color = Grey) }
                 }
             },
-            title = { Text(if (target == null) "إضافة تصنيف" else "تعديل التصنيف", fontWeight = FontWeight.Bold) },
+            title = { DlgTitle(if (target == null) "إضافة تصنيف" else "تعديل التصنيف") },
             text = {
                 Column {
                     OutlinedTextField(
@@ -425,7 +430,7 @@ fun BackupScreen(db: Db, prefs: Prefs, onBack: () -> Unit) {
             dismissButton = {
                 TextButton(onClick = { confirmExport = false }) { Text("إلغاء", color = Grey) }
             },
-            title = { Text("نسخ احتياطي", fontWeight = FontWeight.Bold) },
+            title = { DlgTitle("نسخ احتياطي") },
             text = {
                 Column {
                     Text(
