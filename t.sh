@@ -358,12 +358,25 @@ tour() { # $1 = prefix
   echo "== pin notifications"
   tapdesc "تثبيت محمد"
   shot "$s-07-pin-one"
+  sleep 2
+  echo "-- shade after pin:"
+  adb shell dumpsys notification --noredact 2>/dev/null | grep -c 'pin-'
+  adb shell cmd statusbar expand-notifications; sleep 3; shot "$s-07p-shade-pinned"
+  adb shell cmd statusbar collapse; sleep 1
+  echo "-- notifs list scrolled to the end, to see the floating button against the last card"
+  t 190 2280; sleep 1
+  adb shell input swipe 540 1900 540 700 300; sleep 1
+  adb shell input swipe 540 1900 540 700 300; sleep 1
+  shot "$s-07q-notifs-bottom"
+  adb shell input swipe 540 700 540 1900 300; sleep 1
   dbq "select count(*), id, pinTs, read from notif_log where title='محمد'"
   tapdesc "تثبيت منبه"
   shot "$s-08-pin-two"
   startapp
   t 190 2280; sleep 1
   shot "$s-09-pins-after-restart"
+  echo "-- shade after a restart, the pinned one should still be there:"
+  adb shell dumpsys notification --noredact 2>/dev/null | grep -c 'pin-' 
   dbq "select count(*), id, pinTs, read from notif_log where title='محمد'"
   dbq "select count(*) from (select pkg,title,body,count(*) c from notif_log group by pkg,title,body,ts/60000 having c > 1)"
   taptext "كل التطبيقات"

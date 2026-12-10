@@ -38,6 +38,11 @@ class Prefs(ctx: Context) {
         }
         set(v) { sp.edit().putInt("font_pct", v.coerceIn(85, 130)).apply() }
 
+    /** Log ids whose pinned notification is currently posted, as a comma list. */
+    var pinPosted: String
+        get() = sp.getString("pin_posted", "") ?: ""
+        set(v) { sp.edit().putString("pin_posted", v).apply() }
+
     var onboarded: Boolean
         get() = sp.getBoolean("onboarded", false)
         set(v) { sp.edit().putBoolean("onboarded", v).apply() }

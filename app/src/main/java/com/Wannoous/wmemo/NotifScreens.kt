@@ -1,8 +1,10 @@
 package com.Wannoous.wmemo
 
+import android.Manifest
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import android.os.Build
 import android.os.PowerManager
 import android.provider.Settings
 import androidx.compose.foundation.Image
@@ -174,6 +176,15 @@ fun NotifTab(db: Db, prefs: Prefs, ver: Int, bump: () -> Unit, nav: (Dest) -> Un
         if (addPin > 0) {
             pinDraft = prefs.pinnedNote
             editPin = true
+        }
+    }
+    var pinAsk by remember { mutableStateOf<Logged?>(null) }
+    val permLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        val r = pinAsk
+        pinAsk = null
+        if (granted && r != null) {
+            Pinned.pin(ctx, log, prefs, r)
+            bump()
         }
     }
     var lastDeleted by remember { mutableStateOf<Logged?>(null) }
@@ -348,7 +359,7 @@ fun NotifTab(db: Db, prefs: Prefs, ver: Int, bump: () -> Unit, nav: (Dest) -> Un
         LazyColumn(
             state = listState,
             modifier = Modifier.weight(1f),
-            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 10.dp, bottom = 96.dp),
+            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 10.dp, bottom = 116.dp),
             verticalArrangement = Arrangement.spacedBy(6.dp)
         ) {
             if (pinned.isNotBlank()) {
@@ -371,6 +382,7 @@ fun NotifTab(db: Db, prefs: Prefs, ver: Int, bump: () -> Unit, nav: (Dest) -> Un
                     shape = RoundedCornerShape(15.dp),
                     onDelete = {
                         log.logDelete(r.id)
+                        Pinned.cancel(ctx, r.id)
                         lastDeleted = r
                         undoLeft = 5
                         bump()
@@ -413,8 +425,17 @@ fun NotifTab(db: Db, prefs: Prefs, ver: Int, bump: () -> Unit, nav: (Dest) -> Un
                                     on,
                                     if (r.title.isNotBlank()) r.title else r.appLabel
                                 ) {
-                                    log.logSetPin(r.id, if (on) 0L else System.currentTimeMillis())
-                                    bump()
+                                    if (on) {
+                                        Pinned.unpin(ctx, log, prefs, r.id)
+                                        bump()
+                                    } else if (Pinned.can(ctx)) {
+                                        Pinned.pin(ctx, log, prefs, r)
+                                        bump()
+                                    } else {
+                                        // The pin has to put the notification back on the shade,
+                                        // so without permission it says why and offers the way.
+                                        pinAsk = r
+                                    }
                                 }
                             }
                             if (r.title.isNotBlank()) {
@@ -505,12 +526,49 @@ fun NotifTab(db: Db, prefs: Prefs, ver: Int, bump: () -> Unit, nav: (Dest) -> Un
         )
     }
 
+    val ask = pinAsk
+    if (ask != null) {
+        AlertDialog(
+            onDismissRequest = { pinAsk = null },
+            containerColor = Card,
+            confirmButton = {
+                TextButton(onClick = {
+                    if (Build.VERSION.SDK_INT >= 33) {
+                        permLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                    } else {
+                        pinAsk = null
+                        try {
+                            ctx.startActivity(Pinned.allowIntent(ctx).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                        } catch (e: Exception) {
+                        }
+                    }
+                }) { Text(s("السماح", "Allow"), color = Blue, fontWeight = FontWeight.Bold) }
+            },
+            dismissButton = {
+                TextButton(onClick = { pinAsk = null }) { Text(s("إلغاء", "Cancel"), color = Grey) }
+            },
+            title = { DlgTitle(s("الإشعارات موقوفة", "Notifications are off")) },
+            text = {
+                Text(
+                    s(
+                        "تثبيت الإشعار يعيده إلى شريط إشعارات الهاتف ويبقيه هناك، وهذا يحتاج السماح للتطبيق بإظهار الإشعارات.",
+                        "Pinning puts the notification back on the phone's shade and keeps it there, which needs permission for the app to post notifications."
+                    ),
+                    fontSize = 13.sp,
+                    color = Ink2,
+                    lineHeight = 20.sp
+                )
+            }
+        )
+    }
+
     if (confirm) {
         AlertDialog(
             onDismissRequest = { confirm = false },
             confirmButton = {
                 TextButton(onClick = {
                     log.logClear()
+                    Pinned.sync(ctx, log, prefs)
                     confirm = false
                     bump()
                 }) { Text(s("مسح الكل", "Clear all"), color = RedInk, fontWeight = FontWeight.Bold) }

@@ -166,6 +166,9 @@ fun AppContent(
     var onboarded by remember { mutableStateOf(prefs.onboarded) }
     LaunchedEffect(Unit) {
         if (prefs.autoClear) Log(ctx).logAutoClear(prefs.autoClearDays)
+        // A pinned notification is meant to stay on the shade, so it is put back when
+        // the app opens, including after a reboot or a system clear.
+        Pinned.sync(ctx, Log(ctx), prefs)
         bump()
     }
 
@@ -301,7 +304,7 @@ fun TasksTab(db: Db, ver: Int, bump: () -> Unit, nav: (Dest) -> Unit) {
         BigTitle(s("المهام", "Tasks"), fmtDate(now))
         LazyColumn(
             modifier = Modifier.weight(1f),
-            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 96.dp),
+            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 116.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             if (overdue.isNotEmpty()) {
@@ -368,7 +371,7 @@ fun NotesTab(db: Db, ver: Int, nav: (Dest) -> Unit, bump: () -> Unit) {
         BigTitle(s("المذكرات", "Notes"))
         LazyColumn(
             modifier = Modifier.weight(1f),
-            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 10.dp, bottom = 96.dp),
+            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 10.dp, bottom = 116.dp),
             verticalArrangement = Arrangement.spacedBy(9.dp)
         ) {
             if (notes.isEmpty()) {

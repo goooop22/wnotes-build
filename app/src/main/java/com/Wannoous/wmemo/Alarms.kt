@@ -148,5 +148,6 @@ class BootReceiver : BroadcastReceiver() {
             if (!t.done) Alarms.schedule(ctx, t)
         }
         WidgetProvider.refreshAll(ctx)
+        Pinned.sync(ctx, Log(ctx), Prefs(ctx))
     }
 }
