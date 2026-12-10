@@ -41,6 +41,9 @@ import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Warning
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Scaffold
@@ -300,6 +303,7 @@ fun TasksTab(db: Db, ver: Int, bump: () -> Unit, nav: (Dest) -> Unit) {
         bump()
     }
     var delTask by remember { mutableStateOf<Task?>(null) }
+    var taskMenu by remember { mutableStateOf(0L) }
     var undoLeft by remember { mutableIntStateOf(0) }
     val removeTask: (Task) -> Unit = { t ->
         Alarms.cancel(ctx, t.id)
@@ -322,7 +326,13 @@ fun TasksTab(db: Db, ver: Int, bump: () -> Unit, nav: (Dest) -> Unit) {
                 item { SectHeader(s("فات ميعادها", "Overdue"), overdue.size, true) }
                 items(overdue) { t ->
                     SwipeToDelete(onDelete = { removeTask(t) }) {
-                        TaskCard(t, catOf(t), { toggle(t) }, { nav(Dest.TaskDetail(t.id)) }, { removeTask(t) })
+                        Box {
+                            TaskCard(t, catOf(t), { toggle(t) }, { nav(Dest.TaskDetail(t.id)) }, { taskMenu = t.id })
+                            RowMenu(open = taskMenu == t.id, onDismiss = { taskMenu = 0L }) {
+                                taskMenu = 0L
+                                removeTask(t)
+                            }
+                        }
                     }
                 }
             }
@@ -336,14 +346,26 @@ fun TasksTab(db: Db, ver: Int, bump: () -> Unit, nav: (Dest) -> Unit) {
             }
             items(today) { t ->
                 SwipeToDelete(onDelete = { removeTask(t) }) {
-                    TaskCard(t, catOf(t), { toggle(t) }, { nav(Dest.TaskDetail(t.id)) }, { removeTask(t) })
+                    Box {
+                        TaskCard(t, catOf(t), { toggle(t) }, { nav(Dest.TaskDetail(t.id)) }, { taskMenu = t.id })
+                        RowMenu(open = taskMenu == t.id, onDismiss = { taskMenu = 0L }) {
+                            taskMenu = 0L
+                            removeTask(t)
+                        }
+                    }
                 }
             }
             if (upcoming.isNotEmpty()) {
                 item { SectHeader(s("قادم", "Upcoming"), upcoming.size) }
                 items(upcoming) { t ->
                     SwipeToDelete(onDelete = { removeTask(t) }) {
-                        TaskCard(t, catOf(t), { toggle(t) }, { nav(Dest.TaskDetail(t.id)) }, { removeTask(t) })
+                        Box {
+                            TaskCard(t, catOf(t), { toggle(t) }, { nav(Dest.TaskDetail(t.id)) }, { taskMenu = t.id })
+                            RowMenu(open = taskMenu == t.id, onDismiss = { taskMenu = 0L }) {
+                                taskMenu = 0L
+                                removeTask(t)
+                            }
+                        }
                     }
                 }
             }
@@ -366,6 +388,18 @@ fun TasksTab(db: Db, ver: Int, bump: () -> Unit, nav: (Dest) -> Unit) {
     }
 }
 
+// A long press on a row opens this: one «حذف» action, nothing happens until he taps it.
+@Composable
+fun RowMenu(open: Boolean, onDismiss: () -> Unit, onDelete: () -> Unit) {
+    DropdownMenu(expanded = open, onDismissRequest = onDismiss) {
+        DropdownMenuItem(
+            text = { Text(s("حذف", "Delete"), color = RedInk, fontSize = 13.5.sp, fontWeight = FontWeight.Bold) },
+            leadingIcon = { Icon(Icons.Filled.Delete, contentDescription = null, tint = RedInk) },
+            onClick = { onDelete() }
+        )
+    }
+}
+
 @Composable
 fun EmptyLine(text: String, single: Boolean = false) {
     Text(
@@ -382,6 +416,7 @@ fun EmptyLine(text: String, single: Boolean = false) {
 fun NotesTab(db: Db, ver: Int, nav: (Dest) -> Unit, bump: () -> Unit) {
     val notes = remember(ver) { db.notes() }
     var delNote by remember { mutableStateOf<Note?>(null) }
+    var noteMenu by remember { mutableStateOf(0L) }
     var undoLeft by remember { mutableIntStateOf(0) }
     // Search stays out of the way until he asks for it, so the tab opens on the notes.
     var searching by remember { mutableStateOf(false) }
@@ -426,15 +461,21 @@ fun NotesTab(db: Db, ver: Int, nav: (Dest) -> Unit, bump: () -> Unit) {
                 }
             }
             items(shown) { n ->
+              val remove = {
+                  db.deleteNote(n.id)
+                  delNote = n
+                  undoLeft = 5
+                  bump()
+              }
               SwipeToDelete(
                 shape = RoundedCornerShape(16.dp),
-                onDelete = {
-                    db.deleteNote(n.id)
-                    delNote = n
-                    undoLeft = 5
-                    bump()
-                }
+                onDelete = { remove() }
               ) {
+                Box {
+                RowMenu(open = noteMenu == n.id, onDismiss = { noteMenu = 0L }) {
+                    noteMenu = 0L
+                    remove()
+                }
                 Surface(
                     shape = RoundedCornerShape(16.dp),
                     color = Card,
@@ -444,12 +485,7 @@ fun NotesTab(db: Db, ver: Int, nav: (Dest) -> Unit, bump: () -> Unit) {
                         .pointerInput(Unit) {
                             detectTapGestures(
                                 onTap = { nav(Dest.NoteEdit(n.id)) },
-                                onLongPress = {
-                                    db.deleteNote(n.id)
-                                    delNote = n
-                                    undoLeft = 5
-                                    bump()
-                                }
+                                onLongPress = { noteMenu = n.id }
                             )
                         }
                 ) {
@@ -484,6 +520,7 @@ fun NotesTab(db: Db, ver: Int, nav: (Dest) -> Unit, bump: () -> Unit) {
                             )
                         }
                     }
+                }
                 }
               }
             }

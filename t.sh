@@ -499,13 +499,17 @@ tour() { # $1 = prefix
   t 540 2280; sleep 1; shot "$s-16i-notes-before-longpress"
   adb shell input motionevent DOWN 540 430; sleep 1.1
   adb shell input motionevent UP 540 430; sleep 1
-  shot "$s-16j-notes-longpress-undo"
+  shot "$s-16j-notes-longpress-menu"
+  taptext "حذف"; sleep 1
+  shot "$s-16j2-notes-longpress-undo"
   taptext "تراجع"; sleep 2; shot "$s-16k-notes-undo-restored"
   # tasks list: same gesture
   t 890 2280; sleep 1
   adb shell input motionevent DOWN 540 430; sleep 1.1
   adb shell input motionevent UP 540 430; sleep 1
-  shot "$s-16l-tasks-longpress-undo"
+  shot "$s-16l-tasks-longpress-menu"
+  taptext "حذف"; sleep 1
+  shot "$s-16l2-tasks-longpress-undo"
   taptext "تراجع"; sleep 2; shot "$s-16m-tasks-undo-restored"
   # the note editor asks first
   t 540 2280; sleep 1
