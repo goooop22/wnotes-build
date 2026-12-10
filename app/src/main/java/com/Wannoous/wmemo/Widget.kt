@@ -81,12 +81,32 @@ class WidgetProvider : AppWidgetProvider() {
             val inkDone = if (dark) 0xFF818B9D.toInt() else 0xFF98A1B2.toInt()
             val inkTime = if (dark) 0xFF818B9D.toInt() else 0xFF8A93A6.toInt()
             val accent = if (dark) 0xFF5A82FF.toInt() else 0xFF2F5BE0.toInt()
-            rv.setInt(R.id.wroot, "setBackgroundResource", if (dark) R.drawable.widget_bg_dark else R.drawable.widget_bg)
+            // The ripple is the background, so a press shows on the whole card.
+            rv.setInt(
+                R.id.wroot,
+                "setBackgroundResource",
+                if (dark) R.drawable.widget_bg_dark_tap else R.drawable.widget_bg_tap
+            )
             rv.setTextColor(R.id.wtitle, inkMain)
             rv.setInt(R.id.wcount, "setBackgroundColor", if (dark) 0xFF1B2440.toInt() else 0xFFE8EDFD.toInt())
             rv.setTextColor(R.id.wcount, accent)
             rv.setTextColor(R.id.wadd, accent)
             rv.setTextColor(R.id.wdate, inkMain)
+            // Text grows with the box so it reads at arm's length, and stops short of
+            // clipping at the smallest shape.
+            val big = (hDp / 9 + 8).coerceIn(12, 22).toFloat()
+            rv.setTextViewTextSize(R.id.wdate, android.util.TypedValue.COMPLEX_UNIT_SP, big)
+            rv.setTextViewTextSize(R.id.wtitle, android.util.TypedValue.COMPLEX_UNIT_SP, big - 1f)
+            rv.setTextViewTextSize(R.id.wcount, android.util.TypedValue.COMPLEX_UNIT_SP, big - 2f)
+            if (rows == 0) {
+                // A wide one-row widget: the date and the count sit centred in the box,
+                // not pushed into a corner.
+                rv.setInt(R.id.whead, "setGravity", android.view.Gravity.CENTER)
+                rv.setInt(R.id.wroot, "setGravity", android.view.Gravity.CENTER)
+            } else {
+                rv.setInt(R.id.whead, "setGravity", android.view.Gravity.CENTER_VERTICAL or android.view.Gravity.START)
+                rv.setInt(R.id.wroot, "setGravity", android.view.Gravity.TOP)
+            }
             if (rows == 0) {
                 rv.setViewVisibility(R.id.wtitle, View.GONE)
                 rv.setViewVisibility(R.id.wdate, View.VISIBLE)
@@ -116,6 +136,8 @@ class WidgetProvider : AppWidgetProvider() {
                 ctx, 901, addIntent,
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
             )
+            // The whole widget opens the app, at every size.
+            rv.setOnClickPendingIntent(R.id.wroot, openPi)
             rv.setOnClickPendingIntent(R.id.wtitle, openPi)
             rv.setOnClickPendingIntent(R.id.wadd, addPi)
             rv.setTextViewText(R.id.wcount, "" + today.count { !it.done })

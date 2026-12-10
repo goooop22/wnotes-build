@@ -692,6 +692,11 @@ if taptext "Widgets"; then
   if [ "$found" = "1" ]; then
     taptext "W Memo"; sleep 3; shot "$s-60c-widget-preview"
     taptext "Add"; sleep 4; shot "$s-60d-widget-default"
+    echo "-- tap the widget: it must open the app on the tasks tab"
+    adb shell input tap 540 560; sleep 4
+    shot "$s-60d2-widget-tap-opened"
+    if dump_ui && grep -q 'المهام' /tmp/u.xml; then echo "ok: widget tap opened the tasks tab"; else echo "FAIL: widget tap did not open the app"; fi
+    adb shell input keyevent 3; sleep 3
     echo "-- resize the widget: drag its corner in, then out"
     if dump_ui; then
       read WX WY WH < <(python3 - <<'PYEOF'

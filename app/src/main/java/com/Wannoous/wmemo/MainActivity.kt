@@ -327,6 +327,7 @@ fun TasksTab(db: Db, ver: Int, bump: () -> Unit, nav: (Dest) -> Unit) {
     val removeTask: (Task) -> Unit = { t ->
         Alarms.cancel(ctx, t.id)
         db.deleteTask(t.id)
+        WidgetProvider.refreshAll(ctx)
         delTask = t
         undoLeft = 5
         bump()
@@ -399,6 +400,7 @@ fun TasksTab(db: Db, ver: Int, bump: () -> Unit, nav: (Dest) -> Unit) {
             UndoBar(s("تم مسح المهمة", "Task deleted")) {
                 val back = db.saveTask(dt.copy(id = 0L))
                 Alarms.schedule(ctx, dt.copy(id = back))
+                WidgetProvider.refreshAll(ctx)
                 delTask = null
                 undoLeft = 0
                 bump()
