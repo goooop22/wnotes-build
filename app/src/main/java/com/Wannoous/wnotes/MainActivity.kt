@@ -27,6 +27,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.EditNote
 import androidx.compose.material.icons.filled.Star
@@ -291,7 +292,7 @@ fun TopBackBar(title: String, onBack: () -> Unit, action: @Composable (() -> Uni
             .padding(start = 6.dp, end = 18.dp, top = 6.dp, bottom = 2.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        RoundIconBtn(Icons.Filled.ArrowBack, onBack)
+        RoundIconBtn(Icons.AutoMirrored.Filled.ArrowBack, onBack)
         Spacer(Modifier.width(2.dp))
         Text(title, fontSize = 15.sp, fontWeight = FontWeight.ExtraBold, color = Ink)
         Spacer(Modifier.weight(1f))
