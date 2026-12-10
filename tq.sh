@@ -73,7 +73,7 @@ TABY=$((SH - 120))
 NOTESX=$((SW * 50 / 100))
 TASKSX=$((SW * 82 / 100))
 NOTIFX=$((SW * 18 / 100))
-GEARX=$((SW * 15 / 100))
+GEARX=$((SW * 6 / 100))
 GEARY=$((SH * 9 / 100))
 SWIPE_Y=$((SH * 35 / 100))
 SWIPE_FROM=$((SW * 86 / 100))
@@ -88,11 +88,16 @@ shot 01-tasks
 
 echo "== make a note so there is something to swipe"
 t $NOTESX $TABY
-sleep 1
-taptext "مذكرة جديدة" || taptext "New note" || echo "SKIP new note button"
-sleep 1
+sleep 2
+# uiautomator cannot see Compose text on this emulator, so the buttons are tapped at
+# fractions of the real screen measured from the tour's own screenshots.
+NEWX=$((SW * 22 / 100)); NEWY=$((SH * 84 / 100))
+SAVEX=$((SW * 13 / 100)); SAVEY=$((SH * 8 / 100))
+taptext "مذكرة جديدة" || t $NEWX $NEWY
+sleep 2
 adb shell input text "test" >/dev/null 2>&1
-taptext "حفظ" || taptext "Save" || echo "SKIP save"
+sleep 1
+taptext "حفظ" || t $SAVEX $SAVEY
 sleep 2
 shot 02-notes
 
