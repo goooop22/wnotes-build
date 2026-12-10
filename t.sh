@@ -242,6 +242,23 @@ sleep 1
 taptext "حفظ" 800 1400
 sleep 1; shot P-09-edited
 
+echo "== backup contains the pinned note"
+t 157 211
+taptext "النسخ الاحتياطي" 540 890
+sleep 1; shot P-13-backup-screen
+taptext "نسخ احتياطي الآن" 540 500
+sleep 1; shot P-14-backup-confirm
+taptext "نسخ الآن" 800 1400
+sleep 3; shot P-15-backup-done
+echo "-- exported file:"
+adb shell "ls -1 '/sdcard/Download/W Notes/'" 2>&1 | tail -3
+echo "-- pinnedNote in the file:"
+adb shell "cat '/sdcard/Download/W Notes/'*.json" 2>/dev/null | grep -o 'pinnedNote[^,]*' | tail -2
+back
+back
+t 190 2280
+sleep 1; shot P-16-back-to-log
+
 echo "== switch to DARK inside the app"
 t 540 2280
 t 157 211
