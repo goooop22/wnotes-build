@@ -80,6 +80,8 @@ import androidx.core.view.WindowCompat
 
 object NavBus {
     var addTask by mutableStateOf(false)
+    // Set when a task row in the widget is tapped: the app lands on that task itself.
+    var openTask by mutableStateOf(0L)
 }
 
 class MainActivity : ComponentActivity() {
@@ -87,6 +89,10 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         Alarms.ensureChannel(this)
         if (intent?.action == WidgetProvider.ACTION_ADD) NavBus.addTask = true
+        if (intent?.action == WidgetProvider.ACTION_OPEN) {
+            val t = intent.getLongExtra("task", 0L)
+            if (t > 0L) NavBus.openTask = t
+        }
         setContent {
             AppRoot()
         }
@@ -96,6 +102,10 @@ class MainActivity : ComponentActivity() {
         super.onNewIntent(intent)
         setIntent(intent)
         if (intent.action == WidgetProvider.ACTION_ADD) NavBus.addTask = true
+        if (intent.action == WidgetProvider.ACTION_OPEN) {
+            val t = intent.getLongExtra("task", 0L)
+            if (t > 0L) NavBus.openTask = t
+        }
     }
 }
 
@@ -206,6 +216,15 @@ fun AppContent(
         if (NavBus.addTask) {
             NavBus.addTask = false
             go(Dest.TaskEdit(0L))
+        }
+    }
+
+    // A task tapped in the widget opens on its own detail screen, not on the list.
+    LaunchedEffect(NavBus.openTask) {
+        val t = NavBus.openTask
+        if (t > 0L) {
+            NavBus.openTask = 0L
+            go(Dest.TaskDetail(t))
         }
     }
 

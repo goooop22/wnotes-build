@@ -49,6 +49,7 @@ class WidgetProvider : AppWidgetProvider() {
     companion object {
         const val ACTION_DONE = "com.Wannoous.wmemo.WIDGET_DONE"
         const val ACTION_ADD = "com.Wannoous.wmemo.ADD_TASK"
+        const val ACTION_OPEN = "com.Wannoous.wmemo.OPEN_TASK"
 
         fun refreshAll(ctx: Context) {
             try {
@@ -164,6 +165,17 @@ class WidgetProvider : AppWidgetProvider() {
                         rv.setInt(txtIds[i], "setPaintFlags", Paint.ANTI_ALIAS_FLAG)
                         rv.setTextColor(txtIds[i], inkRow)
                     }
+                    // The row opens the task itself; the circle is the only thing that
+                    // marks it done, so the two never collide.
+                    val openOne = Intent(ctx, MainActivity::class.java)
+                    openOne.action = ACTION_OPEN
+                    openOne.putExtra("task", t.id)
+                    openOne.flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
+                    val openOnePi = PendingIntent.getActivity(
+                        ctx, (3000 + t.id).toInt(), openOne,
+                        PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+                    )
+                    rv.setOnClickPendingIntent(rowIds[i], openOnePi)
                     val bi = Intent(ctx, WidgetProvider::class.java)
                     bi.action = ACTION_DONE
                     bi.putExtra("task", t.id)
@@ -171,7 +183,7 @@ class WidgetProvider : AppWidgetProvider() {
                         ctx, (2000 + t.id).toInt(), bi,
                         PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
                     )
-                    rv.setOnClickPendingIntent(rowIds[i], pi)
+                    rv.setOnClickPendingIntent(circIds[i], pi)
                 } else {
                     rv.setViewVisibility(rowIds[i], View.GONE)
                 }
