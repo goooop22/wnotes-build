@@ -47,6 +47,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
 import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.unit.IntOffset
@@ -362,7 +363,13 @@ fun SectHeader(title: String, count: Int, red: Boolean = false) {
 }
 
 @Composable
-fun TaskCard(t: Task, cat: Cat?, onToggle: () -> Unit, onClick: () -> Unit) {
+fun TaskCard(
+    t: Task,
+    cat: Cat?,
+    onToggle: () -> Unit,
+    onClick: () -> Unit,
+    onLongPress: (() -> Unit)? = null
+) {
     val overdue = !t.done && t.dueAt < System.currentTimeMillis()
     Surface(
         shape = RoundedCornerShape(16.dp),
@@ -370,7 +377,12 @@ fun TaskCard(t: Task, cat: Cat?, onToggle: () -> Unit, onClick: () -> Unit) {
         shadowElevation = 1.dp,
         modifier = Modifier
             .fillMaxWidth()
-            .clickable { onClick() }
+            .then(
+                if (onLongPress == null) Modifier.clickable { onClick() }
+                else Modifier.pointerInput(Unit) {
+                    detectTapGestures(onTap = { onClick() }, onLongPress = { onLongPress() })
+                }
+            )
     ) {
         Row(Modifier.padding(11.dp), verticalAlignment = Alignment.Top) {
             Box(

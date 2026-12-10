@@ -458,7 +458,7 @@ tour() { # $1 = prefix
   t 890 2280; sleep 1
   t 273 1978; sleep 2
   shot "$s-14-task-editor-empty"
-  type_text "مراجعة تقرير المشروع"
+  type_text "تسليم التقرير الشهري"
   sleep 1
   adb shell input keyevent 111; sleep 1
   shot "$s-14b-task-editor-typed"
@@ -485,6 +485,25 @@ tour() { # $1 = prefix
   tapdesc "بحث داخل المذكرة"; sleep 2; shot "$s-15e-note-find-open"
   type_text "ال"; sleep 2; shot "$s-15f-note-find-typed"
   tapdesc "إغلاق البحث"; sleep 1
+  adb shell input keyevent 4; sleep 2
+  echo "== delete paths"
+  # notes list: long press deletes at once and offers undo
+  t 540 2280; sleep 1; shot "$s-16i-notes-before-longpress"
+  adb shell input motionevent DOWN 540 430; sleep 1.1
+  adb shell input motionevent UP 540 430; sleep 1
+  shot "$s-16j-notes-longpress-undo"
+  taptext "تراجع"; sleep 2; shot "$s-16k-notes-undo-restored"
+  # tasks list: same gesture
+  t 890 2280; sleep 1
+  adb shell input motionevent DOWN 540 430; sleep 1.1
+  adb shell input motionevent UP 540 430; sleep 1
+  shot "$s-16l-tasks-longpress-undo"
+  taptext "تراجع"; sleep 2; shot "$s-16m-tasks-undo-restored"
+  # the note editor asks first
+  t 540 2280; sleep 1
+  taptext "قائمة مشتريات"; sleep 2
+  taptext "حذف المذكرة"; sleep 2; shot "$s-16n-note-delete-confirm"
+  taptext "إلغاء"; sleep 2; shot "$s-16o-note-delete-cancelled"
   adb shell input keyevent 4; sleep 2
   echo "== largest font"
   t 157 211; sleep 1

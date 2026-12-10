@@ -25,6 +25,7 @@ import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.Icon
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -87,6 +88,7 @@ fun NoteEditScreen(db: Db, id: Long, onBack: () -> Unit, onSaved: () -> Unit) {
     var title by remember { mutableStateOf(existing?.title ?: "") }
     var body by remember { mutableStateOf(existing?.body ?: "") }
     var pinned by remember { mutableStateOf(existing?.pinned ?: false) }
+    var showDelete by remember { mutableStateOf(false) }
     var findOpen by remember { mutableStateOf(false) }
     var query by remember { mutableStateOf("") }
     var hit by remember { mutableIntStateOf(0) }
@@ -233,10 +235,7 @@ fun NoteEditScreen(db: Db, id: Long, onBack: () -> Unit, onSaved: () -> Unit) {
                         Box(
                             modifier = Modifier
                                 .background(RedBg, RoundedCornerShape(50))
-                                .clickable {
-                                    db.deleteNote(existing.id)
-                                    onSaved()
-                                }
+                                .clickable { showDelete = true }
                                 .padding(horizontal = 14.dp, vertical = 8.dp)
                         ) {
                             Text(s("حذف المذكرة", "Delete the note"), fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = RedInk)
@@ -245,5 +244,29 @@ fun NoteEditScreen(db: Db, id: Long, onBack: () -> Unit, onSaved: () -> Unit) {
                 }
             }
         }
+    }
+
+    if (showDelete && existing != null) {
+        AlertDialog(
+            onDismissRequest = { showDelete = false },
+            confirmButton = {
+                TextButton(onClick = {
+                    db.deleteNote(existing.id)
+                    showDelete = false
+                    onSaved()
+                }) { Text(s("حذف", "Delete"), color = RedInk, fontWeight = FontWeight.Bold) }
+            },
+            dismissButton = {
+                TextButton(onClick = { showDelete = false }) { Text(s("إلغاء", "Cancel"), color = Grey) }
+            },
+            title = { DlgTitle(s("حذف المذكرة؟", "Delete the note?")) },
+            text = {
+                Text(
+                    s("سيتم حذف المذكرة نهائياً.", "The note will be deleted for good."),
+                    fontSize = 13.sp,
+                    color = Grey
+                )
+            }
+        )
     }
 }

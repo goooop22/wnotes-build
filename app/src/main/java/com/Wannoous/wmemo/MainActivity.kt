@@ -12,6 +12,8 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -320,7 +322,7 @@ fun TasksTab(db: Db, ver: Int, bump: () -> Unit, nav: (Dest) -> Unit) {
                 item { SectHeader(s("فات ميعادها", "Overdue"), overdue.size, true) }
                 items(overdue) { t ->
                     SwipeToDelete(onDelete = { removeTask(t) }) {
-                        TaskCard(t, catOf(t), { toggle(t) }, { nav(Dest.TaskDetail(t.id)) })
+                        TaskCard(t, catOf(t), { toggle(t) }, { nav(Dest.TaskDetail(t.id)) }, { removeTask(t) })
                     }
                 }
             }
@@ -334,14 +336,14 @@ fun TasksTab(db: Db, ver: Int, bump: () -> Unit, nav: (Dest) -> Unit) {
             }
             items(today) { t ->
                 SwipeToDelete(onDelete = { removeTask(t) }) {
-                    TaskCard(t, catOf(t), { toggle(t) }, { nav(Dest.TaskDetail(t.id)) })
+                    TaskCard(t, catOf(t), { toggle(t) }, { nav(Dest.TaskDetail(t.id)) }, { removeTask(t) })
                 }
             }
             if (upcoming.isNotEmpty()) {
                 item { SectHeader(s("قادم", "Upcoming"), upcoming.size) }
                 items(upcoming) { t ->
                     SwipeToDelete(onDelete = { removeTask(t) }) {
-                        TaskCard(t, catOf(t), { toggle(t) }, { nav(Dest.TaskDetail(t.id)) })
+                        TaskCard(t, catOf(t), { toggle(t) }, { nav(Dest.TaskDetail(t.id)) }, { removeTask(t) })
                     }
                 }
             }
@@ -439,7 +441,17 @@ fun NotesTab(db: Db, ver: Int, nav: (Dest) -> Unit, bump: () -> Unit) {
                     shadowElevation = 1.dp,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clickable { nav(Dest.NoteEdit(n.id)) }
+                        .pointerInput(Unit) {
+                            detectTapGestures(
+                                onTap = { nav(Dest.NoteEdit(n.id)) },
+                                onLongPress = {
+                                    db.deleteNote(n.id)
+                                    delNote = n
+                                    undoLeft = 5
+                                    bump()
+                                }
+                            )
+                        }
                 ) {
                     Box(Modifier.padding(15.dp)) {
                         Column(Modifier.fillMaxWidth()) {
