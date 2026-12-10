@@ -69,10 +69,14 @@ tour() { # $1 = suffix
   shot "$s-07c-app-menu"
   taptext "ترتيب التطبيقات" 540 760
   shot "$s-07d-app-order"
-  adb shell input swipe 540 474 540 300 3000 &
-  sleep 1.7; shot "$s-07e-app-order-drag"
+  adb shell input swipe 540 484 540 484 900
+  sleep 1; shot "$s-07e-app-order-edit"
+  adb shell input swipe 970 484 970 340 2000 &
+  sleep 1.2; shot "$s-07f-app-order-drag"
   wait
-  sleep 1; shot "$s-07f-app-order-after"
+  sleep 1; shot "$s-07g-app-order-after"
+  back
+  sleep 1; shot "$s-07h-app-order-exited"
   back
   taptext "مسح الكل" 700 560
   shot "$s-08-clear-dialog"
