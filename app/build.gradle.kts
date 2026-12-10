@@ -15,8 +15,10 @@ android {
         versionCode = 1
         versionName = "1.0"
         resConfigs("ar", "en")
-        ndk {
-            abiFilters += "arm64-v8a"
+        if (!project.hasProperty("allAbis")) {
+            ndk {
+                abiFilters += "arm64-v8a"
+            }
         }
     }
 
