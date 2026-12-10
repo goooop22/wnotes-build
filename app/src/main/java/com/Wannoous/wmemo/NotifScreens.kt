@@ -483,7 +483,11 @@ fun NotifTab(
             }
         }
         if (!access) {
-            PermissionBanner(s("اسمح بقراءة الإشعارات ليظهر السجل", "Allow notification access so the log appears")) { nav(Dest.NotifAccess) }
+            // The floating pin button sits in this corner; the banner keeps clear of it so
+            // the permission message is never covered.
+            Box(Modifier.padding(bottom = 84.dp)) {
+                PermissionBanner(s("اسمح بقراءة الإشعارات ليظهر السجل", "Allow notification access so the log appears")) { nav(Dest.NotifAccess) }
+            }
         }
         val del = lastDeleted
         if (del != null && undoLeft > 0) {
