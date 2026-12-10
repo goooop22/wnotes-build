@@ -55,7 +55,19 @@ tour() { # $1 = suffix
   taptext "تاريخ آخر" 540 800
   shot "$s-03-date-picker"
   back
-  back
+  taptext "اكتب عنوان المهمة" 540 380
+  type_text "اختبار تنبيه"
+  sleep 1
+  taptext "غداً" 300 700
+  sleep 1
+  shot "$s-03b-editor-filled"
+  adb shell input swipe 540 1500 540 900 400
+  sleep 1
+  taptext "حفظ المهمة" 540 1500
+  sleep 3
+  echo "== scheduled alarms for the app"
+  adb shell dumpsys alarm 2>/dev/null | grep -i -e Wannoous -e wnnotes | head -6
+  shot "$s-03c-after-save"
   t 540 580
   shot "$s-04-task-detail"
   back

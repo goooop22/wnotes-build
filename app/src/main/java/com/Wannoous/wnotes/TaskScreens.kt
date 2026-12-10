@@ -79,6 +79,7 @@ fun TaskEditScreen(db: Db, id: Long, ver: Int, onBack: () -> Unit, onSaved: () -
     var alarm by remember { mutableStateOf(existing?.alarm ?: true) }
     val cats = remember { db.cats() }
     var askPerm by remember { mutableStateOf(false) }
+    val ready = remember { readiness(ctx) }
 
     val save = {
         if (title.isNotBlank()) {
@@ -89,7 +90,7 @@ fun TaskEditScreen(db: Db, id: Long, ver: Int, onBack: () -> Unit, onSaved: () -
                 repeat = repeat,
                 catId = catId,
                 preMin = preMin,
-                alarm = alarm,
+                alarm = if (ready.notifications) true else alarm,
                 done = existing?.done ?: false
             )
             val newId = db.saveTask(t)
@@ -246,25 +247,23 @@ fun TaskEditScreen(db: Db, id: Long, ver: Int, onBack: () -> Unit, onSaved: () -
                 }
             }
 
-            Spacer(Modifier.height(10.dp))
-            SettingRow(
-                Icons.Filled.NotificationsActive,
-                "تنبيه في الموعد",
-                "يصل حتى لو كان التطبيق مغلقاً",
-                tint = Amber
-            ) {
-                Switch(checked = alarm, onCheckedChange = { alarm = it })
-            }
-
-            val ready = readiness(ctx)
-            Text(
-                readinessText(ready),
-                fontSize = 11.5.sp,
-                color = if (ready.ok) Green else WarnIcon,
-                lineHeight = 18.sp,
-                modifier = Modifier.padding(start = 6.dp, top = 8.dp, end = 6.dp)
-            )
-            if (!ready.ok) {
+            if (!ready.notifications) {
+                Spacer(Modifier.height(10.dp))
+                SettingRow(
+                    Icons.Filled.NotificationsActive,
+                    "تنبيه في الموعد",
+                    "يصل حتى لو كان التطبيق مغلقاً",
+                    tint = Amber
+                ) {
+                    Switch(checked = alarm, onCheckedChange = { alarm = it })
+                }
+                Text(
+                    readinessText(ready),
+                    fontSize = 11.5.sp,
+                    color = WarnIcon,
+                    lineHeight = 18.sp,
+                    modifier = Modifier.padding(start = 6.dp, top = 8.dp, end = 6.dp)
+                )
                 Text(
                     "إصلاح الصلاحيات",
                     fontSize = 12.sp,
