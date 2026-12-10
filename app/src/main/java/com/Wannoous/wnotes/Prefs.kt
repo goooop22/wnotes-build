@@ -34,6 +34,10 @@ class Prefs(ctx: Context) {
         get() = (sp.getString("app_order", "") ?: "").split(",").filter { it.isNotBlank() }
         set(v) { sp.edit().putString("app_order", v.joinToString(",")).apply() }
 
+    var pinnedNote: String
+        get() = sp.getString("pinned_note", "") ?: ""
+        set(v) { sp.edit().putString("pinned_note", v).apply() }
+
     fun excluded(): MutableSet<String> {
         val s = sp.getStringSet("excluded", null) ?: return mutableSetOf()
         return HashSet(s)

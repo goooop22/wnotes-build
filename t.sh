@@ -212,6 +212,36 @@ echo "HAVE_ADBK=$HAVE_ADBK"
 echo "== TOUR LIGHT (follow system, system light)"
 tour L
 
+echo "== pinned note"
+t 190 2280
+shot P-01-add-pill
+taptext "تثبيت ملاحظة" 540 640
+sleep 1; shot P-02-dialog-empty
+taptext "اكتب الملاحظة" 540 900
+type_text "ملاحظة مثبتة للاختبار"
+sleep 1; shot P-03-typed
+taptext "حفظ" 800 1400
+sleep 1; shot P-04-card-top
+adb shell input swipe 540 1700 540 800 300
+sleep 1; shot P-05-card-scrolled-away
+adb shell input swipe 540 800 540 1700 300
+sleep 1
+taptext "كل التطبيقات" 900 520
+taptext "Gmail" 540 700
+sleep 1; shot P-06-card-with-filter
+taptext "Gmail" 900 520
+taptext "كل التطبيقات" 540 700
+startapp
+t 190 2280
+sleep 1; shot P-07-after-restart
+taptext "تعديل" 800 640
+sleep 1; shot P-08-edit-dialog
+taptext "اكتب الملاحظة" 540 900
+type_text " بعد التعديل"
+sleep 1
+taptext "حفظ" 800 1400
+sleep 1; shot P-09-edited
+
 echo "== switch to DARK inside the app"
 t 540 2280
 t 157 211
@@ -228,6 +258,13 @@ shot L-00-settings-after-switch-light
 t 540 2280
 t 157 211
 taptext "زي النظام" 890 265
+
+echo "== pinned note delete"
+t 190 2280
+shot P-10-before-delete
+taptext "حذف" 300 640
+sleep 1; shot P-11-deleted
+sleep 1; shot P-12-add-pill-back
 
 echo "== reboot check: alarms restored after boot"
 adb reboot

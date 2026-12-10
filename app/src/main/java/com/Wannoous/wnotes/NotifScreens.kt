@@ -35,6 +35,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material.icons.filled.PushPin
 import androidx.compose.material.icons.filled.DragHandle
 import androidx.compose.material.icons.filled.Apps
 import androidx.compose.material.icons.filled.ArrowDropDown
@@ -160,6 +162,9 @@ fun NotifTab(db: Db, prefs: Prefs, ver: Int, bump: () -> Unit, nav: (Dest) -> Un
     var appFilter by remember { mutableStateOf<String?>(null) }
     var appMenu by remember { mutableStateOf(false) }
     var confirm by remember { mutableStateOf(false) }
+    var pinned by remember { mutableStateOf(prefs.pinnedNote) }
+    var editPin by remember { mutableStateOf(false) }
+    var pinDraft by remember { mutableStateOf("") }
     var lastDeleted by remember { mutableStateOf<Logged?>(null) }
     var undoLeft by remember { mutableIntStateOf(0) }
     val log = remember { Log(ctx) }
@@ -326,6 +331,23 @@ fun NotifTab(db: Db, prefs: Prefs, ver: Int, bump: () -> Unit, nav: (Dest) -> Un
             contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 10.dp, bottom = 96.dp),
             verticalArrangement = Arrangement.spacedBy(6.dp)
         ) {
+            item {
+                if (pinned.isNotBlank()) {
+                    PinnedCard(
+                        pinned,
+                        onEdit = { pinDraft = pinned; editPin = true },
+                        onDelete = {
+                            prefs.pinnedNote = ""
+                            pinned = ""
+                        }
+                    )
+                } else {
+                    PinAddRow {
+                        pinDraft = ""
+                        editPin = true
+                    }
+                }
+            }
             if (filtered.isEmpty()) {
                 item { EmptyLine(if (all.isEmpty()) "لا إشعارات في السجل بعد" else "لا نتائج") }
             }
@@ -422,6 +444,40 @@ fun NotifTab(db: Db, prefs: Prefs, ver: Int, bump: () -> Unit, nav: (Dest) -> Un
                 bump()
             }
         }
+    }
+
+    if (editPin) {
+        AlertDialog(
+            onDismissRequest = { editPin = false },
+            confirmButton = {
+                TextButton(onClick = {
+                    val v = pinDraft.trim()
+                    prefs.pinnedNote = v
+                    pinned = v
+                    editPin = false
+                }) { Text("حفظ", color = Blue, fontWeight = FontWeight.Bold) }
+            },
+            dismissButton = {
+                TextButton(onClick = { editPin = false }) { Text("إلغاء", color = Grey) }
+            },
+            title = {
+                Text(
+                    if (pinned.isBlank()) "تثبيت ملاحظة" else "تعديل الملاحظة",
+                    fontWeight = FontWeight.Bold
+                )
+            },
+            text = {
+                OutlinedTextField(
+                    value = pinDraft,
+                    onValueChange = { pinDraft = it },
+                    placeholder = { Text("اكتب الملاحظة", fontSize = 13.sp, color = Grey2) },
+                    minLines = 3,
+                    maxLines = 6,
+                    shape = RoundedCornerShape(14.dp),
+                    modifier = Modifier.fillMaxWidth()
+                )
+            }
+        )
     }
 
     if (confirm) {
@@ -600,6 +656,86 @@ fun AppOrderScreen(prefs: Prefs, onBack: () -> Unit, onChanged: () -> Unit) {
                     }
                 }
             }
+        }
+    }
+}
+
+@Composable
+fun PinnedCard(text: String, onEdit: () -> Unit, onDelete: () -> Unit) {
+    Surface(
+        shape = RoundedCornerShape(15.dp),
+        color = Amber.copy(alpha = 0.10f),
+        shadowElevation = 0.dp,
+        modifier = Modifier
+            .fillMaxWidth()
+            .border(1.dp, Amber.copy(alpha = 0.35f), RoundedCornerShape(15.dp))
+    ) {
+        Column(Modifier.padding(11.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(
+                    Icons.Filled.PushPin,
+                    contentDescription = null,
+                    tint = Amber,
+                    modifier = Modifier.size(14.dp)
+                )
+                Spacer(Modifier.width(5.dp))
+                Text("ملاحظة مثبتة", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = Amber)
+                Spacer(Modifier.weight(1f))
+                Text(
+                    "تعديل",
+                    fontSize = 11.5.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = Blue,
+                    modifier = Modifier
+                        .clickable { onEdit() }
+                        .padding(horizontal = 6.dp, vertical = 3.dp)
+                )
+                Text(
+                    "حذف",
+                    fontSize = 11.5.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = RedInk,
+                    modifier = Modifier
+                        .clickable { onDelete() }
+                        .padding(horizontal = 6.dp, vertical = 3.dp)
+                )
+            }
+            Text(
+                text,
+                fontSize = 13.sp,
+                color = Ink,
+                lineHeight = 21.sp,
+                modifier = Modifier.padding(top = 4.dp)
+            )
+        }
+    }
+}
+
+@Composable
+fun PinAddRow(onClick: () -> Unit) {
+    Box(
+        modifier = Modifier
+            .height(34.dp)
+            .border(1.dp, Line, RoundedCornerShape(50))
+            .clickable { onClick() }
+            .padding(horizontal = 13.dp),
+        contentAlignment = Alignment.Center
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Icon(
+                Icons.Filled.PushPin,
+                contentDescription = null,
+                tint = Grey2,
+                modifier = Modifier.size(13.dp)
+            )
+            Spacer(Modifier.width(5.dp))
+            Text(
+                "تثبيت ملاحظة",
+                fontSize = 11.5.sp,
+                fontWeight = FontWeight.SemiBold,
+                color = Grey2,
+                maxLines = 1
+            )
         }
     }
 }
