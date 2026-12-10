@@ -37,6 +37,7 @@ import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.DragHandle
 import androidx.compose.material.icons.filled.Apps
 import androidx.compose.material.icons.filled.ArrowDropDown
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.BatteryAlert
 import androidx.compose.material.icons.filled.Block
@@ -52,7 +53,6 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.SwipeToDismissBox
 import androidx.compose.material3.SwipeToDismissBoxValue
 import androidx.compose.material3.rememberSwipeToDismissBoxState
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -609,15 +609,12 @@ fun LogSettingsScreen(prefs: Prefs, onBack: () -> Unit) {
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = 16.dp)
         ) {
-            SettingRow(Icons.Filled.Timer, "مسح تلقائي", if (auto) "مفعّل" else "غير مفعّل") {
-                Switch(checked = auto, onCheckedChange = {
-                    auto = it
-                    prefs.autoClear = it
-                    if (it) log.logAutoClear(days)
-                })
-            }
-            Spacer(Modifier.height(9.dp))
-            SettingRow(Icons.Filled.Timer, "المدة", "بعد " + days + " أيام", tint = Grey2, onClick = { showDays = true })
+            SettingRow(
+                Icons.Filled.Timer,
+                "مسح تلقائي",
+                if (auto) "بعد " + days + " أيام" else "غير مفعّل",
+                onClick = { showDays = true }
+            )
             Spacer(Modifier.height(9.dp))
             SettingRow(
                 Icons.Filled.Block,
@@ -662,27 +659,56 @@ fun LogSettingsScreen(prefs: Prefs, onBack: () -> Unit) {
             confirmButton = {
                 TextButton(onClick = { showDays = false }) { Text("تم", color = Blue, fontWeight = FontWeight.Bold) }
             },
-            title = { Text("مسح تلقائي بعد", fontWeight = FontWeight.Bold) },
+            title = { Text("مسح تلقائي", fontWeight = FontWeight.Bold) },
             text = {
                 Column {
+                    Row(
+                        Modifier
+                            .fillMaxWidth()
+                            .clickable {
+                                auto = false
+                                prefs.autoClear = false
+                                showDays = false
+                            }
+                            .padding(vertical = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            "إيقاف",
+                            fontSize = 14.sp,
+                            color = if (!auto) Blue else Ink2,
+                            fontWeight = FontWeight.SemiBold,
+                            modifier = Modifier.weight(1f)
+                        )
+                        if (!auto) {
+                            Icon(Icons.Filled.Check, contentDescription = null, tint = Blue, modifier = Modifier.size(18.dp))
+                        }
+                    }
                     listOf(3, 7, 14, 30).forEach { d ->
                         Row(
                             Modifier
                                 .fillMaxWidth()
                                 .clickable {
                                     days = d
+                                    auto = true
                                     prefs.autoClearDays = d
+                                    prefs.autoClear = true
+                                    log.logAutoClear(d)
                                     showDays = false
                                 }
                                 .padding(vertical = 10.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Text(
-                                "" + d + " أيام",
+                                "بعد " + d + " أيام",
                                 fontSize = 14.sp,
-                                color = if (days == d) Blue else Ink2,
-                                fontWeight = FontWeight.SemiBold
+                                color = if (auto && days == d) Blue else Ink2,
+                                fontWeight = FontWeight.SemiBold,
+                                modifier = Modifier.weight(1f)
                             )
+                            if (auto && days == d) {
+                                Icon(Icons.Filled.Check, contentDescription = null, tint = Blue, modifier = Modifier.size(18.dp))
+                            }
                         }
                     }
                 }
