@@ -188,7 +188,8 @@ sleep 4
 adb shell cmd statusbar expand-notifications >/dev/null 2>&1; sleep 4
 shot 16-shade-pinned
 adb shell input swipe $((SW * 50 / 100)) $((SH * 60 / 100)) $((SW * 96 / 100)) $((SH * 60 / 100)) 300
-sleep 2; shot 17-shade-after-swipe
+sleep 3; shot 17-shade-after-swipe
+echo "pinned still in the shade: $(adb shell dumpsys notification --noredact | grep -c 'pin-')"
 adb shell cmd statusbar collapse >/dev/null 2>&1; sleep 1
 
 echo "== the save dialog and where its «السماح» really goes"
@@ -206,7 +207,8 @@ taptext "حفظ" || echo "SKIP save"
 sleep 3; shot 19-save-dialog
 # the dialog's «السماح» is the left button on the last line of the box
 t $((SW * 21 / 100)) $((SH * 60 / 100))
-sleep 4; shot 20-save-fix-screen
+sleep 8; shot 20-save-fix-screen
+echo "top activity after allow: $(adb shell dumpsys activity activities | grep -m1 -E 'topResumedActivity|mResumedActivity')"
 adb shell input keyevent 4 >/dev/null 2>&1; sleep 2
 
 echo "== once granted and exempt, the banner is gone"
