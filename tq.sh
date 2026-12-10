@@ -95,6 +95,10 @@ NEWX=$((SW * 22 / 100)); NEWY=$((SH * 84 / 100))
 SAVEX=$((SW * 13 / 100)); SAVEY=$((SH * 8 / 100))
 taptext "مذكرة جديدة" || t $NEWX $NEWY
 sleep 2
+# The title box is the one the save needs; the body alone is refused.
+TITLEX=$((SW * 50 / 100)); TITLEY=$((SH * 10 / 100))
+t $TITLEX $TITLEY
+sleep 1
 adb shell input text "test" >/dev/null 2>&1
 sleep 1
 taptext "حفظ" || t $SAVEX $SAVEY
