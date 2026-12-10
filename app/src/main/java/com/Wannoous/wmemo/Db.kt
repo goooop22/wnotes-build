@@ -2,6 +2,7 @@ package com.Wannoous.wmemo
 
 import android.content.ContentValues
 import android.content.Context
+import java.util.Calendar
 import android.database.Cursor
 import android.database.sqlite.SQLiteDatabase
 import android.database.sqlite.SQLiteOpenHelper
@@ -158,6 +159,11 @@ class Db(ctx: Context) : SQLiteOpenHelper(ctx.applicationContext, "wnotes.db", n
         if (repeatIsDays(t.repeat)) {
             val days = parseRepeatDays(t.repeat)
             return if (days.isEmpty()) t else t.copy(dueAt = nextOnChosenDays(t.dueAt, days), done = false)
+        }
+        if (t.repeat == "monthly" || t.repeat == "yearly") {
+            val c = cal(t.dueAt)
+            c.add(if (t.repeat == "monthly") Calendar.MONTH else Calendar.YEAR, 1)
+            return t.copy(dueAt = c.timeInMillis, done = false)
         }
         val step = when (t.repeat) {
             "daily" -> 86400000L

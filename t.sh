@@ -463,14 +463,15 @@ tour() { # $1 = prefix
   adb shell input keyevent 111; sleep 1
   shot "$s-14b-task-editor-typed"
   echo "== repeat control"
-  taptext "أيام"; sleep 2; shot "$s-14c-repeat-days-picker"
+  taptext "أسبوعي"; sleep 2; shot "$s-14c-repeat-weekdays-picker"
   taptext "السبت"; sleep 1
   taptext "الاثنين"; sleep 1
   taptext "تم"; sleep 2; shot "$s-14d-repeat-days-picked"
-  taptext "أسبوعي"; sleep 1; shot "$s-14e-repeat-weekly"
-  taptext "يومي"; sleep 1; shot "$s-14f-repeat-daily"
+  taptext "شهري"; sleep 1; shot "$s-14e-repeat-monthly"
+  taptext "سنوي"; sleep 1; shot "$s-14f-repeat-yearly"
+  taptext "يومي"; sleep 1; shot "$s-14g-repeat-daily"
   taptext "مرة"; sleep 1
-  taptext "رياضة"; sleep 1; shot "$s-14g-task-editor-filled"
+  taptext "رياضة"; sleep 1; shot "$s-14h-task-editor-filled"
   adb shell input keyevent 4; sleep 2
   echo "== notes search"
   t 540 2280; sleep 1; shot "$s-15a-notes-tab"

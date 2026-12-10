@@ -238,10 +238,16 @@ fun TaskEditScreen(db: Db, id: Long, ver: Int, onBack: () -> Unit, onSaved: () -
     val firstOcc = if (repeat == "days" && repDays.isNotEmpty() && !repDays.contains(dueWeekday))
         nextOnChosenDays(due, repDays) else due
     // The repeat is always spelled out, so the control, the words and the alarm agree.
+    val at = s(" الساعة ", " at ")
     val repeatWords = when {
-        repeat == "daily" -> s("كل يوم", "Every day")
-        repeat == "weekly" -> s("كل ", "Every ") + fmtWeekday(due)
-        repeat == "days" -> if (repDays.isEmpty()) s("اختر الأيام", "Choose the days") else repDaysLabel
+        repeat == "daily" -> s("كل يوم", "Every day") + at + fmtTime(due)
+        repeat == "weekly" -> s("كل ", "Every ") + fmtWeekday(due) + at + fmtTime(due)
+        repeat == "days" ->
+            if (repDays.isEmpty()) s("كل ", "Every ") + fmtWeekday(due) + at + fmtTime(due)
+            else repDaysLabel + at + fmtTime(due)
+        repeat == "monthly" -> s("يوم ", "Day ") + cal(due).get(Calendar.DAY_OF_MONTH) +
+            s(" من كل شهر", " of every month") + at + fmtTime(due)
+        repeat == "yearly" -> s("كل سنة في ", "Every year on ") + fmtDayMonth(due) + at + fmtTime(due)
         else -> s("مرة واحدة", "Once")
     }
 
@@ -252,17 +258,14 @@ fun TaskEditScreen(db: Db, id: Long, ver: Int, onBack: () -> Unit, onSaved: () -
             containerColor = Card,
             confirmButton = {
                 TextButton(onClick = {
-                    if (repDays.isEmpty()) repeat = "none"
+                    repeat = if (repDays.isEmpty()) "weekly" else "days"
                     daysOpen = false
                 }) { Text(s("تم", "Done"), color = Blue, fontWeight = FontWeight.Bold) }
             },
             dismissButton = {
-                TextButton(onClick = {
-                    if (repDays.isEmpty()) repeat = "none"
-                    daysOpen = false
-                }) { Text(s("إلغاء", "Cancel"), color = Grey) }
+                TextButton(onClick = { daysOpen = false }) { Text(s("إلغاء", "Cancel"), color = Grey) }
             },
-            title = { DlgTitle(s("أيام التكرار", "Repeat days")) },
+            title = { DlgTitle(s("أيام الأسبوع", "Weekdays")) },
             text = {
                 Column {
                     WEEK_ORDER.chunked(4).forEach { rowDays ->
@@ -379,24 +382,34 @@ fun TaskEditScreen(db: Db, id: Long, ver: Int, onBack: () -> Unit, onSaved: () -
                     TaskSegRow(
                         s("التكرار", "Repeat"),
                         repeatWords,
-                        listOf(s("مرة", "Once"), s("يومي", "Daily"), s("أسبوعي", "Weekly"), s("أيام", "Days")),
+                        listOf(
+                            s("مرة", "Once"),
+                            s("يومي", "Daily"),
+                            s("أسبوعي", "Weekly"),
+                            s("شهري", "Monthly"),
+                            s("سنوي", "Yearly")
+                        ),
                         when (repeat) {
                             "daily" -> 1
-                            "weekly" -> 2
-                            "days" -> 3
+                            "weekly", "days" -> 2
+                            "monthly" -> 3
+                            "yearly" -> 4
                             else -> 0
                         }
                     ) { i ->
                         when (i) {
                             1 -> repeat = "daily"
-                            2 -> repeat = "weekly"
-                            3 -> { repeat = "days"; daysOpen = true }
+                            // أسبوعي asks which days, then keeps them.
+                            2 -> { if (repeat != "days" && repeat != "weekly") repeat = "weekly"; daysOpen = true }
+                            3 -> repeat = "monthly"
+                            4 -> repeat = "yearly"
                             else -> repeat = "none"
                         }
                     }
                     TaskDivider()
                     TaskSegRow(
                         s("تذكير مبكر", "Early reminder"),
+                        null,
                         listOf(s("بدون", "None"), s("قبل 5 دقائق", "5 min before"), s("قبل 30 دقيقة", "30 min before")),
                         when (preMin) {
                             5 -> 1
@@ -416,8 +429,7 @@ fun TaskEditScreen(db: Db, id: Long, ver: Int, onBack: () -> Unit, onSaved: () -
             // One line, once: when the first alarm actually is.
             Spacer(Modifier.height(12.dp))
             Text(
-                s("أول تنبيه: ", "First reminder: ") + fmtDayMonth(firstOcc) + s("، ", ", ") + fmtTime(firstOcc) +
-                    if (repeat == "none") "" else " · " + repeatWords,
+                s("أول تنبيه: ", "First reminder: ") + fmtDayMonth(firstOcc) + s("، ", ", ") + fmtTime(firstOcc),
                 fontSize = 12.5.sp,
                 fontWeight = FontWeight.SemiBold,
                 color = Blue,

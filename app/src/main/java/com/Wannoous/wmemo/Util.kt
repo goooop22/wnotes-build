@@ -184,11 +184,14 @@ fun parseRepeatDays(r: String): Set<Int> =
 
 fun encodeRepeatDays(days: Set<Int>): String = "days:" + days.sorted().joinToString(",")
 
-fun isRepeating(r: String): Boolean = r == "daily" || r == "weekly" || parseRepeatDays(r).isNotEmpty()
+fun isRepeating(r: String): Boolean =
+    r == "daily" || r == "weekly" || r == "monthly" || r == "yearly" || parseRepeatDays(r).isNotEmpty()
 
 fun repeatLabel(r: String): String = when {
     r == "daily" -> s("كل يوم", "Every day")
     r == "weekly" -> s("كل أسبوع", "Every week")
+    r == "monthly" -> s("كل شهر", "Every month")
+    r == "yearly" -> s("كل سنة", "Every year")
     repeatIsDays(r) -> {
         val d = parseRepeatDays(r)
         when {
