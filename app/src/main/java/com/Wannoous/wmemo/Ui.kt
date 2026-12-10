@@ -231,9 +231,11 @@ fun SwipeToDelete(
                     },
                     onDragEnd = {
                         val w = widthPx.floatValue
-                        val went = -dx.floatValue
+                        // The row now goes the other way: dragging to the right reveals the
+                        // trash side, and it only deletes once the drag passes most of the width.
+                        val went = dx.floatValue
                         if (went > w * 0.62f) {
-                            settle(-w) {
+                            settle(w) {
                                 onDelete()
                                 dx.floatValue = 0f
                             }
@@ -255,7 +257,7 @@ fun SwipeToDelete(
                         }
                         if (armed.value) {
                             change.consume()
-                            dx.floatValue = (dx.floatValue + dragAmount).coerceIn(-widthPx.floatValue, 0f)
+                            dx.floatValue = (dx.floatValue + dragAmount).coerceIn(0f, widthPx.floatValue)
                         }
                     }
                 )
@@ -266,7 +268,7 @@ fun SwipeToDelete(
                 .matchParentSize()
                 .background(RedSolid, shape)
                 .padding(horizontal = 18.dp),
-            contentAlignment = Alignment.CenterStart
+            contentAlignment = Alignment.CenterEnd
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(
@@ -282,6 +284,68 @@ fun SwipeToDelete(
         Box(
             Modifier.offset { IntOffset(dx.floatValue.roundToInt(), 0) }
         ) { content() }
+    }
+}
+
+// The pickers come up as a bar anchored to the bottom edge, full width, with the same
+// chips as the rest of the editor. Nothing floats in the middle of the screen.
+@Composable
+fun BottomSheet(
+    title: String,
+    onDismiss: () -> Unit,
+    onDone: () -> Unit,
+    content: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit
+) {
+    androidx.compose.ui.window.Popup(
+        alignment = Alignment.BottomCenter,
+        onDismissRequest = onDismiss,
+        properties = androidx.compose.ui.window.PopupProperties(
+            focusable = true,
+            usePlatformDefaultWidth = false
+        )
+    ) {
+        Column(
+            Modifier
+                .fillMaxWidth()
+                .background(Card, RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp))
+                .padding(start = 18.dp, end = 18.dp, top = 16.dp, bottom = 24.dp)
+        ) {
+            Text(
+                title,
+                fontSize = 15.sp,
+                fontWeight = FontWeight.ExtraBold,
+                color = Ink,
+                modifier = Modifier.padding(bottom = 12.dp)
+            )
+            content()
+            Row(
+                Modifier
+                    .fillMaxWidth()
+                    .padding(top = 8.dp),
+                horizontalArrangement = Arrangement.End,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    s("إلغاء", "Cancel"),
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = Grey,
+                    modifier = Modifier
+                        .clickable { onDismiss() }
+                        .padding(horizontal = 12.dp, vertical = 8.dp)
+                )
+                Spacer(Modifier.width(8.dp))
+                Text(
+                    s("تم", "Done"),
+                    fontSize = 13.5.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = Blue,
+                    modifier = Modifier
+                        .clickable { onDone() }
+                        .padding(horizontal = 12.dp, vertical = 8.dp)
+                )
+            }
+        }
     }
 }
 

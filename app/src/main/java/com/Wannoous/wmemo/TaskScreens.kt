@@ -268,105 +268,93 @@ fun TaskEditScreen(db: Db, id: Long, ver: Int, onBack: () -> Unit, onSaved: () -
         else -> s("مرة واحدة", "Once")
     }
 
-    // أيام محددة opens a real picker: he ticks the weekdays and the row reads them back.
+    // أسبوعي opens a bar at the bottom: he ticks the weekdays and the row above reads them back
+    // as he picks, then the bar closes.
     if (daysOpen) {
-        AlertDialog(
-            onDismissRequest = { daysOpen = false },
-            containerColor = Card,
-            confirmButton = {
-                TextButton(onClick = {
-                    repeat = if (repDays.isEmpty()) "weekly" else "days"
-                    daysOpen = false
-                }) { Text(s("تم", "Done"), color = Blue, fontWeight = FontWeight.Bold) }
-            },
-            dismissButton = {
-                TextButton(onClick = { daysOpen = false }) { Text(s("إلغاء", "Cancel"), color = Grey) }
-            },
-            title = { DlgTitle(s("أيام الأسبوع", "Weekdays")) },
-            text = {
-                Column {
-                    WEEK_ORDER.chunked(4).forEach { rowDays ->
-                        Row(
-                            Modifier
-                                .fillMaxWidth()
-                                .padding(bottom = 8.dp),
-                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+        BottomSheet(
+            title = s("أيام الأسبوع", "Weekdays"),
+            onDismiss = { daysOpen = false },
+            onDone = {
+                repeat = if (repDays.isEmpty()) "weekly" else "days"
+                daysOpen = false
+            }
+        ) {
+            WEEK_ORDER.chunked(4).forEach { rowDays ->
+                Row(
+                    Modifier
+                        .fillMaxWidth()
+                        .padding(bottom = 8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    rowDays.forEach { d ->
+                        val on = repDays.contains(d)
+                        Box(
+                            modifier = Modifier
+                                .weight(1f)
+                                .height(38.dp)
+                                .background(if (on) Blue else Card2, RoundedCornerShape(50))
+                                .clickable {
+                                    repDays = if (on) repDays - d else repDays + d
+                                    repeat = if (repDays.isEmpty()) "weekly" else "days"
+                                },
+                            contentAlignment = Alignment.Center
                         ) {
-                            rowDays.forEach { d ->
-                                val on = repDays.contains(d)
-                                Box(
-                                    modifier = Modifier
-                                        .weight(1f)
-                                        .height(38.dp)
-                                        .background(if (on) Blue else Card2, RoundedCornerShape(50))
-                                        .clickable { repDays = if (on) repDays - d else repDays + d },
-                                    contentAlignment = Alignment.Center
-                                ) {
-                                    Text(
-                                        weekName(d),
-                                        fontSize = 11.5.sp,
-                                        fontWeight = FontWeight.SemiBold,
-                                        color = if (on) Color.White else ChipInk,
-                                        maxLines = 1
-                                    )
-                                }
-                            }
-                            repeat(4 - rowDays.size) { Spacer(Modifier.weight(1f)) }
+                            Text(
+                                weekName(d),
+                                fontSize = 11.5.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                color = if (on) Color.White else ChipInk,
+                                maxLines = 1
+                            )
                         }
                     }
+                    repeat(4 - rowDays.size) { Spacer(Modifier.weight(1f)) }
                 }
             }
-        )
+        }
     }
 
-
     if (monthOpen) {
-        AlertDialog(
-            onDismissRequest = { monthOpen = false },
-            containerColor = Card,
-            confirmButton = {
-                TextButton(onClick = {
-                    repeat = monthlyRepeat(pickDay)
-                    due = nextOnDayOfMonth(due, pickDay)
-                    monthOpen = false
-                }) { Text(s("تم", "Done"), color = Blue, fontWeight = FontWeight.Bold) }
-            },
-            dismissButton = {
-                TextButton(onClick = { monthOpen = false }) { Text(s("إلغاء", "Cancel"), color = Grey) }
-            },
-            title = { DlgTitle(s("يوم الشهر", "Day of the month")) },
-            text = {
-                Column {
-                    (1..31).chunked(7).forEach { rowDays ->
-                        Row(
-                            Modifier
-                                .fillMaxWidth()
-                                .padding(bottom = 6.dp),
-                            horizontalArrangement = Arrangement.spacedBy(5.dp)
+        BottomSheet(
+            title = s("يوم الشهر", "Day of the month"),
+            onDismiss = { monthOpen = false },
+            onDone = {
+                repeat = monthlyRepeat(pickDay)
+                due = nextOnDayOfMonth(due, pickDay)
+                monthOpen = false
+            }
+        ) {
+            (1..31).chunked(7).forEach { rowDays ->
+                Row(
+                    Modifier
+                        .fillMaxWidth()
+                        .padding(bottom = 6.dp),
+                    horizontalArrangement = Arrangement.spacedBy(5.dp)
+                ) {
+                    rowDays.forEach { d ->
+                        val on = pickDay == d
+                        Box(
+                            modifier = Modifier
+                                .weight(1f)
+                                .height(34.dp)
+                                .background(if (on) Blue else Card2, RoundedCornerShape(50))
+                                .clickable {
+                                    pickDay = d
+                                    repeat = monthlyRepeat(d)
+                                },
+                            contentAlignment = Alignment.Center
                         ) {
-                            rowDays.forEach { d ->
-                                val on = pickDay == d
-                                Box(
-                                    modifier = Modifier
-                                        .weight(1f)
-                                        .height(34.dp)
-                                        .background(if (on) Blue else Card2, RoundedCornerShape(50))
-                                        .clickable { pickDay = d },
-                                    contentAlignment = Alignment.Center
-                                ) {
-                                    Text(
-                                        "" + d,
-                                        fontSize = 11.5.sp,
-                                        fontWeight = FontWeight.SemiBold,
-                                        color = if (on) Color.White else ChipInk
-                                    )
-                                }
-                            }
+                            Text(
+                                "" + d,
+                                fontSize = 11.5.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                color = if (on) Color.White else ChipInk
+                            )
                         }
                     }
                 }
             }
-        )
+        }
     }
 
     if (yearOpen) {
@@ -374,82 +362,79 @@ fun TaskEditScreen(db: Db, id: Long, ver: Int, onBack: () -> Unit, onSaved: () -
             set(Calendar.DAY_OF_MONTH, 1)
             set(Calendar.MONTH, (pickMonth - 1).coerceIn(0, 11))
         }.getActualMaximum(Calendar.DAY_OF_MONTH)
-        AlertDialog(
-            onDismissRequest = { yearOpen = false },
-            containerColor = Card,
-            confirmButton = {
-                TextButton(onClick = {
-                    val d = minOf(pickYearDay, maxDay)
-                    repeat = yearlyRepeat(pickMonth, d)
-                    due = nextOnMonthDay(due, pickMonth, d)
-                    yearOpen = false
-                }) { Text(s("تم", "Done"), color = Blue, fontWeight = FontWeight.Bold) }
-            },
-            dismissButton = {
-                TextButton(onClick = { yearOpen = false }) { Text(s("إلغاء", "Cancel"), color = Grey) }
-            },
-            title = { DlgTitle(s("الشهر واليوم", "Month and day")) },
-            text = {
-                Column {
-                    (1..12).chunked(4).forEach { rowMonths ->
-                        Row(
-                            Modifier
-                                .fillMaxWidth()
-                                .padding(bottom = 6.dp),
-                            horizontalArrangement = Arrangement.spacedBy(5.dp)
+        BottomSheet(
+            title = s("الشهر واليوم", "Month and day"),
+            onDismiss = { yearOpen = false },
+            onDone = {
+                val d = minOf(pickYearDay, maxDay)
+                repeat = yearlyRepeat(pickMonth, d)
+                due = nextOnMonthDay(due, pickMonth, d)
+                yearOpen = false
+            }
+        ) {
+            (1..12).chunked(4).forEach { rowMonths ->
+                Row(
+                    Modifier
+                        .fillMaxWidth()
+                        .padding(bottom = 6.dp),
+                    horizontalArrangement = Arrangement.spacedBy(5.dp)
+                ) {
+                    rowMonths.forEach { m ->
+                        val on = pickMonth == m
+                        Box(
+                            modifier = Modifier
+                                .weight(1f)
+                                .height(34.dp)
+                                .background(if (on) Blue else Card2, RoundedCornerShape(50))
+                                .clickable {
+                                    pickMonth = m
+                                    repeat = yearlyRepeat(m, minOf(pickYearDay, maxDay))
+                                },
+                            contentAlignment = Alignment.Center
                         ) {
-                            rowMonths.forEach { m ->
-                                val on = pickMonth == m
-                                Box(
-                                    modifier = Modifier
-                                        .weight(1f)
-                                        .height(34.dp)
-                                        .background(if (on) Blue else Card2, RoundedCornerShape(50))
-                                        .clickable { pickMonth = m },
-                                    contentAlignment = Alignment.Center
-                                ) {
-                                    Text(
-                                        fmtMonthName(m),
-                                        fontSize = 10.5.sp,
-                                        fontWeight = FontWeight.SemiBold,
-                                        color = if (on) Color.White else ChipInk,
-                                        maxLines = 1
-                                    )
-                                }
-                            }
-                        }
-                    }
-                    Spacer(Modifier.height(4.dp))
-                    (1..maxDay).chunked(7).forEach { rowDays ->
-                        Row(
-                            Modifier
-                                .fillMaxWidth()
-                                .padding(bottom = 6.dp),
-                            horizontalArrangement = Arrangement.spacedBy(5.dp)
-                        ) {
-                            rowDays.forEach { d ->
-                                val on = pickYearDay == d
-                                Box(
-                                    modifier = Modifier
-                                        .weight(1f)
-                                        .height(34.dp)
-                                        .background(if (on) Blue else Card2, RoundedCornerShape(50))
-                                        .clickable { pickYearDay = d },
-                                    contentAlignment = Alignment.Center
-                                ) {
-                                    Text(
-                                        "" + d,
-                                        fontSize = 11.5.sp,
-                                        fontWeight = FontWeight.SemiBold,
-                                        color = if (on) Color.White else ChipInk
-                                    )
-                                }
-                            }
+                            Text(
+                                fmtMonthName(m),
+                                fontSize = 10.5.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                color = if (on) Color.White else ChipInk,
+                                maxLines = 1
+                            )
                         }
                     }
                 }
             }
-        )
+            Spacer(Modifier.height(4.dp))
+            (1..maxDay).chunked(7).forEach { rowDays ->
+                Row(
+                    Modifier
+                        .fillMaxWidth()
+                        .padding(bottom = 6.dp),
+                    horizontalArrangement = Arrangement.spacedBy(5.dp)
+                ) {
+                    rowDays.forEach { d ->
+                        val on = pickYearDay == d
+                        Box(
+                            modifier = Modifier
+                                .weight(1f)
+                                .height(34.dp)
+                                .background(if (on) Blue else Card2, RoundedCornerShape(50))
+                                .clickable {
+                                    pickYearDay = d
+                                    repeat = yearlyRepeat(pickMonth, d)
+                                },
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(
+                                "" + d,
+                                fontSize = 11.5.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                color = if (on) Color.White else ChipInk
+                            )
+                        }
+                    }
+                }
+            }
+        }
     }
 
     Column(Modifier.fillMaxSize()) {
