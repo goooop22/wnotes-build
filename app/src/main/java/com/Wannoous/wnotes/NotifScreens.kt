@@ -27,6 +27,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -165,10 +166,21 @@ fun NotifTab(db: Db, prefs: Prefs, ver: Int, bump: () -> Unit, nav: (Dest) -> Un
     val access = remember(ver) { hasNotifAccess(ctx) }
     val all = remember(ver) { log.log() }
     val apps = remember(ver) { orderedApps(log.logApps(), prefs.appOrder) }
-    val filtered = all.filter { r ->
-        (appFilter == null || r.pkg == appFilter) &&
-            (q.isBlank() || r.title.contains(q, true) || r.text.contains(q, true) || r.appLabel.contains(q, true))
+    var qd by remember { mutableStateOf("") }
+    LaunchedEffect(q) {
+        if (q.isBlank()) {
+            qd = ""
+        } else {
+            kotlinx.coroutines.delay(140)
+            qd = q
+        }
     }
+    val tokens = remember(qd) { queryTokens(qd) }
+    val hay = remember(all) { all.map { normAr(it.appLabel + " " + it.title + " " + it.text) } }
+    val filtered = all.filterIndexed { i, r ->
+        (appFilter == null || r.pkg == appFilter) && matchesAll(hay[i], tokens)
+    }
+    val listState = rememberLazyListState()
     val appName = apps.firstOrNull { it.first == appFilter }?.second ?: "كل التطبيقات"
 
     Column(Modifier.fillMaxSize()) {
@@ -309,6 +321,7 @@ fun NotifTab(db: Db, prefs: Prefs, ver: Int, bump: () -> Unit, nav: (Dest) -> Un
             }
         }
         LazyColumn(
+            state = listState,
             modifier = Modifier.weight(1f),
             contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 10.dp, bottom = 96.dp),
             verticalArrangement = Arrangement.spacedBy(6.dp)

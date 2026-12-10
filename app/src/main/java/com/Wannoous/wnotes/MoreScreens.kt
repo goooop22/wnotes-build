@@ -27,6 +27,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -51,6 +52,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -531,10 +533,23 @@ private fun importJson(db: Db, log: Log, text: String): Int {
 fun SearchScreen(db: Db, onBack: () -> Unit, nav: (Dest) -> Unit) {
     var q by remember { mutableStateOf("") }
     var mode by remember { mutableStateOf(0) }
-    val tasks = remember(q) { if (q.isBlank()) emptyList() else db.tasks().filter { it.title.contains(q, true) } }
-    val notes = remember(q) {
-        if (q.isBlank()) emptyList() else db.notes().filter { it.title.contains(q, true) || it.body.contains(q, true) }
+    var qd by remember { mutableStateOf("") }
+    LaunchedEffect(q) {
+        if (q.isBlank()) {
+            qd = ""
+        } else {
+            kotlinx.coroutines.delay(140)
+            qd = q
+        }
     }
+    val tokens = remember(qd) { queryTokens(qd) }
+    val tasks = remember(tokens) {
+        if (tokens.isEmpty()) emptyList() else db.tasks().filter { matchesAll(normAr(it.title), tokens) }
+    }
+    val notes = remember(tokens) {
+        if (tokens.isEmpty()) emptyList() else db.notes().filter { matchesAll(normAr(it.title + " " + it.body), tokens) }
+    }
+    val listState = rememberLazyListState()
     val cats = remember { db.cats() }
 
     Column(Modifier.fillMaxSize()) {
@@ -573,17 +588,18 @@ fun SearchScreen(db: Db, onBack: () -> Unit, nav: (Dest) -> Unit) {
             PillChip("المذكرات", mode == 2) { mode = 2 }
         }
         LazyColumn(
+            state = listState,
             modifier = Modifier.weight(1f),
             contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 30.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            if (q.isNotBlank() && mode != 2 && tasks.isNotEmpty()) {
+            if (tokens.isNotEmpty() && mode != 2 && tasks.isNotEmpty()) {
                 item { SectHeader("المهام", tasks.size) }
                 items(tasks) { t ->
                     TaskCard(t, cats.firstOrNull { it.id == t.catId }, {}, { nav(Dest.TaskDetail(t.id)) })
                 }
             }
-            if (q.isNotBlank() && mode != 1 && notes.isNotEmpty()) {
+            if (tokens.isNotEmpty() && mode != 1 && notes.isNotEmpty()) {
                 item { SectHeader("المذكرات", notes.size) }
                 items(notes) { n ->
                     Surface(
@@ -616,7 +632,7 @@ fun SearchScreen(db: Db, onBack: () -> Unit, nav: (Dest) -> Unit) {
                     }
                 }
             }
-            if (q.isNotBlank() && tasks.isEmpty() && notes.isEmpty()) {
+            if (tokens.isNotEmpty() && tasks.isEmpty() && notes.isEmpty()) {
                 item { EmptyLine("لا نتائج") }
             }
         }

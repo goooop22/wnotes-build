@@ -36,6 +36,14 @@ PY
   if [ -n "$xy" ]; then echo "tap '$1' at $xy"; adb shell input tap $xy; else echo "tap '$1' fallback"; adb shell input tap $2 $3; fi
   sleep 2
 }
+type_text() {
+  if [ "$HAVE_ADBK" = "1" ]; then
+    adb shell am broadcast -a ADB_INPUT_TEXT --es msg "$1" >/dev/null 2>&1
+  else
+    adb shell input text "$1"
+  fi
+  sleep 1
+}
 startapp() { adb shell am force-stop $PKG; adb shell am start -n $PKG/.MainActivity; sleep 7; }
 
 tour() { # $1 = suffix
@@ -58,13 +66,23 @@ tour() { # $1 = suffix
   back
   t 190 2280
   shot "$s-07-notifs-log"
+  echo "== log rows"
+  adb shell "sqlite3 /data/data/$PKG/databases/notif_log.db 'select id,app_label,title from notif_log order by ts desc'" 2>&1 | head -8
   taptext "ابحث في الإشعارات" 540 400
-  adb shell input text "W"
-  sleep 2
-  shot "$s-07b-notifs-search"
-  adb shell input keyevent 67
+  type_text "what"
+  sleep 2; shot "$s-07b1-search-latin"
+  adb shell input keyevent 67 67 67 67 67 67
   sleep 1
-  back
+  type_text "فاتوره"
+  sleep 2; shot "$s-07b2-search-arabic"
+  taptext "كل التطبيقات" 900 520
+  taptext "Gmail" 540 700
+  sleep 1; shot "$s-07b3-search-chip"
+  adb shell input keyevent 67 67 67 67 67 67 67 67
+  sleep 1; shot "$s-07b4-search-cleared"
+  taptext "Gmail" 900 520
+  taptext "كل التطبيقات" 540 700
+  sleep 1; shot "$s-07b5-chip-reset"
   taptext "كل التطبيقات" 900 520
   shot "$s-07c-app-menu"
   taptext "ترتيب التطبيقات" 540 760
@@ -101,9 +119,14 @@ tour() { # $1 = suffix
   back
   t 63 211
   shot "$s-13-search-empty"
-  adb shell input text WNotes
+  type_text "WNotes"
   sleep 2
   shot "$s-14-search-results"
+  adb shell input keyevent 67 67 67 67 67 67 67
+  sleep 1
+  type_text "افكار"
+  sleep 2
+  shot "$s-14b-search-arabic"
   back
   t 540 2280
   holdswipe 950 550 320 550 6000 "$s-15-swipe-undo"
@@ -139,6 +162,17 @@ adb shell "chown $APPUID:$APPUID /data/data/$PKG/databases/wnotes.db /data/data/
 adb shell "chmod 660 /data/data/$PKG/databases/wnotes.db /data/data/$PKG/databases/notif_log.db"
 adb shell "restorecon -R /data/data/$PKG/databases" 2>/dev/null
 adb unroot; adb wait-for-device; sleep 3
+
+echo "== arabic input ime"
+HAVE_ADBK=0
+if curl -sSL --max-time 60 -o /tmp/adbk.apk https://github.com/senzhk/ADBKeyBoard/raw/master/ADBKeyboard.apk; then
+  if adb install -r /tmp/adbk.apk >/dev/null 2>&1; then
+    adb shell ime enable com.android.adbkeyboard/.AdbIME >/dev/null 2>&1
+    adb shell ime set com.android.adbkeyboard/.AdbIME >/dev/null 2>&1
+    HAVE_ADBK=1
+  fi
+fi
+echo "HAVE_ADBK=$HAVE_ADBK"
 
 echo "== TOUR LIGHT (follow system, system light)"
 tour L

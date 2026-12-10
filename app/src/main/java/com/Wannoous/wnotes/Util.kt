@@ -100,3 +100,33 @@ fun setTime(millis: Long, hour: Int, minute: Int): Long {
 }
 
 fun addDays(millis: Long, days: Int): Long = millis + days * 86400000L
+
+
+// Arabic-aware search helpers: strip diacritics and tatweel, unify the letter
+// forms people type (alef variants, ya/alef maqsura, ta marbuta), lower-case
+// Latin, then require every token of the query to appear in the text.
+fun normAr(s: String): String {
+    val sb = StringBuilder(s.length)
+    for (ch in s) {
+        when (ch) {
+            '\u064B', '\u064C', '\u064D', '\u064E', '\u064F', '\u0650',
+            '\u0651', '\u0652', '\u0653', '\u0654', '\u0655', '\u0640' -> {}
+            '\u0623', '\u0625', '\u0622', '\u0671' -> sb.append('\u0627')
+            '\u0649' -> sb.append('\u064A')
+            '\u0629' -> sb.append('\u0647')
+            '\u0624' -> sb.append('\u0648')
+            '\u0626' -> sb.append('\u064A')
+            else -> sb.append(ch)
+        }
+    }
+    return sb.toString().lowercase().trim()
+}
+
+fun queryTokens(q: String): List<String> =
+    normAr(q).split(' ', '\u00A0', '\n', '\t').filter { it.isNotBlank() }
+
+fun matchesAll(haystackNormalised: String, tokens: List<String>): Boolean {
+    if (tokens.isEmpty()) return true
+    for (t in tokens) if (!haystackNormalised.contains(t)) return false
+    return true
+}
