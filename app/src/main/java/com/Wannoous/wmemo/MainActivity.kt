@@ -301,9 +301,9 @@ fun TasksTab(db: Db, ver: Int, bump: () -> Unit, nav: (Dest) -> Unit) {
     }
     Column(Modifier.fillMaxSize()) {
         BrandBar({ nav(Dest.Settings) })
-        // The date stays under المهام whether the list has tasks or not; the empty line
-        // below it repeats it because that is the line he asked to read in one piece.
-        BigTitle(s("المهام", "Tasks"), fmtDate(now))
+        // The date does not sit under the title any more: it lives under the اليوم divider,
+        // on the same line as the empty text when there is nothing to show.
+        BigTitle(s("المهام", "Tasks"))
         LazyColumn(
             modifier = Modifier.weight(1f),
             contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 116.dp),
@@ -318,13 +318,12 @@ fun TasksTab(db: Db, ver: Int, bump: () -> Unit, nav: (Dest) -> Unit) {
                 }
             }
             item { SectHeader(s("اليوم", "Today"), today.size) }
-            if (today.isEmpty()) {
-                item {
-                    EmptyLine(
-                        s("لا مهام اليوم: ", "No tasks today: ") + fmtDate(now),
-                        single = true
-                    )
-                }
+            item {
+                EmptyLine(
+                    if (today.isEmpty()) s("لا مهام اليوم: ", "No tasks today: ") + fmtDate(now)
+                    else fmtDate(now),
+                    single = true
+                )
             }
             items(today) { t ->
                 SwipeToDelete(onDelete = { removeTask(t) }) {
