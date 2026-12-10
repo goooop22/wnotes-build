@@ -352,9 +352,11 @@ fun BottomSheet(
 @Composable
 fun UndoBar(text: String, onUndo: () -> Unit) {
     Row(
+        // Lifted clear of the floating button and the bottom bar, so the bar and its
+        // «تراجع» action are never covered.
         Modifier
             .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 6.dp)
+            .padding(start = 16.dp, end = 16.dp, top = 6.dp, bottom = 84.dp)
             .background(Card2, RoundedCornerShape(13.dp))
             .padding(horizontal = 14.dp, vertical = 9.dp),
         verticalAlignment = Alignment.CenterVertically
