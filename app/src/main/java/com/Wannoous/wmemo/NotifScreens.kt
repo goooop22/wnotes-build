@@ -218,11 +218,8 @@ fun NotifTab(db: Db, prefs: Prefs, ver: Int, bump: () -> Unit, nav: (Dest) -> Un
     val appName = apps.firstOrNull { it.first == appFilter }?.second ?: s("كل التطبيقات", "All apps")
 
     Column(Modifier.fillMaxSize()) {
-        BrandBar(
-            { nav(Dest.LogSettings) },
-            icon = Icons.Filled.NotificationsActive,
-            desc = s("إعدادات الإشعارات", "Notification settings")
-        )
+        // The same gear as the other two tabs, in the same place, with no bell.
+        BrandBar({ nav(Dest.Settings) })
         BigTitle(s("الإشعارات", "Notifications"))
         Surface(
             shape = RoundedCornerShape(15.dp),
