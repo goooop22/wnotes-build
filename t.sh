@@ -298,6 +298,14 @@ APPUID=$(adb shell stat -c %u /data/data/$PKG/databases | tr -d '\r')
 adb shell "chown $APPUID:$APPUID /data/data/$PKG/databases/wnotes.db /data/data/$PKG/databases/notif_log.db"
 adb shell "chmod 660 /data/data/$PKG/databases/wnotes.db /data/data/$PKG/databases/notif_log.db"
 adb shell "restorecon -R /data/data/$PKG/databases" 2>/dev/null
+echo "== app prefs: onboarded and forced Arabic (the emulator device language is English)"
+printf "%s\n" '<?xml version="1.0" encoding="utf-8" standalone="yes" ?>' '<map>' '    <boolean name="onboarded" value="true" />' '    <int name="lang" value="1" />' '</map>' > /tmp/wnotes_prefs.xml
+adb push /tmp/wnotes_prefs.xml /data/local/tmp/wnotes_prefs.xml >/dev/null
+adb shell "mkdir -p /data/data/$PKG/shared_prefs"
+adb shell "cp /data/local/tmp/wnotes_prefs.xml /data/data/$PKG/shared_prefs/wnotes.xml"
+adb shell "chown $APPUID:$APPUID /data/data/$PKG/shared_prefs/wnotes.xml"
+adb shell "chmod 660 /data/data/$PKG/shared_prefs/wnotes.xml"
+adb shell "restorecon -R /data/data/$PKG/shared_prefs" 2>/dev/null
 adb unroot; adb wait-for-device; sleep 3
 
 echo "== arabic input ime"
