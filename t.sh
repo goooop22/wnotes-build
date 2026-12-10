@@ -398,6 +398,12 @@ tour() { # $1 = prefix
   goback
   t 190 2280; sleep 1
 
+  echo "== launcher icon"
+  adb shell input keyevent 3; sleep 2
+  adb shell input swipe 540 1900 540 700 300; sleep 3
+  shot "$s-42-app-drawer"
+  adb shell am start -n $PKG/.MainActivity; sleep 3
+
   echo "== other screens"
   t 890 2280; sleep 1
   t 250 1862; sleep 1; shot "$s-14-task-editor"
