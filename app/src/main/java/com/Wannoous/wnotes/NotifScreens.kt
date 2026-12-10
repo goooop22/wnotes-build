@@ -36,8 +36,8 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material.icons.filled.PushPin
-import androidx.compose.material.icons.outlined.PushPin as PushPinOff
+import androidx.compose.material.icons.filled.PushPin as PinOn
+import androidx.compose.material.icons.outlined.PushPin as PinOff
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.material.icons.filled.DragHandle
 import androidx.compose.material.icons.filled.Apps
@@ -690,7 +690,7 @@ private fun RowPin(pinned: Boolean, label: String, onToggle: () -> Unit) {
         contentAlignment = Alignment.Center
     ) {
         Icon(
-            if (pinned) Icons.Filled.PushPin else PushPinOff,
+            if (pinned) Icons.Filled.PinOn else Icons.Outlined.PinOff,
             contentDescription = if (pinned) "إلغاء تثبيت $label" else "تثبيت $label",
             tint = if (pinned) Amber else Grey2.copy(alpha = 0.5f),
             modifier = Modifier.size(15.dp)
@@ -711,7 +711,7 @@ fun PinnedCard(text: String, onEdit: () -> Unit, onDelete: () -> Unit) {
         Column(Modifier.padding(11.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(
-                    Icons.Filled.PushPin,
+                    Icons.Filled.PinOn,
                     contentDescription = null,
                     tint = Amber,
                     modifier = Modifier.size(14.dp)
@@ -761,7 +761,7 @@ fun PinAddRow(onClick: () -> Unit) {
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Icon(
-                Icons.Filled.PushPin,
+                Icons.Filled.PinOn,
                 contentDescription = null,
                 tint = Grey2,
                 modifier = Modifier.size(13.dp)
