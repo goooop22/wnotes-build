@@ -507,6 +507,18 @@ tour() { # $1 = prefix
   type_text "ال"; sleep 2; shot "$s-15f-note-find-typed"
   tapdesc "إغلاق البحث"; sleep 1
   adb shell input keyevent 4; sleep 2
+  echo "== the pin sheet only opens from its button"
+  t 190 2280; sleep 2
+  if dump_ui && grep -q 'اكتب الملاحظة' /tmp/u.xml; then
+    echo "FAIL: the pin sheet is open just from entering the tab"
+  else
+    echo "ok: the notifications tab opens with no sheet"
+  fi
+  shot "$s-13e-notifs-no-pin-sheet"
+  taptext "تثبيت ملاحظة"; sleep 2; shot "$s-13f-pin-sheet-from-button"
+  taptext "إلغاء"; sleep 1
+  if dump_ui && grep -q 'اكتب الملاحظة' /tmp/u.xml; then echo "FAIL: the sheet stayed open after إلغاء"; fi
+
   echo "== a new note saved with no title"
   t 540 2280; sleep 1
   taptext "مذكرة جديدة"; sleep 2

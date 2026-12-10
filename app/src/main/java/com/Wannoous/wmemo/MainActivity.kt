@@ -241,7 +241,9 @@ fun RootScaffold(
     bump: () -> Unit,
     nav: (Dest) -> Unit
 ) {
-    var pinRequest by remember { mutableIntStateOf(0) }
+    // One-shot request: the tab opens the pin sheet once and clears it, so coming back to
+    // the tab later does not open it again.
+    var pinRequest by remember { mutableStateOf(false) }
     Scaffold(
         containerColor = Bg,
         bottomBar = { BottomBar(tab, onTab) },
@@ -264,7 +266,7 @@ fun RootScaffold(
                 )
             } else {
                 ExtendedFloatingActionButton(
-                    onClick = { pinRequest = pinRequest + 1 },
+                    onClick = { pinRequest = true },
                     containerColor = Blue,
                     contentColor = Color.White,
                     icon = { Icon(Icons.Filled.PushPin, contentDescription = null) },
@@ -277,7 +279,7 @@ fun RootScaffold(
             when (tab) {
                 0 -> TasksTab(db, ver, bump, nav)
                 1 -> NotesTab(db, ver, nav, bump)
-                else -> NotifTab(db, prefs, ver, bump, nav, pinRequest)
+                else -> NotifTab(db, prefs, ver, bump, nav, pinRequest) { pinRequest = false }
             }
         }
     }

@@ -165,7 +165,15 @@ fun AppIcon(pkg: String, label: String) {
 }
 
 @Composable
-fun NotifTab(db: Db, prefs: Prefs, ver: Int, bump: () -> Unit, nav: (Dest) -> Unit, addPin: Int = 0) {
+fun NotifTab(
+    db: Db,
+    prefs: Prefs,
+    ver: Int,
+    bump: () -> Unit,
+    nav: (Dest) -> Unit,
+    addPin: Boolean = false,
+    onPinHandled: () -> Unit = {}
+) {
     val ctx = LocalContext.current
     var q by remember { mutableStateOf("") }
     var appFilter by remember { mutableStateOf<String?>(null) }
@@ -175,9 +183,10 @@ fun NotifTab(db: Db, prefs: Prefs, ver: Int, bump: () -> Unit, nav: (Dest) -> Un
     var editPin by remember { mutableStateOf(false) }
     var pinDraft by remember { mutableStateOf("") }
     LaunchedEffect(addPin) {
-        if (addPin > 0) {
+        if (addPin) {
             pinDraft = prefs.pinnedNote
             editPin = true
+            onPinHandled()
         }
     }
     var pinAsk by remember { mutableStateOf<Logged?>(null) }
