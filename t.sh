@@ -32,6 +32,36 @@ dump_ui() {
   return 1
 }
 
+dragdesc() { # $1 = content-desc, $2 = dy in px
+  if ! dump_ui; then echo "SKIP drag '$1' (no dump)"; return 1; fi
+  local xy=$(python3 - "$1" <<'PYEOF'
+import sys, re
+txt = sys.argv[1]
+try:
+    s = open('/tmp/u.xml', encoding='utf-8', errors='ignore').read()
+except Exception:
+    s = ''
+out = ''
+for m in re.finditer(r'<node\b[^>]*>', s):
+    tag = m.group(0)
+    d = re.search(r'content-desc="([^"]*)"', tag)
+    b = re.search(r'bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', tag)
+    if d and b and d.group(1).strip() == txt:
+        x1, y1, x2, y2 = map(int, b.groups())
+        if x2 > x1 and y2 > y1:
+            out = '%d %d' % ((x1 + x2) // 2, (y1 + y2) // 2)
+            break
+print(out)
+PYEOF
+)
+  if [ -z "$xy" ]; then echo "SKIP drag '$1' (not on screen)"; return 1; fi
+  local x=$(echo "$xy" | cut -d' ' -f1)
+  local y=$(echo "$xy" | cut -d' ' -f2)
+  echo "drag '$1' from $x,$y by $2"
+  adb shell input draganddrop $x $y $x $((y + $2)) 1200
+  sleep 2
+}
+
 tapfind() { # $1 = text or content-desc value, $2 = text|desc
   if ! dump_ui; then echo "SKIP '$1' (no dump)"; return 1; fi
   local xy=$(python3 - "$1" "$2" <<'PYEOF'
@@ -330,6 +360,21 @@ tour() { # $1 = prefix
   goback
   t 190 2280; sleep 1; shot "$s-30-notifs-header-bell"
   tapdesc "إعدادات الإشعارات"; sleep 1; shot "$s-31-notif-settings"
+  goback
+
+  echo "== categories reorder"
+  t 890 2280; sleep 1
+  tapdesc "الإعدادات"; sleep 1
+  taptext "التصنيفات"; sleep 2
+  shot "$s-32-cats-before"
+  dragdesc "مقبض ترتيب التصنيف" 230
+  sleep 2; shot "$s-33-cats-after"
+  goback
+  sleep 1
+  taptext "التصنيفات"; sleep 2
+  shot "$s-34-cats-after-reopen"
+  goback
+  sleep 1
   goback
 
   echo "== other screens"

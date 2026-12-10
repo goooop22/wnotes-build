@@ -51,6 +51,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.sp
 import java.util.Calendar
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
+import androidx.compose.runtime.LaunchedEffect
 
 @Composable
 private fun DetailRow(label: String, value: String) {
@@ -108,6 +111,12 @@ fun TaskEditScreen(db: Db, id: Long, ver: Int, onBack: () -> Unit, onSaved: () -
     var alarm by remember { mutableStateOf(existing?.alarm ?: true) }
     var catsVer by remember { mutableIntStateOf(0) }
     val cats = remember(catsVer) { db.cats() }
+    val chipRequester = remember { BringIntoViewRequester() }
+    LaunchedEffect(catId, catsVer) {
+        if (catId != 0L) {
+            try { chipRequester.bringIntoView() } catch (e: Exception) { }
+        }
+    }
     var newCat by remember { mutableStateOf(false) }
     var catName by remember { mutableStateOf("") }
     var catColor by remember { mutableIntStateOf(swatches[0]) }
@@ -415,6 +424,7 @@ fun TaskEditScreen(db: Db, id: Long, ver: Int, onBack: () -> Unit, onSaved: () -
                         val on = c.id == catId
                         Box(
                             modifier = Modifier
+                                .then(if (on) Modifier.bringIntoViewRequester(chipRequester) else Modifier)
                                 .height(32.dp)
                                 .background(
                                     if (on) Color(c.color) else Color.Transparent,

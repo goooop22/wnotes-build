@@ -210,6 +210,19 @@ class Db(ctx: Context) : SQLiteOpenHelper(ctx.applicationContext, "wnotes.db", n
         }
     }
 
+    fun reorderCats(ids: List<Long>) {
+        val d = writableDatabase
+        d.beginTransaction()
+        try {
+            ids.forEachIndexed { i, id ->
+                d.execSQL("UPDATE cats SET sort = ? WHERE id = ?", arrayOf<Any>(i, id))
+            }
+            d.setTransactionSuccessful()
+        } finally {
+            d.endTransaction()
+        }
+    }
+
     fun deleteCat(id: Long) {
         writableDatabase.delete("cats", "id = ?", arrayOf(id.toString()))
         writableDatabase.execSQL("UPDATE tasks SET cat_id = 0 WHERE cat_id = ?", arrayOf<Any>(id))

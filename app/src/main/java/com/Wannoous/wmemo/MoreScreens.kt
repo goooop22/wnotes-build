@@ -71,6 +71,18 @@ import org.json.JSONObject
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.material.icons.filled.DragHandle
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.zIndex
 
 @Composable
 fun SettingsScreen(
@@ -143,63 +155,139 @@ val swatches = listOf(
 @Composable
 fun CatsScreen(db: Db, onBack: () -> Unit, onChange: () -> Unit) {
     var ver by remember { mutableStateOf(0) }
-    val cats = remember(ver) { db.cats() }
+    var order by remember(ver) { mutableStateOf(db.cats()) }
     var editing by remember { mutableStateOf<Cat?>(null) }
     var adding by remember { mutableStateOf(false) }
     var name by remember { mutableStateOf("") }
     var color by remember { mutableStateOf(swatches[0]) }
 
+    var dragId by remember { mutableLongStateOf(0L) }
+    var dragY by remember { mutableFloatStateOf(0f) }
+    val haptic = LocalHapticFeedback.current
+    val rowH = 62.dp
+    val gap = 9.dp
+    val stepPx = with(LocalDensity.current) { (rowH + gap).toPx() }
+
+    fun endDrag() {
+        if (dragId != 0L) {
+            db.reorderCats(order.map { it.id })
+            onChange()
+        }
+        dragId = 0L
+        dragY = 0f
+    }
+
     Column(Modifier.fillMaxSize()) {
         TopBackBar("التصنيفات", onBack)
         Column(
             Modifier
-                .fillMaxSize()
+                .weight(1f)
+                .fillMaxWidth()
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = 16.dp)
         ) {
-            cats.forEach { c ->
-                Surface(
-                    shape = RoundedCornerShape(16.dp),
-                    color = Card,
-                    shadowElevation = 1.dp,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(bottom = 9.dp)
-                        .clickable {
-                            name = c.name
-                            color = c.color
-                            editing = c
-                        }
-                ) {
-                    Row(
-                        Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
-                        verticalAlignment = Alignment.CenterVertically
+            Spacer(Modifier.height(4.dp))
+            order.forEachIndexed { i, c ->
+                key(c.id) {
+                    val dragged = c.id == dragId
+                    Surface(
+                        shape = RoundedCornerShape(16.dp),
+                        color = Card,
+                        shadowElevation = if (dragged) 6.dp else 1.dp,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(rowH + gap)
+                            .padding(bottom = gap)
+                            .graphicsLayer { translationY = if (dragged) dragY else 0f }
+                            .zIndex(if (dragged) 1f else 0f)
+                            .clickable {
+                                name = c.name
+                                color = c.color
+                                editing = c
+                            }
                     ) {
-                        Box(
-                            Modifier
-                                .size(36.dp)
-                                .background(Color(c.color).copy(alpha = 0.12f), RoundedCornerShape(12.dp)),
-                            contentAlignment = Alignment.Center
+                        Row(
+                            Modifier.fillMaxSize().padding(start = 14.dp, end = 6.dp),
+                            verticalAlignment = Alignment.CenterVertically
                         ) {
                             Box(
                                 Modifier
-                                    .size(12.dp)
-                                    .background(Color(c.color), CircleShape)
-                            )
-                        }
-                        Spacer(Modifier.width(12.dp))
-                        Column(Modifier.weight(1f)) {
-                            Text(c.name, fontSize = 13.5.sp, fontWeight = FontWeight.SemiBold, color = Ink)
-                            Text(
-                                "" + db.catTaskCount(c.id) + " مهام",
-                                fontSize = 11.5.sp,
-                                color = Grey2,
-                                modifier = Modifier.padding(top = 1.dp)
-                            )
+                                    .size(36.dp)
+                                    .background(Color(c.color).copy(alpha = 0.12f), RoundedCornerShape(12.dp)),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Box(
+                                    Modifier
+                                        .size(12.dp)
+                                        .background(Color(c.color), CircleShape)
+                                )
+                            }
+                            Spacer(Modifier.width(12.dp))
+                            Column(Modifier.weight(1f)) {
+                                Text(
+                                    c.name,
+                                    fontSize = 13.5.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = Ink,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                                Text(
+                                    "" + db.catTaskCount(c.id) + " مهام",
+                                    fontSize = 11.5.sp,
+                                    color = Grey2,
+                                    modifier = Modifier.padding(top = 1.dp)
+                                )
+                            }
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxHeight()
+                                    .width(46.dp)
+                                    .pointerInput(Unit) {
+                                        detectDragGesturesAfterLongPress(
+                                            onDragStart = {
+                                                dragId = c.id
+                                                dragY = 0f
+                                                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                                            },
+                                            onDrag = { change, amount ->
+                                                change.consume()
+                                                dragY += amount.y
+                                                val idx = order.indexOfFirst { it.id == dragId }
+                                                if (idx < 0) return@detectDragGesturesAfterLongPress
+                                                if (dragY > stepPx && idx < order.lastIndex) {
+                                                    order = order.toMutableList().also {
+                                                        it.add(idx + 1, it.removeAt(idx))
+                                                    }
+                                                    dragY -= stepPx
+                                                } else if (dragY < -stepPx && idx > 0) {
+                                                    order = order.toMutableList().also {
+                                                        it.add(idx - 1, it.removeAt(idx))
+                                                    }
+                                                    dragY += stepPx
+                                                }
+                                            },
+                                            onDragEnd = { endDrag() },
+                                            onDragCancel = { endDrag() }
+                                        )
+                                    },
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Icon(
+                                    Icons.Filled.DragHandle,
+                                    contentDescription = "مقبض ترتيب التصنيف",
+                                    tint = if (dragged) Blue else Grey2,
+                                    modifier = Modifier.size(22.dp)
+                                )
+                            }
                         }
                     }
                 }
             }
+            Spacer(Modifier.height(2.dp))
+        }
+
+        Column(Modifier.padding(horizontal = 16.dp)) {
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -219,14 +307,15 @@ fun CatsScreen(db: Db, onBack: () -> Unit, onChange: () -> Unit) {
                 }
             }
             Text(
-                "تختار الاسم واللون، ويظهر التصنيف على كل مهمة.",
+                "اسحب المقبض لترتيب التصنيفات، والترتيب نفسه يظهر في المحرر وفي كل مكان.",
                 fontSize = 11.5.sp,
                 color = Grey2,
                 lineHeight = 18.sp,
-                modifier = Modifier.padding(start = 6.dp, top = 10.dp)
+                modifier = Modifier.padding(start = 6.dp, top = 8.dp, bottom = 10.dp)
             )
         }
     }
+
 
     if (adding || editing != null) {
         val target = editing
