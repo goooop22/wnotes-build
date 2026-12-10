@@ -282,7 +282,7 @@ fun TasksTab(db: Db, ver: Int, bump: () -> Unit, nav: (Dest) -> Unit) {
     }
     Column(Modifier.fillMaxSize()) {
         BrandBar({ nav(Dest.Settings) })
-        BigTitle("المهام")
+        BigTitle("المهام", fmtDate(now))
         LazyColumn(
             modifier = Modifier.weight(1f),
             contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 96.dp),
