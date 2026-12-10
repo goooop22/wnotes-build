@@ -89,6 +89,7 @@ fun NoteEditScreen(db: Db, id: Long, onBack: () -> Unit, onSaved: () -> Unit) {
     var body by remember { mutableStateOf(existing?.body ?: "") }
     var pinned by remember { mutableStateOf(existing?.pinned ?: false) }
     var showDelete by remember { mutableStateOf(false) }
+    var titleError by remember { mutableStateOf(false) }
     var findOpen by remember { mutableStateOf(false) }
     var query by remember { mutableStateOf("") }
     var hit by remember { mutableIntStateOf(0) }
@@ -106,15 +107,25 @@ fun NoteEditScreen(db: Db, id: Long, onBack: () -> Unit, onSaved: () -> Unit) {
         }
     }
 
+    // Saving from the حفظ button needs a title, and says so on the field when it is
+    // missing. Leaving the editor is not a save attempt: it keeps what he typed and goes.
+    val store = {
+        if (title.isNotBlank()) db.saveNote(Note(existing?.id ?: 0L, title.trim(), body, pinned))
+    }
     val save = {
-        if (title.isNotBlank() || body.isNotBlank()) {
-            db.saveNote(Note(existing?.id ?: 0L, title.trim(), body, pinned))
+        titleError = title.isBlank()
+        if (title.isNotBlank()) {
+            store()
+            onSaved()
         }
+    }
+    val leave = {
+        store()
         onSaved()
     }
 
     Column(Modifier.fillMaxSize()) {
-        TopBackBar(s("المذكرة", "Note"), { save() }) {
+        TopBackBar(s("المذكرة", "Note"), { leave() }) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 RoundIconBtn(Icons.Filled.Search, s("بحث داخل المذكرة", "Search in the note")) { findOpen = !findOpen }
                 TextButton(onClick = { save() }) {
@@ -193,14 +204,30 @@ fun NoteEditScreen(db: Db, id: Long, onBack: () -> Unit, onSaved: () -> Unit) {
             ) {
                 OutlinedTextField(
                     value = title,
-                    onValueChange = { title = it },
-                    placeholder = { Text(s("عنوان المذكرة", "Note title"), color = Grey2, fontSize = 14.sp) },
+                    onValueChange = { title = it; if (it.isNotBlank()) titleError = false },
+                    placeholder = {
+                        Text(
+                            s("عنوان المذكرة", "Note title"),
+                            color = if (titleError) RedInk else Grey2,
+                            fontSize = 14.sp
+                        )
+                    },
                     singleLine = true,
+                    isError = titleError,
                     shape = RoundedCornerShape(16.dp),
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(top = 8.dp)
                 )
+                if (titleError) {
+                    Text(
+                        s("اكتب عنوان المذكرة", "Write the note title"),
+                        color = RedInk,
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        modifier = Modifier.padding(start = 6.dp, top = 5.dp)
+                    )
+                }
                 OutlinedTextField(
                     value = body,
                     onValueChange = { body = it },

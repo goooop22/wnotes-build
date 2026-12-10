@@ -458,6 +458,8 @@ tour() { # $1 = prefix
   t 890 2280; sleep 1
   t 273 1978; sleep 2
   shot "$s-14-task-editor-empty"
+  # save with no title: the field itself says what is missing
+  taptext "حفظ"; sleep 2; shot "$s-14a-task-title-required"
   type_text "تسليم التقرير الشهري"
   sleep 1
   adb shell input keyevent 111; sleep 1
@@ -485,6 +487,12 @@ tour() { # $1 = prefix
   tapdesc "بحث داخل المذكرة"; sleep 2; shot "$s-15e-note-find-open"
   type_text "ال"; sleep 2; shot "$s-15f-note-find-typed"
   tapdesc "إغلاق البحث"; sleep 1
+  adb shell input keyevent 4; sleep 2
+  echo "== a new note saved with no title"
+  t 540 2280; sleep 1
+  taptext "مذكرة جديدة"; sleep 2
+  taptext "حفظ"; sleep 2; shot "$s-15g-note-title-required"
+  type_text "ملاحظة قصيرة"; sleep 1; shot "$s-15h-note-title-ok"
   adb shell input keyevent 4; sleep 2
   echo "== delete paths"
   # notes list: long press deletes at once and offers undo

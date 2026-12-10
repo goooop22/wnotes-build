@@ -121,6 +121,7 @@ fun TaskEditScreen(db: Db, id: Long, ver: Int, onBack: () -> Unit, onSaved: () -
             try { chipRequester.bringIntoView() } catch (e: Exception) { }
         }
     }
+    var titleError by remember { mutableStateOf(false) }
     var newCat by remember { mutableStateOf(false) }
     var catName by remember { mutableStateOf("") }
     var catColor by remember { mutableIntStateOf(swatches[0]) }
@@ -128,6 +129,9 @@ fun TaskEditScreen(db: Db, id: Long, ver: Int, onBack: () -> Unit, onSaved: () -
     val ready = remember { readiness(ctx) }
 
     val save = {
+        // An empty title is the one thing he cannot see: the field turns red and says
+        // what is missing, in place, and it clears the moment he types.
+        titleError = title.isBlank()
         if (title.isNotBlank()) {
             val t = Task(
                 id = existing?.id ?: 0L,
@@ -321,11 +325,11 @@ fun TaskEditScreen(db: Db, id: Long, ver: Int, onBack: () -> Unit, onSaved: () -
             // no label, ready to type the moment the screen opens.
             androidx.compose.foundation.text.BasicTextField(
                 value = title,
-                onValueChange = { title = it },
+                onValueChange = { title = it; if (it.isNotBlank()) titleError = false },
                 textStyle = androidx.compose.ui.text.TextStyle(
                     fontFamily = Cairo,
                     fontSize = 21.sp,
-                    color = Ink,
+                    color = if (titleError) RedInk else Ink,
                     fontWeight = FontWeight.ExtraBold
                 ),
                 cursorBrush = SolidColor(Blue),
@@ -337,7 +341,7 @@ fun TaskEditScreen(db: Db, id: Long, ver: Int, onBack: () -> Unit, onSaved: () -
                     if (title.isEmpty()) {
                         Text(
                             s("عنوان المهمة", "Task title"),
-                            color = Grey2,
+                            color = if (titleError) RedInk else Grey2,
                             fontSize = 18.sp,
                             fontWeight = FontWeight.Bold
                         )
@@ -345,6 +349,21 @@ fun TaskEditScreen(db: Db, id: Long, ver: Int, onBack: () -> Unit, onSaved: () -
                     inner()
                 }
             )
+            if (titleError) {
+                Box(
+                    Modifier
+                        .fillMaxWidth()
+                        .height(1.5.dp)
+                        .background(RedSolid, RoundedCornerShape(2.dp))
+                )
+                Text(
+                    s("اكتب عنوان المهمة", "Write the task title"),
+                    color = RedInk,
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    modifier = Modifier.padding(top = 6.dp)
+                )
+            }
 
             Spacer(Modifier.height(14.dp))
 
