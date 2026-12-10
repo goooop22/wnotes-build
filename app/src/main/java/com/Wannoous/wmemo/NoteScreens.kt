@@ -35,6 +35,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
@@ -87,6 +90,18 @@ fun NoteEditScreen(db: Db, id: Long, onBack: () -> Unit, onSaved: () -> Unit) {
     var query by remember { mutableStateOf("") }
     var hit by remember { mutableIntStateOf(0) }
     val total = countMatches(body, query)
+    // One tap on the search icon is the whole gesture: the field takes focus and the
+    // keyboard comes up by itself, so the search starts on the next letter he types.
+    val findFocus = remember { FocusRequester() }
+    val keyboard = LocalSoftwareKeyboardController.current
+    LaunchedEffect(findOpen) {
+        if (findOpen) {
+            try { findFocus.requestFocus() } catch (e: Exception) { }
+            try { keyboard?.show() } catch (e: Exception) { }
+        } else {
+            try { keyboard?.hide() } catch (e: Exception) { }
+        }
+    }
 
     val save = {
         if (title.isNotBlank() || body.isNotBlank()) {
@@ -127,7 +142,7 @@ fun NoteEditScreen(db: Db, id: Long, onBack: () -> Unit, onSaved: () -> Unit) {
                             fontFamily = Cairo, fontSize = 13.sp, color = Ink,
                             fontWeight = FontWeight.SemiBold
                         ),
-                        modifier = Modifier.weight(1f),
+                        modifier = Modifier.weight(1f).focusRequester(findFocus),
                         decorationBox = { inner ->
                             if (query.isEmpty()) Text(s("ابحث داخل المذكرة", "Search in the note"), color = Grey2, fontSize = 12.5.sp)
                             inner()

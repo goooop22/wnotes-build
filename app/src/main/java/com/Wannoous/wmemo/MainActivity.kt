@@ -55,6 +55,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
@@ -492,8 +493,10 @@ fun NotesTab(db: Db, ver: Int, nav: (Dest) -> Unit, bump: () -> Unit) {
 @Composable
 fun NoteSearchBar(value: String, onChange: (String) -> Unit, onClose: () -> Unit) {
     val fr = remember { androidx.compose.ui.focus.FocusRequester() }
+    val keyboard = LocalSoftwareKeyboardController.current
     LaunchedEffect(Unit) {
         try { fr.requestFocus() } catch (e: Exception) { }
+        try { keyboard?.show() } catch (e: Exception) { }
     }
     Surface(
         shape = RoundedCornerShape(15.dp),
