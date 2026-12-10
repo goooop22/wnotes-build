@@ -477,6 +477,10 @@ tour() { # $1 = prefix
   tapdesc "إغلاق البحث"; sleep 1; shot "$s-15d-notes-search-closed"
   taptext "قائمة مشتريات"
   shot "$s-15-note-editor"
+  echo "== find inside the note: one tap, then typing"
+  tapdesc "بحث داخل المذكرة"; sleep 2; shot "$s-15e-note-find-open"
+  type_text "ال"; sleep 2; shot "$s-15f-note-find-typed"
+  tapdesc "إغلاق البحث"; sleep 1
   adb shell input keyevent 4; sleep 2
   echo "== largest font"
   t 157 211; sleep 1

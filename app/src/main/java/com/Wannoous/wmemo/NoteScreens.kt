@@ -113,7 +113,7 @@ fun NoteEditScreen(db: Db, id: Long, onBack: () -> Unit, onSaved: () -> Unit) {
     Column(Modifier.fillMaxSize()) {
         TopBackBar(s("المذكرة", "Note"), { save() }) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                RoundIconBtn(Icons.Filled.Search) { findOpen = !findOpen }
+                RoundIconBtn(Icons.Filled.Search, s("بحث داخل المذكرة", "Search in the note")) { findOpen = !findOpen }
                 TextButton(onClick = { save() }) {
                     Text(s("حفظ", "Save"), color = Blue, fontWeight = FontWeight.Bold, fontSize = 13.5.sp)
                 }
