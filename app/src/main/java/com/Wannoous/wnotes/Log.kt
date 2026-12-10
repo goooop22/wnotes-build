@@ -67,6 +67,21 @@ class Log(ctx: Context) : SQLiteOpenHelper(ctx.applicationContext, "notif_log.db
         writableDatabase.execSQL("UPDATE notif_log SET read = 1 WHERE id = ?", arrayOf<Any>(id))
     }
 
+    fun logDelete(id: Long) {
+        writableDatabase.execSQL("DELETE FROM notif_log WHERE id = ?", arrayOf<Any>(id))
+    }
+
+    fun logRestore(pkg: String, label: String, title: String, text: String, ts: Long, read: Boolean) {
+        val v = ContentValues()
+        v.put("pkg", pkg)
+        v.put("app_label", label)
+        v.put("title", title)
+        v.put("body", text)
+        v.put("ts", ts)
+        v.put("read", if (read) 1 else 0)
+        writableDatabase.insert("notif_log", null, v)
+    }
+
     fun logClear() {
         writableDatabase.execSQL("DELETE FROM notif_log")
     }

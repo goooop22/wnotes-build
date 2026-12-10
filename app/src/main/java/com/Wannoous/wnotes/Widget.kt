@@ -35,6 +35,7 @@ class WidgetProvider : AppWidgetProvider() {
 
     companion object {
         const val ACTION_DONE = "com.Wannoous.wnotes.WIDGET_DONE"
+        const val ACTION_ADD = "com.Wannoous.wnotes.ADD_TASK"
 
         fun refreshAll(ctx: Context) {
             try {
@@ -70,8 +71,15 @@ class WidgetProvider : AppWidgetProvider() {
                 ctx, 900, openIntent,
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
             )
+            val addIntent = Intent(ctx, MainActivity::class.java)
+            addIntent.action = ACTION_ADD
+            addIntent.flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
+            val addPi = PendingIntent.getActivity(
+                ctx, 901, addIntent,
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+            )
             rv.setOnClickPendingIntent(R.id.wtitle, openPi)
-            rv.setOnClickPendingIntent(R.id.wadd, openPi)
+            rv.setOnClickPendingIntent(R.id.wadd, addPi)
             rv.setTextViewText(R.id.wcount, "" + today.count { !it.done })
             val rowIds = intArrayOf(R.id.wrow1, R.id.wrow2, R.id.wrow3, R.id.wrow4)
             val circIds = intArrayOf(R.id.wc1, R.id.wc2, R.id.wc3, R.id.wc4)

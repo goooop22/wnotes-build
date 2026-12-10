@@ -27,6 +27,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.BatteryAlert
 import androidx.compose.material.icons.filled.Block
 import androidx.compose.material.icons.filled.Notifications
@@ -38,11 +39,15 @@ import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Surface
+import androidx.compose.material3.SwipeToDismissBox
+import androidx.compose.material3.SwipeToDismissBoxValue
+import androidx.compose.material3.rememberSwipeToDismissBoxState
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -118,6 +123,8 @@ fun NotifTab(db: Db, prefs: Prefs, ver: Int, bump: () -> Unit, nav: (Dest) -> Un
     var appFilter by remember { mutableStateOf<String?>(null) }
     var appMenu by remember { mutableStateOf(false) }
     var confirm by remember { mutableStateOf(false) }
+    var lastDeleted by remember { mutableStateOf<Logged?>(null) }
+    var undoLeft by remember { mutableIntStateOf(0) }
     val log = remember { Log(ctx) }
     val access = remember(ver) { hasNotifAccess(ctx) }
     val all = remember(ver) { log.log() }
@@ -209,10 +216,44 @@ fun NotifTab(db: Db, prefs: Prefs, ver: Int, bump: () -> Unit, nav: (Dest) -> Un
             if (filtered.isEmpty()) {
                 item { EmptyLine(if (all.isEmpty()) "لا إشعارات في السجل بعد" else "لا نتائج") }
             }
-            items(filtered) { r ->
+            items(filtered, key = { it.id }) { r ->
+                val dismissState = rememberSwipeToDismissBoxState(
+                    confirmValueChange = { v ->
+                        if (v != SwipeToDismissBoxValue.Settled) {
+                            log.logDelete(r.id)
+                            lastDeleted = r
+                            undoLeft = 5
+                            bump()
+                            true
+                        } else false
+                    }
+                )
+                SwipeToDismissBox(
+                    state = dismissState,
+                    backgroundContent = {
+                        Box(
+                            Modifier
+                                .fillMaxSize()
+                                .background(RedBg, RoundedCornerShape(15.dp))
+                                .padding(horizontal = 18.dp),
+                            contentAlignment = Alignment.CenterEnd
+                        ) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Icon(
+                                    Icons.Filled.Delete,
+                                    contentDescription = null,
+                                    tint = RedInk,
+                                    modifier = Modifier.size(19.dp)
+                                )
+                                Spacer(Modifier.width(7.dp))
+                                Text("مسح", fontSize = 12.5.sp, fontWeight = FontWeight.Bold, color = RedInk)
+                            }
+                        }
+                    }
+                ) {
                 Surface(
                     shape = RoundedCornerShape(15.dp),
-                    color = Color.White,
+                    color = Card,
                     shadowElevation = 1.dp,
                     modifier = Modifier
                         .fillMaxWidth()
@@ -270,6 +311,46 @@ fun NotifTab(db: Db, prefs: Prefs, ver: Int, bump: () -> Unit, nav: (Dest) -> Un
                         }
                     }
                 }
+                }
+            }
+        }
+        val del = lastDeleted
+        if (del != null && undoLeft > 0) {
+            LaunchedEffect(del.id, undoLeft) {
+                if (undoLeft > 0) {
+                    kotlinx.coroutines.delay(1000)
+                    undoLeft = undoLeft - 1
+                    if (undoLeft == 0) lastDeleted = null
+                }
+            }
+            Row(
+                Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp, vertical = 6.dp)
+                    .background(Card2, RoundedCornerShape(13.dp))
+                    .padding(horizontal = 14.dp, vertical = 9.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    "تم مسح الإشعار",
+                    fontSize = 12.sp,
+                    color = Ink2,
+                    modifier = Modifier.weight(1f)
+                )
+                Text(
+                    "تراجع",
+                    fontSize = 12.5.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = Blue,
+                    modifier = Modifier
+                        .clickable {
+                            log.logRestore(del.pkg, del.appLabel, del.title, del.text, del.ts, del.read)
+                            lastDeleted = null
+                            undoLeft = 0
+                            bump()
+                        }
+                        .padding(horizontal = 8.dp, vertical = 4.dp)
+                )
             }
         }
     }

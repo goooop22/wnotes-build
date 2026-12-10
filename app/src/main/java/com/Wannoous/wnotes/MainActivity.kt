@@ -65,13 +65,24 @@ import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
 import androidx.core.view.WindowCompat
 
+object NavBus {
+    var addTask by mutableStateOf(false)
+}
+
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         Alarms.ensureChannel(this)
+        if (intent?.action == WidgetProvider.ACTION_ADD) NavBus.addTask = true
         setContent {
             AppRoot()
         }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        if (intent.action == WidgetProvider.ACTION_ADD) NavBus.addTask = true
     }
 }
 
@@ -158,6 +169,13 @@ fun AppContent(themeMode: Int, onTheme: (Int) -> Unit, fontStep: Int, onFont: (I
     }
     val back: () -> Unit = {
         dest = if (hist.isNotEmpty()) hist.removeAt(hist.lastIndex) else Dest.Root
+    }
+
+    LaunchedEffect(NavBus.addTask) {
+        if (NavBus.addTask) {
+            NavBus.addTask = false
+            go(Dest.TaskEdit(0L))
+        }
     }
 
     BackHandler(enabled = dest != Dest.Root || tab != 0) {
