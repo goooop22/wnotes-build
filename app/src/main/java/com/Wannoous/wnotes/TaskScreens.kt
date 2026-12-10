@@ -78,6 +78,7 @@ fun TaskEditScreen(db: Db, id: Long, ver: Int, onBack: () -> Unit, onSaved: () -
     var preMin by remember { mutableIntStateOf(existing?.preMin ?: 0) }
     var alarm by remember { mutableStateOf(existing?.alarm ?: true) }
     val cats = remember { db.cats() }
+    var askPerm by remember { mutableStateOf(false) }
 
     val save = {
         if (title.isNotBlank()) {
@@ -95,8 +96,38 @@ fun TaskEditScreen(db: Db, id: Long, ver: Int, onBack: () -> Unit, onSaved: () -
             val stored = db.task(newId)
             if (stored != null) Alarms.schedule(ctx, stored)
             WidgetProvider.refreshAll(ctx)
-            onSaved()
+            if (alarm && !readiness(ctx).ok) {
+                askPerm = true
+            } else {
+                onSaved()
+            }
         }
+    }
+
+    if (askPerm) {
+        val ready = readiness(ctx)
+        AlertDialog(
+            onDismissRequest = { askPerm = false; onSaved() },
+            confirmButton = {
+                TextButton(onClick = {
+                    askPerm = false
+                    openFix(ctx, ready)
+                    onSaved()
+                }) { Text("السماح", color = Blue, fontWeight = FontWeight.Bold) }
+            },
+            dismissButton = {
+                TextButton(onClick = { askPerm = false; onSaved() }) { Text("لاحقاً", color = Grey) }
+            },
+            title = { Text("التنبيه مش مضمون في وقته", fontWeight = FontWeight.Bold) },
+            text = {
+                Text(
+                    "المهمة اتحفظت، بس التنبيه ممكن يتأخر: " + ready.issues().joinToString("، ") + ". تقدر تسمح دلوقتي.",
+                    fontSize = 13.sp,
+                    color = Grey,
+                    lineHeight = 21.sp
+                )
+            }
+        )
     }
 
     Column(Modifier.fillMaxSize()) {

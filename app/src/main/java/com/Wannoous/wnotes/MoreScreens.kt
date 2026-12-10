@@ -87,38 +87,6 @@ fun SettingsScreen(db: Db, prefs: Prefs, onBack: () -> Unit, nav: (Dest) -> Unit
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = 16.dp)
         ) {
-            Text("الصلاحيات", fontSize = 11.5.sp, fontWeight = FontWeight.Bold, color = Grey2, modifier = Modifier.padding(start = 6.dp, bottom = 6.dp))
-            SettingRow(
-                Icons.Filled.Notifications,
-                "قراءة الإشعارات",
-                if (notifOn) "مسموح" else "غير مسموح — اضغط للسماح",
-                tint = if (notifOn) Green else Amber,
-                onClick = { nav(Dest.NotifAccess) }
-            )
-            Spacer(Modifier.height(9.dp))
-            SettingRow(
-                Icons.Filled.BatteryAlert,
-                "تحسين البطارية",
-                if (batteryOk) "بلا قيود" else "مقيّد — قد يتأخر التنبيه",
-                tint = if (batteryOk) Green else Amber,
-                onClick = { nav(Dest.Battery) }
-            )
-            Spacer(Modifier.height(9.dp))
-            SettingRow(
-                Icons.Filled.Timer,
-                "التنبيهات الدقيقة",
-                if (exactOk) "مسموح" else "غير مسموح — اضغط للسماح",
-                tint = if (exactOk) Green else Amber,
-                onClick = {
-                    if (!exactOk) {
-                        try {
-                            ctx.startActivity(Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, Uri.parse("package:" + ctx.packageName)))
-                        } catch (e: Exception) {
-                        }
-                    }
-                }
-            )
-
             Spacer(Modifier.height(16.dp))
             Text("التطبيق", fontSize = 11.5.sp, fontWeight = FontWeight.Bold, color = Grey2, modifier = Modifier.padding(start = 6.dp, bottom = 6.dp))
             SettingRow(Icons.Filled.Category, "التصنيفات", "أسماء وألوان من اختيارك", tint = Purple, onClick = { nav(Dest.Cats) })

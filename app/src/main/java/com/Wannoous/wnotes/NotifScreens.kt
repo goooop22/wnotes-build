@@ -319,6 +319,32 @@ fun LogSettingsScreen(prefs: Prefs, onBack: () -> Unit) {
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = 16.dp)
         ) {
+            val ready = readiness(ctx)
+            Row(
+                Modifier
+                    .fillMaxWidth()
+                    .padding(start = 6.dp, end = 6.dp, bottom = 10.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    if (ready.ok) "الصلاحيات مكتملة" else "ناقص: " + ready.issues().joinToString("، "),
+                    fontSize = 11.5.sp,
+                    color = if (ready.ok) Grey2 else Color(0xFFB07A00),
+                    lineHeight = 17.sp,
+                    modifier = Modifier.weight(1f)
+                )
+                if (!ready.ok) {
+                    Text(
+                        "إصلاح",
+                        fontSize = 11.5.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = Blue,
+                        modifier = Modifier
+                            .clickable { openFix(ctx, ready) }
+                            .padding(4.dp)
+                    )
+                }
+            }
             SettingRow(Icons.Filled.Timer, "مسح تلقائي", if (auto) "مفعّل" else "غير مفعّل") {
                 Switch(checked = auto, onCheckedChange = {
                     auto = it

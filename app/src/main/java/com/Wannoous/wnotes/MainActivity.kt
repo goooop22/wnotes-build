@@ -76,16 +76,18 @@ fun AppRoot() {
     var ver by remember { mutableIntStateOf(0) }
     val bump: () -> Unit = { ver = ver + 1 }
 
-    val notifPerm = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { bump() }
+    var onboarded by remember { mutableStateOf(prefs.onboarded) }
     LaunchedEffect(Unit) {
-        if (Build.VERSION.SDK_INT >= 33 &&
-            ContextCompat.checkSelfPermission(ctx, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
-        ) {
-            notifPerm.launch(Manifest.permission.POST_NOTIFICATIONS)
-        }
         if (prefs.autoClear) Log(ctx).logAutoClear(prefs.autoClearDays)
-        askExactAlarmOnce(ctx, prefs)
         bump()
+    }
+
+    if (!onboarded) {
+        OnboardingScreen {
+            onboarded = true
+            bump()
+        }
+        return
     }
 
     BackHandler(enabled = dest != Dest.Root) { dest = Dest.Root }
@@ -170,10 +172,6 @@ fun TasksTab(db: Db, ver: Int, bump: () -> Unit, nav: (Dest) -> Unit) {
     Column(Modifier.fillMaxSize()) {
         BrandBar({ nav(Dest.Search) }, { nav(Dest.Settings) })
         BigTitle("المهام", fmtDate(now))
-        val ready = readiness(ctx)
-        if (!ready.ok) {
-            PermissionBanner("التنبيهات غير مكتملة: " + ready.issues().joinToString("، ")) { nav(Dest.Settings) }
-        }
         LazyColumn(
             modifier = Modifier.weight(1f),
             contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 96.dp),
