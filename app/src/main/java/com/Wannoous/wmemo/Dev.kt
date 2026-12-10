@@ -2,10 +2,11 @@ package com.Wannoous.wmemo
 
 import android.content.Intent
 import android.net.Uri
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -17,55 +18,39 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
-import androidx.compose.material.icons.filled.Link
-import androidx.compose.material3.Icon
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.SolidColor
-import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.graphics.vector.addPathNodes
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.asComposePath
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.withTransform
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.core.graphics.PathParser
 
-private const val WA_COLOR = 0xFF25D366
-private const val TG_COLOR = 0xFF26A5E4
-private const val YT_COLOR = 0xFFFF0000
-
-private const val WA_PATH =
-    "M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413Z"
-
-private const val TG_PATH =
-    "M11.944 0A12 12 0 0 0 0 12a12 12 0 0 0 12 12 12 12 0 0 0 12-12A12 12 0 0 0 12 0a12 12 0 0 0-.056 0zm4.962 7.224c.1-.002.321.023.465.14a.506.506 0 0 1 .171.325c.016.093.036.306.02.472-.18 1.898-.962 6.502-1.36 8.627-.168.9-.499 1.201-.82 1.23-.696.065-1.225-.46-1.9-.902-1.056-.693-1.653-1.124-2.678-1.8-1.185-.78-.417-1.21.258-1.91.177-.184 3.247-2.977 3.307-3.23.007-.032.014-.15-.056-.212s-.174-.041-.249-.024c-.106.024-1.793 1.14-5.061 3.345-.48.33-.913.49-1.302.48-.428-.008-1.252-.241-1.865-.44-.752-.245-1.349-.374-1.297-.789.027-.216.325-.437.893-.663 3.498-1.524 5.83-2.529 6.998-3.014 3.332-1.386 4.025-1.627 4.476-1.635z"
-
-private const val YT_PATH =
-    "M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z"
-
-private fun brandVector(name: String, path: String, color: Long): ImageVector =
-    ImageVector.Builder(
-        name = name,
-        defaultWidth = 24.dp,
-        defaultHeight = 24.dp,
-        viewportWidth = 24f,
-        viewportHeight = 24f
-    ).apply {
-        addPath(pathData = addPathNodes(path), fill = SolidColor(Color(color)))
-    }.build()
+// The developer page is the same page as W Player's, line for line: the ring, the
+// handle pill and the nine brand tiles come from that app's source, not from a
+// measurement of a screenshot. Its accent is the page's own blue, kept literal.
+private val DevBlue = Color(0xFF3B82F6)
 
 private fun open(ctx: android.content.Context, url: String) {
     try {
@@ -77,161 +62,174 @@ private fun open(ctx: android.content.Context, url: String) {
 @Composable
 fun DevScreen(onBack: () -> Unit) {
     val ctx = LocalContext.current
+    val card = Card
+    val ink = Ink
     Column(Modifier.fillMaxSize()) {
         TopBackBar(s("عن المطور", "About the developer"), onBack)
         Column(
             Modifier
                 .fillMaxSize()
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = 16.dp)
+                .padding(start = 16.dp, top = 24.dp, end = 16.dp, bottom = 24.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            Spacer(Modifier.height(10.dp))
-
-            // The developer card: avatar, name, and the handle on its own line so the
-            // full handle always shows, whatever the width or the text size.
-            Surface(
-                shape = RoundedCornerShape(18.dp),
-                color = Card,
-                shadowElevation = 1.dp,
-                modifier = Modifier.fillMaxWidth()
+            // ring: 150dp, black fill, 3dp blue ring, avatar inset 4dp and clipped to a circle
+            Box(
+                Modifier
+                    .size(150.dp)
+                    .clip(CircleShape)
+                    .background(Color.Black)
+                    .border(3.dp, DevBlue, CircleShape),
+                contentAlignment = Alignment.Center
             ) {
-                Row(
-                    Modifier.padding(14.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Image(
-                        painter = painterResource(R.drawable.dev_skull),
-                        contentDescription = s("شعار Wannoous", "Wannoous logo"),
-                        modifier = Modifier
-                            .size(56.dp)
-                            .clip(RoundedCornerShape(16.dp))
+                Image(
+                    painter = painterResource(R.drawable.dev_skull),
+                    contentDescription = s("شعار Wannoous", "Wannoous logo"),
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier
+                        .size(142.dp)
+                        .clip(CircleShape)
+                )
+            }
+            Spacer(Modifier.height(18.dp))
+            // the handle pill: 18/10/14/10 padding, radius 22, blue wash with a blue edge
+            Row(
+                Modifier
+                    .clip(RoundedCornerShape(22.dp))
+                    .background(DevBlue.copy(alpha = 0.13f))
+                    .border(1.dp, DevBlue, RoundedCornerShape(22.dp))
+                    .clickable { open(ctx, "https://linktr.ee/wannoous") }
+                    .padding(start = 18.dp, top = 10.dp, end = 14.dp, bottom = 10.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                // The handle is Latin: it stays left to right inside an Arabic page.
+                CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+                    Text(
+                        "@Wannoous",
+                        fontSize = 18.sp,
+                        color = DevBlue,
+                        textDecoration = TextDecoration.Underline
                     )
-                    Spacer(Modifier.width(14.dp))
-                    Column(Modifier.weight(1f)) {
-                        Text(
-                            "Wannoous",
-                            fontSize = 16.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = Ink,
-                            maxLines = 1
-                        )
-                        // The handle is Latin, so it is laid out left to right on its own,
-                        // otherwise the @ jumps to the end in Arabic.
-                        CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
-                            Text(
-                                "@Wannoous",
-                                fontSize = 13.sp,
-                                fontWeight = FontWeight.SemiBold,
-                                color = Blue,
-                                maxLines = 1,
-                                modifier = Modifier.padding(top = 3.dp)
-                            )
+                }
+                Spacer(Modifier.width(8.dp))
+                Canvas(Modifier.size(22.dp)) { drawExtLink(DevBlue) }
+            }
+            Spacer(Modifier.height(26.dp))
+            // 3 x 3 tiles, 78dp tall, 5dp margins, 16dp corners, icon at half the tile
+            val rows = listOf(
+                listOf(
+                    "facebook" to "https://www.facebook.com/Wannoous",
+                    "instagram" to "https://www.instagram.com/Wannoous",
+                    "x" to "https://x.com/Wannoous"
+                ),
+                listOf(
+                    "telegram" to "https://t.me/Wannoous",
+                    "whatsapp" to "https://wa.me/Wannoous",
+                    "tiktok" to "https://www.tiktok.com/@Wannoous"
+                ),
+                listOf(
+                    "threads" to "https://www.threads.net/@Wannoous",
+                    "youtube" to "https://www.youtube.com/@Wannoous",
+                    "github" to "https://github.com/Wannoous"
+                )
+            )
+            Column(Modifier.fillMaxWidth()) {
+                for (r in rows) {
+                    Row(Modifier.fillMaxWidth()) {
+                        for ((n, u) in r) {
+                            Box(
+                                Modifier
+                                    .weight(1f)
+                                    .padding(5.dp)
+                                    .height(78.dp)
+                                    .clip(RoundedCornerShape(16.dp))
+                                    .background(card)
+                                    .clickable { open(ctx, u) },
+                                contentAlignment = Alignment.Center
+                            ) {
+                                BrandLogo(n, 39.dp, ink)
+                            }
                         }
                     }
                 }
             }
+        }
+    }
+}
 
-            Text(
-                s("تابعني", "Follow me"),
-                fontSize = 11.5.sp,
-                fontWeight = FontWeight.Bold,
-                color = Grey2,
-                modifier = Modifier.padding(start = 6.dp, top = 18.dp, bottom = 6.dp)
-            )
-
-            // One grouped list, one row per link: the same shape whether there are three
-            // links or seven, so nothing is ever left alone on a second row.
-            Surface(
-                shape = RoundedCornerShape(18.dp),
-                color = Card,
-                shadowElevation = 1.dp,
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Column {
-                    DevRow(
-                        name = s("واتساب", "WhatsApp"),
-                        icon = brandVector("whatsapp", WA_PATH, WA_COLOR),
-                        color = Color(WA_COLOR)
-                    ) { open(ctx, "https://wa.me/Wannoous") }
-                    DevDivider()
-                    DevRow(
-                        name = s("تليجرام", "Telegram"),
-                        icon = brandVector("telegram", TG_PATH, TG_COLOR),
-                        color = Color(TG_COLOR)
-                    ) { open(ctx, "https://t.me/Wannoous") }
-                    DevDivider()
-                    DevRow(
-                        name = s("يوتيوب", "YouTube"),
-                        icon = brandVector("youtube", YT_PATH, YT_COLOR),
-                        color = Color(YT_COLOR)
-                    ) { open(ctx, "https://www.youtube.com/@Wannoous") }
-                    DevDivider()
-                    DevRow(
-                        name = s("كل الروابط", "All links"),
-                        icon = Icons.Filled.Link,
-                        color = Blue
-                    ) { open(ctx, "https://linktr.ee/wannoous") }
+// The nine brand marks, drawn the way W Player draws them: the same 24x24 path,
+// scaled to half the tile and centred, with the same colours and layering.
+@Composable
+private fun BrandLogo(name: String, size: Dp, fg: Color) {
+    Canvas(Modifier.size(size)) {
+        val data = Logos.paths[name] ?: return@Canvas
+        val androidPath = try {
+            PathParser.createPathFromPathData(data)
+        } catch (e: Exception) {
+            null
+        } ?: return@Canvas
+        val path: Path = androidPath.asComposePath()
+        val sz = minOf(this.size.width, this.size.height) * 0.5f
+        val sc = sz / 24f
+        withTransform({
+            translate((this.size.width - sz) / 2f, (this.size.height - sz) / 2f)
+            scale(sc, sc, pivot = Offset.Zero)
+        }) {
+            if (name == "facebook" || name == "youtube") {
+                // the glyph is a hole in the shape, so a white shape goes underneath it
+                if (name == "facebook") {
+                    drawCircle(Color.White, radius = 11f, center = Offset(12f, 12f))
+                } else {
+                    drawRect(Color.White, topLeft = Offset(9f, 8.5f), size = Size(7.6f, 7f))
                 }
             }
-
-            Text(
-                s("الروابط تفتح في التطبيق المناسب على الهاتف.", "Links open in the right app on your phone."),
-                fontSize = 11.5.sp,
-                color = Grey2,
-                lineHeight = 18.sp,
-                modifier = Modifier.padding(start = 6.dp, top = 14.dp, bottom = 26.dp)
-            )
+            when (name) {
+                "instagram" -> drawPath(
+                    path,
+                    Brush.linearGradient(
+                        listOf(
+                            Color(0xFFFEDA75),
+                            Color(0xFFFA7E1E),
+                            Color(0xFFD62976),
+                            Color(0xFF962FBF),
+                            Color(0xFF4F5BD5)
+                        ),
+                        start = Offset(0f, 24f),
+                        end = Offset(24f, 0f)
+                    )
+                )
+                "tiktok" -> {
+                    translate(0.55f, 0.55f) { drawPath(path, Color(0xFFFE2C55)) }
+                    translate(-0.55f, -0.55f) { drawPath(path, Color(0xFF25F4EE)) }
+                    drawPath(path, Color.White)
+                }
+                "facebook" -> drawPath(path, Color(0xFF1877F2))
+                "telegram" -> drawPath(path, Color(0xFF26A5E4))
+                "whatsapp" -> drawPath(path, Color(0xFF25D366))
+                "youtube" -> drawPath(path, Color(0xFFFF0000))
+                else -> drawPath(path, fg)
+            }
         }
     }
 }
 
-@Composable
-private fun DevDivider() {
-    Box(
-        Modifier
-            .fillMaxWidth()
-            .padding(start = 60.dp)
-            .height(1.dp)
-            .background(Line)
+// The external-link mark beside the handle: a box with an arrow leaving it, on the
+// same 24x24 grid as the icon in W Player's source.
+private fun DrawScope.drawExtLink(c: Color) {
+    val s = size.minDimension / 24f
+    val w = 1.9f * s
+    fun line(x1: Float, y1: Float, x2: Float, y2: Float) = drawLine(
+        color = c,
+        start = Offset(x1 * s, y1 * s),
+        end = Offset(x2 * s, y2 * s),
+        strokeWidth = w,
+        cap = StrokeCap.Round
     )
-}
-
-@Composable
-private fun DevRow(
-    name: String,
-    icon: ImageVector,
-    color: Color,
-    onClick: () -> Unit
-) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable { onClick() }
-            .padding(horizontal = 14.dp, vertical = 13.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Box(
-            modifier = Modifier
-                .size(34.dp)
-                .background(color.copy(alpha = 0.14f), RoundedCornerShape(11.dp)),
-            contentAlignment = Alignment.Center
-        ) {
-            Icon(icon, contentDescription = null, tint = color, modifier = Modifier.size(19.dp))
-        }
-        Spacer(Modifier.width(12.dp))
-        Text(
-            name,
-            fontSize = 13.5.sp,
-            fontWeight = FontWeight.SemiBold,
-            color = Ink,
-            maxLines = 1,
-            modifier = Modifier.weight(1f)
-        )
-        Icon(
-            Icons.AutoMirrored.Filled.KeyboardArrowRight,
-            contentDescription = null,
-            tint = Grey2,
-            modifier = Modifier.size(20.dp)
-        )
-    }
+    line(10f, 6f, 6f, 6f)
+    line(6f, 6f, 6f, 18f)
+    line(6f, 18f, 18f, 18f)
+    line(18f, 18f, 18f, 14f)
+    line(12f, 12f, 19f, 5f)
+    line(14f, 5f, 19f, 5f)
+    line(19f, 5f, 19f, 10f)
 }
