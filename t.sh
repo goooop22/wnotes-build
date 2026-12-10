@@ -661,4 +661,51 @@ sleep 6
 shot R-01-after-reboot
 
 adb logcat -d | grep -iE "FATAL|AndroidRuntime" | head -20
+echo "== widget: add it and resize it three ways"
+adb shell input keyevent 3; sleep 3
+adb shell input motionevent DOWN 540 1150; sleep 1.2; adb shell input motionevent UP 540 1150
+sleep 2; shot "$s-60-home-menu"
+if taptext "Widgets"; then
+  sleep 3; shot "$s-60b-widgets-list"
+  found=0
+  for i in 1 2 3 4 5 6 7 8; do
+    if dump_ui && grep -q 'W Memo' /tmp/u.xml; then found=1; break; fi
+    adb shell input swipe 540 1500 540 700 350; sleep 1
+  done
+  if [ "$found" = "1" ]; then
+    taptext "W Memo"; sleep 3; shot "$s-60c-widget-preview"
+    taptext "Add"; sleep 4; shot "$s-60d-widget-default"
+    echo "-- resize the widget: drag its corner in, then out"
+    if dump_ui; then
+      read WX WY WH < <(python3 - <<'PYEOF'
+import re
+s = open('/tmp/u.xml', encoding='utf-8', errors='ignore').read()
+best = None
+for m in re.finditer(r'bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', s):
+    x0, y0, x1, y1 = [int(v) for v in m.groups()]
+    if (x1 - x0) > 500 and (y1 - y0) > 200 and y0 > 200 and y1 < 2000:
+        if best is None or (x1 - x0) * (y1 - y0) > best[2]:
+            best = (x1, y1, (x1 - x0) * (y1 - y0))
+print(best[0] if best else 0, best[1] if best else 0, 1)
+PYEOF
+)
+      echo "widget corner approx $WX $WY"
+      if [ "$WX" != "0" ]; then
+        adb shell input motionevent DOWN $WX $WY; sleep 0.4
+        adb shell input swipe $WX $WY $((WX - 240)) $((WY - 130)) 600
+        sleep 3; shot "$s-60e-widget-small"
+        adb shell input motionevent DOWN $((WX - 240)) $((WY - 130)); sleep 0.4
+        adb shell input swipe $((WX - 240)) $((WY - 130)) $((WX + 40)) $((WY + 260)) 600
+        sleep 3; shot "$s-60f-widget-large"
+      fi
+    fi
+  else
+    echo "SKIP widget add (W Memo not in the picker list)"
+    shot "$s-60c-widget-not-found"
+  fi
+else
+  echo "SKIP widget add (no Widgets entry)"
+fi
+adb shell am start -n $PKG/.MainActivity; sleep 3
+
 echo "== done"

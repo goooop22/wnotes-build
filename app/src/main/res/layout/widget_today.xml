@@ -14,6 +14,15 @@
         android:gravity="center_vertical">
 
         <TextView
+            android:id="@+id/wdate"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:textColor="#0F1420"
+            android:textSize="13sp"
+            android:textStyle="bold"
+            android:visibility="gone" />
+
+        <TextView
             android:id="@+id/wtitle"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
