@@ -37,6 +37,8 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -231,11 +233,12 @@ fun SwipeToDelete(
                     },
                     onDragEnd = {
                         val w = widthPx.floatValue
-                        // The row now goes the other way: dragging to the right reveals the
-                        // trash side, and it only deletes once the drag passes most of the width.
+                        // Dragging to the left slides the row out and opens the red trash strip
+                        // behind it on the right; it only deletes once the drag passes most of
+                        // the row's width.
                         val went = dx.floatValue
-                        if (went > w * 0.62f) {
-                            settle(w) {
+                        if (-went > w * 0.62f) {
+                            settle(-w) {
                                 onDelete()
                                 dx.floatValue = 0f
                             }
@@ -257,7 +260,7 @@ fun SwipeToDelete(
                         }
                         if (armed.value) {
                             change.consume()
-                            dx.floatValue = (dx.floatValue + dragAmount).coerceIn(0f, widthPx.floatValue)
+                            dx.floatValue = (dx.floatValue + dragAmount).coerceIn(-widthPx.floatValue, 0f)
                         }
                     }
                 )
@@ -268,7 +271,8 @@ fun SwipeToDelete(
                 .matchParentSize()
                 .background(RedSolid, shape)
                 .padding(horizontal = 18.dp),
-            contentAlignment = Alignment.CenterEnd
+            contentAlignment = if (LocalLayoutDirection.current == LayoutDirection.Rtl)
+                Alignment.CenterStart else Alignment.CenterEnd
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(
