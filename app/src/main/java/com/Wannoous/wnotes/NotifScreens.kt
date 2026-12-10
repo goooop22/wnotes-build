@@ -626,13 +626,6 @@ fun LogSettingsScreen(prefs: Prefs, onBack: () -> Unit) {
                 tint = Purple,
                 onClick = { showExcl = true }
             )
-            Text(
-                "المسح التلقائي والاستثناء اختياريان، ولا يعملان إلا بعد ضبطهما.",
-                fontSize = 11.5.sp,
-                color = Grey2,
-                lineHeight = 18.sp,
-                modifier = Modifier.padding(start = 6.dp, top = 10.dp)
-            )
             val ready = readiness(ctx)
             if (!ready.ok) {
                 Row(
