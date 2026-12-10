@@ -179,5 +179,22 @@ adb shell input swipe $((SW / 2)) $((SH * 80 / 100)) $((SW / 2)) $((SH * 40 / 10
 sleep 1; shot 13-widget-lab-2
 adb unroot >/dev/null 2>&1
 
+echo "== permissions banner: what it says, what the fix opens, and that it goes once exempt"
+adb shell dumpsys deviceidle whitelist -$PKG >/dev/null 2>&1
+adb shell am force-stop $PKG >/dev/null 2>&1; sleep 1
+adb shell am start -n $PKG/.MainActivity >/dev/null; sleep 6
+t $TASKSX $TABY; sleep 1
+t $NEWX $NEWY; sleep 3
+shot 14-perm-banner
+taptext "إصلاح" || echo "SKIP fix button"
+sleep 3; shot 15-perm-fix-screen
+adb shell input keyevent 4 >/dev/null 2>&1; sleep 1
+adb shell dumpsys deviceidle whitelist +$PKG >/dev/null 2>&1
+adb shell am force-stop $PKG >/dev/null 2>&1; sleep 1
+adb shell am start -n $PKG/.MainActivity >/dev/null; sleep 6
+t $TASKSX $TABY; sleep 1
+t $NEWX $NEWY; sleep 3
+shot 16-perm-banner-gone
+
 echo "== done"
 ls -l shots | tail -5
