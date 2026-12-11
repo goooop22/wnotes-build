@@ -1,8 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- The wide widget as he settled it: one line for each thing he wrote, a red dot beside
-     every line, and «إضافة» as the last line. No header, no times, no icons, no ×.
+     every line, and «إضافة» riding on the first line right after the text so it never
+     costs a row of its own. No header, no times, no icons, no ×.
      The number of lines comes from the height he drags the panel to: three at the tall
-     size, one once he shrinks it. -->
+     size, two once he shrinks it. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/wdroot"
     android:layout_width="match_parent"
@@ -43,6 +44,19 @@
             android:textSize="16sp"
             android:maxLines="1"
             android:ellipsize="end" />
+
+        <!-- «إضافة» rides on the first line, right after the text, so it never costs a row. -->
+        <TextView
+            android:id="@+id/wd_add"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginLeft="10dp"
+            android:gravity="center_vertical"
+            android:textDirection="rtl"
+            android:text="إضافة"
+            android:textColor="#5A82FF"
+            android:textSize="15sp"
+            android:textStyle="bold" />
     </LinearLayout>
 
     <LinearLayout
@@ -104,18 +118,4 @@
             android:maxLines="1"
             android:ellipsize="end" />
     </LinearLayout>
-
-    <!-- The last line of the panel: adding without a big button eating the height. -->
-    <TextView
-        android:id="@+id/wd_add"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:paddingTop="2dp"
-        android:paddingBottom="2dp"
-        android:gravity="right"
-        android:textDirection="rtl"
-        android:text="إضافة"
-        android:textColor="#5A82FF"
-        android:textSize="15sp"
-        android:textStyle="bold" />
 </LinearLayout>

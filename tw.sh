@@ -22,6 +22,7 @@ for WSTYLE in 1 2 3; do
     <int name="lang" value="1" />
     <int name="theme_mode" value="2" />
     <int name="wide_style" value="$WSTYLE" />
+    <string name="pinned_note">أشتري الدوا</string>
 </map>
 X
   adb push /tmp/wnotes_prefs.xml /data/local/tmp/wnotes_prefs.xml >/dev/null
