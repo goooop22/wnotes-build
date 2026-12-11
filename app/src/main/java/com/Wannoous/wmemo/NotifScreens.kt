@@ -202,6 +202,8 @@ fun NotifTab(
     var pinAsk by remember { mutableStateOf<Logged?>(null) }
     var lastDeleted by remember { mutableStateOf<Logged?>(null) }
     var undoLeft by remember { mutableIntStateOf(0) }
+    var noteUndo by remember { mutableStateOf("") }
+    var noteUndoLeft by remember { mutableIntStateOf(0) }
     val log = remember { Log(ctx) }
     val permLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         val r = pinAsk
@@ -560,8 +562,51 @@ fun NotifTab(
                     shape = RoundedCornerShape(14.dp),
                     modifier = Modifier.fillMaxWidth()
                 )
+                if (pinned.isNotBlank()) {
+                    // Deleting the note from its own editor, with the same three seconds of
+                    // «تراجع» as everywhere else.
+                    Spacer(Modifier.height(10.dp))
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(42.dp)
+                            .background(RedBg, RoundedCornerShape(13.dp))
+                            .clickable {
+                                noteUndo = prefs.pinnedNote
+                                noteUndoLeft = UndoSeconds
+                                prefs.pinnedNote = ""
+                                pinned = ""
+                                pinDraft = ""
+                                editPin = false
+                                bump()
+                            },
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            s("حذف الملاحظة", "Delete the note"),
+                            color = RedInk,
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
+                }
             }
         )
+    }
+
+    if (noteUndo.isNotBlank() && noteUndoLeft > 0) {
+        LaunchedEffect(noteUndoLeft) {
+            kotlinx.coroutines.delay(1000)
+            noteUndoLeft = noteUndoLeft - 1
+            if (noteUndoLeft == 0) noteUndo = ""
+        }
+        UndoBar(s("تم مسح الملاحظة", "Note deleted")) {
+            prefs.pinnedNote = noteUndo
+            pinned = noteUndo
+            noteUndo = ""
+            noteUndoLeft = 0
+            bump()
+        }
     }
 
     val ask = pinAsk

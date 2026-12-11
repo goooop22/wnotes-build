@@ -398,6 +398,13 @@ fun BottomSheet(
     }
 }
 
+// A delete made inside an editor is handed to the list behind it, so the same undo
+// bar offers «تراجع» there.
+object UndoBus {
+    var task by mutableStateOf<Task?>(null)
+    var stamp by mutableIntStateOf(0)
+}
+
 // How long the undo bar stays and its «تراجع» keeps working.
 const val UndoSeconds = 3
 

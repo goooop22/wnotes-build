@@ -413,6 +413,15 @@ fun TasksTab(db: Db, ver: Int, bump: () -> Unit, nav: (Dest) -> Unit) {
                 }
             }
         }
+        // A task deleted inside its editor shows the same undo bar here.
+        LaunchedEffect(UndoBus.stamp) {
+            val t = UndoBus.task
+            if (t != null) {
+                delTask = t
+                undoLeft = UndoSeconds
+                UndoBus.task = null
+            }
+        }
         val dt = delTask
         if (dt != null && undoLeft > 0) {
             LaunchedEffect(dt.id, undoLeft) {

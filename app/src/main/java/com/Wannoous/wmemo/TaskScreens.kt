@@ -1054,7 +1054,17 @@ fun TaskDetailScreen(
                     .fillMaxWidth()
                     .height(44.dp)
                     .background(RedBg, RoundedCornerShape(14.dp))
-                    .clickable { showDelete = true },
+                    .clickable {
+                        // Deleted here and now: the list behind keeps «تراجع» for three
+                        // seconds, and nothing asks him to confirm twice.
+                        Alarms.cancel(ctx, task.id)
+                        db.deleteTask(task.id)
+                        WidgetProvider.refreshAll(ctx)
+                        UndoBus.task = task
+                        UndoBus.stamp = UndoBus.stamp + 1
+                        onSaved()
+                        onBack()
+                    },
                 contentAlignment = Alignment.Center
             ) {
                 Text(s("حذف المهمة", "Delete the task"), color = RedInk, fontSize = 13.5.sp, fontWeight = FontWeight.Bold)
@@ -1063,25 +1073,6 @@ fun TaskDetailScreen(
         }
     }
 
-    if (showDelete) {
-        AlertDialog(
-            onDismissRequest = { showDelete = false },
-            confirmButton = {
-                TextButton(onClick = {
-                    Alarms.cancel(ctx, task.id)
-                    db.deleteTask(task.id)
-                    WidgetProvider.refreshAll(ctx)
-                    showDelete = false
-                    onChange()
-                }) { Text(s("حذف", "Delete"), color = RedInk, fontWeight = FontWeight.Bold) }
-            },
-            dismissButton = {
-                TextButton(onClick = { showDelete = false }) { Text(s("إلغاء", "Cancel"), color = Grey) }
-            },
-            title = { DlgTitle(s("حذف المهمة؟", "Delete the task?")) },
-            text = { Text(s("سيتم حذف المهمة وتنبيهها نهائياً.", "The task and its reminder will be deleted for good."), fontSize = 13.sp, color = Grey) }
-        )
-    }
 }
 
 @Composable

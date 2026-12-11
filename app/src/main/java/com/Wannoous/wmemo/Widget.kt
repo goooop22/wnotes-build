@@ -170,53 +170,36 @@ class WidgetProvider : AppWidgetProvider() {
                 )
             )
 
-            // The note he wrote: the pencil opens its editor, the bin clears it here.
+            // The note he wrote: the text itself is the button that opens its editor.
             val note = prefs.pinnedNote.trim()
             if (note.isEmpty()) {
                 rv.setViewVisibility(R.id.wd_note, View.GONE)
             } else {
                 rv.setViewVisibility(R.id.wd_note, View.VISIBLE)
-                rv.setTextViewText(R.id.wd_note_txt, note)
+                rv.setTextViewText(R.id.wd_note, note)
                 val edit = Intent(ctx, MainActivity::class.java)
                 edit.putExtra("editpin", true)
                 edit.flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
-                val editPi = PendingIntent.getActivity(
-                    ctx, 931, edit,
-                    PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-                )
-                rv.setOnClickPendingIntent(R.id.wd_note_edit, editPi)
-                rv.setOnClickPendingIntent(R.id.wd_note, editPi)
-                val delNote = Intent(ctx, WidgetProvider::class.java)
-                delNote.action = ACTION_NOTE_DEL
                 rv.setOnClickPendingIntent(
-                    R.id.wd_note_del,
-                    PendingIntent.getBroadcast(
-                        ctx, 933, delNote,
+                    R.id.wd_note,
+                    PendingIntent.getActivity(
+                        ctx, 931, edit,
                         PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
                     )
                 )
             }
 
             val rows = intArrayOf(R.id.wdr_r1, R.id.wdr_r2, R.id.wdr_r3)
-            val titles = intArrayOf(R.id.wdr_t1, R.id.wdr_t2, R.id.wdr_t3)
-            val times = intArrayOf(R.id.wdr_h1, R.id.wdr_h2, R.id.wdr_h3)
-            val dels = intArrayOf(R.id.wdr_d1, R.id.wdr_d2, R.id.wdr_d3)
             for (i in rows.indices) {
                 val t = tasks.getOrNull(i)
                 if (t == null) {
                     rv.setViewVisibility(rows[i], if (i == 0) View.VISIBLE else View.GONE)
-                    if (i == 0) {
-                        rv.setViewVisibility(dels[i], View.GONE)
-                        rv.setTextViewText(titles[i], w(ctx, "لا مهام هنا", "No tasks here"))
-                        rv.setTextViewText(times[i], "")
-                    }
+                    if (i == 0) rv.setTextViewText(rows[i], w(ctx, "لا مهام هنا", "No tasks here"))
                 } else {
                     rv.setViewVisibility(rows[i], View.VISIBLE)
-                    rv.setViewVisibility(dels[i], View.VISIBLE)
-                    rv.setTextViewText(titles[i], t.title)
-                    rv.setTextViewText(times[i], fmtClock(t.dueAt))
-                    // Tapping the row opens that task's own screen; the bin deletes it
-                    // right here, with the widget's «تراجع» keeping it recoverable.
+                    rv.setTextViewText(rows[i], t.title)
+                    // Tapping the text opens that task's own screen, where he edits or
+                    // deletes it; the widget itself only shows the words.
                     val openTask = Intent(ctx, MainActivity::class.java)
                     openTask.action = ACTION_OPEN
                     openTask.putExtra("task", t.id)
@@ -225,16 +208,6 @@ class WidgetProvider : AppWidgetProvider() {
                         rows[i],
                         PendingIntent.getActivity(
                             ctx, 940 + i, openTask,
-                            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-                        )
-                    )
-                    val del = Intent(ctx, WidgetProvider::class.java)
-                    del.action = ACTION_DELETE
-                    del.putExtra("task", t.id)
-                    rv.setOnClickPendingIntent(
-                        dels[i],
-                        PendingIntent.getBroadcast(
-                            ctx, 950 + i, del,
                             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
                         )
                     )

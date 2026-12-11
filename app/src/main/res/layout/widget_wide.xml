@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- The wide, short widget he settled on: the note he wrote (with edit and delete),
-     the tasks with their times and a delete on each row, and one full-width «إضافة»
-     button at the bottom. No day name and no section title anywhere. -->
+<!-- The wide, short widget as he settled it: only the note he wrote, the task texts,
+     and one full-width «إضافة» button. No day name, no times, no icons on the surface;
+     tapping a text opens that item's editor, where editing and deleting live. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/wdroot"
     android:layout_width="match_parent"
@@ -10,58 +10,25 @@
     android:background="@drawable/widget_bg"
     android:padding="12dp">
 
-    <LinearLayout android:id="@+id/wd_note" android:layout_width="match_parent" android:layout_height="wrap_content"
-        android:orientation="horizontal" android:gravity="center_vertical"
-        android:background="@drawable/wfield" android:paddingStart="8dp" android:paddingEnd="8dp"
-        android:paddingTop="7dp" android:paddingBottom="7dp" android:visibility="gone">
-        <ImageView android:id="@+id/wd_note_del" android:layout_width="26dp" android:layout_height="26dp"
-            android:padding="4dp" android:src="@android:drawable/ic_menu_delete" android:contentDescription="حذف الملاحظة" />
-        <ImageView android:id="@+id/wd_note_edit" android:layout_width="26dp" android:layout_height="26dp"
-            android:padding="4dp" android:layout_marginStart="2dp" android:src="@android:drawable/ic_menu_edit"
-            android:contentDescription="تعديل الملاحظة" />
-        <TextView android:id="@+id/wd_note_txt" android:layout_width="0dp" android:layout_height="wrap_content"
-            android:layout_weight="1" android:layout_marginStart="6dp" android:maxLines="1" android:ellipsize="end"
-            android:gravity="end" android:textColor="#DDE5EF" android:textSize="12.5sp" />
-    </LinearLayout>
+    <TextView android:id="@+id/wd_note" android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:background="@drawable/wfield" android:paddingStart="12dp" android:paddingEnd="12dp"
+        android:paddingTop="7dp" android:paddingBottom="7dp" android:maxLines="1" android:ellipsize="end"
+        android:gravity="end" android:textColor="#DDE5EF" android:textSize="12.5sp" android:visibility="gone" />
 
-    <LinearLayout android:id="@+id/wdr_r1" android:layout_width="match_parent" android:layout_height="wrap_content"
-        android:orientation="horizontal" android:gravity="center_vertical" android:paddingTop="8dp">
-        <ImageView android:id="@+id/wdr_d1" android:layout_width="24dp" android:layout_height="24dp"
-            android:padding="4dp" android:src="@android:drawable/ic_menu_close_clear_cancel"
-            android:contentDescription="حذف المهمة" />
-        <TextView android:id="@+id/wdr_h1" android:layout_width="wrap_content" android:layout_height="wrap_content"
-            android:layout_marginStart="8dp" android:textColor="#818B9D" android:textSize="11sp" />
-        <TextView android:id="@+id/wdr_t1" android:layout_width="0dp" android:layout_height="wrap_content"
-            android:layout_weight="1" android:maxLines="1" android:ellipsize="end" android:gravity="end"
-            android:textColor="#E6EDF3" android:textSize="12.5sp" />
-    </LinearLayout>
+    <TextView android:id="@+id/wdr_r1" android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:paddingTop="8dp" android:paddingBottom="4dp" android:maxLines="1" android:ellipsize="end"
+        android:gravity="end" android:textColor="#E6EDF3" android:textSize="13sp" />
 
-    <LinearLayout android:id="@+id/wdr_r2" android:layout_width="match_parent" android:layout_height="wrap_content"
-        android:orientation="horizontal" android:gravity="center_vertical" android:paddingTop="5dp">
-        <ImageView android:id="@+id/wdr_d2" android:layout_width="24dp" android:layout_height="24dp"
-            android:padding="4dp" android:src="@android:drawable/ic_menu_close_clear_cancel"
-            android:contentDescription="حذف المهمة" />
-        <TextView android:id="@+id/wdr_h2" android:layout_width="wrap_content" android:layout_height="wrap_content"
-            android:layout_marginStart="8dp" android:textColor="#818B9D" android:textSize="11sp" />
-        <TextView android:id="@+id/wdr_t2" android:layout_width="0dp" android:layout_height="wrap_content"
-            android:layout_weight="1" android:maxLines="1" android:ellipsize="end" android:gravity="end"
-            android:textColor="#E6EDF3" android:textSize="12.5sp" />
-    </LinearLayout>
+    <TextView android:id="@+id/wdr_r2" android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:paddingTop="4dp" android:paddingBottom="4dp" android:maxLines="1" android:ellipsize="end"
+        android:gravity="end" android:textColor="#E6EDF3" android:textSize="13sp" />
 
-    <LinearLayout android:id="@+id/wdr_r3" android:layout_width="match_parent" android:layout_height="wrap_content"
-        android:orientation="horizontal" android:gravity="center_vertical" android:paddingTop="5dp">
-        <ImageView android:id="@+id/wdr_d3" android:layout_width="24dp" android:layout_height="24dp"
-            android:padding="4dp" android:src="@android:drawable/ic_menu_close_clear_cancel"
-            android:contentDescription="حذف المهمة" />
-        <TextView android:id="@+id/wdr_h3" android:layout_width="wrap_content" android:layout_height="wrap_content"
-            android:layout_marginStart="8dp" android:textColor="#818B9D" android:textSize="11sp" />
-        <TextView android:id="@+id/wdr_t3" android:layout_width="0dp" android:layout_height="wrap_content"
-            android:layout_weight="1" android:maxLines="1" android:ellipsize="end" android:gravity="end"
-            android:textColor="#E6EDF3" android:textSize="12.5sp" />
-    </LinearLayout>
+    <TextView android:id="@+id/wdr_r3" android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:paddingTop="4dp" android:paddingBottom="4dp" android:maxLines="1" android:ellipsize="end"
+        android:gravity="end" android:textColor="#E6EDF3" android:textSize="13sp" />
 
     <TextView android:id="@+id/wd_add" android:layout_width="match_parent" android:layout_height="wrap_content"
         android:layout_marginTop="8dp" android:background="@drawable/wbtn" android:gravity="center"
-        android:paddingTop="7dp" android:paddingBottom="7dp" android:text="إضافة" android:textColor="#FFFFFF"
+        android:paddingTop="8dp" android:paddingBottom="8dp" android:text="إضافة" android:textColor="#FFFFFF"
         android:textSize="13sp" android:textStyle="bold" />
 </LinearLayout>
