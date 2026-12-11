@@ -50,7 +50,7 @@
             android:id="@+id/wd_add"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginLeft="10dp"
+            android:layout_marginStart="12dp"
             android:gravity="center_vertical"
             android:textDirection="rtl"
             android:text="إضافة"
