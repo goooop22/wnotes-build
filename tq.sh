@@ -253,6 +253,13 @@ shot 08i3-widget-grown
 adb shell input swipe $((SW / 2)) $((SH * 40 / 100)) $((SW / 2)) $((SH * 55 / 100)) 800
 sleep 3
 shot 08i4-widget-grown-more
+echo "-- scroll inside the widget itself, with «إضافة» fixed at its bottom"
+adb shell input swipe $((SW / 2)) $((SH * 26 / 100)) $((SW / 2)) $((SH * 15 / 100)) 500
+sleep 3
+shot 08i5-widget-scrolled
+adb shell input swipe $((SW / 2)) $((SH * 26 / 100)) $((SW / 2)) $((SH * 15 / 100)) 500
+sleep 3
+shot 08i6-widget-scrolled-more
 adb shell input keyevent KEYCODE_HOME >/dev/null 2>&1; sleep 2
 adb shell pkill -INT screenrecord >/dev/null 2>&1; sleep 3
 adb pull /sdcard/wm.mp4 /tmp/wm.mp4 >/dev/null 2>&1; ls -l /tmp/wm.mp4
