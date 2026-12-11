@@ -37,6 +37,27 @@ class WidgetLabActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // A test can ask for a known number of tasks so the panel can be filled for real,
+        // then read the count back from the log instead of assuming the taps landed.
+        val want = intent?.getIntExtra("seed", 0) ?: 0
+        if (want > 0) {
+            val db = Db(this)
+            val base = System.currentTimeMillis()
+            for (i in 1..want) {
+                db.saveTask(
+                    Task(
+                        title = "Task" + i,
+                        dueAt = addDays(base, 1) + i * 60000L,
+                        repeat = "none",
+                        catId = 0
+                    )
+                )
+            }
+            WidgetProvider.refreshAll(this)
+            android.util.Log.i("WMEMO_SEED", "tasks now: " + db.tasks().size)
+            finish()
+            return
+        }
         seed()
         // `--ez wideonly true` renders his wide panel alone, so it can be photographed on its own.
         val wideOnly = intent?.getBooleanExtra("wideonly", false) == true
