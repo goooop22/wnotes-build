@@ -426,8 +426,8 @@ class WidgetProvider : AppWidgetProvider() {
             val d = ctx.resources.displayMetrics.density
             val btnH = if (tight) 22f else 32f
             val chipH = if (tight) 24f else 32f
-            val padTop = if (tight) 3f else 6f
-            val padBottom = if (tight) 3f else 4f
+            val padTop = if (tight) 2f else 6f
+            val padBottom = if (tight) 2f else 4f
             if (android.os.Build.VERSION.SDK_INT >= 31) {
                 try {
                     rv.setViewPadding(
