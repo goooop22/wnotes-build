@@ -280,9 +280,15 @@ echo "-- fill the panel the way he does it: «إضافة» inside the widget, ty
 for i in 1 2 3 4 5 6 7; do
   tapfind "إضافة" 0 || echo "SKIP add tap $i"
   sleep 3
+  # The field has to be tapped before typing: the text goes to whatever has focus, and
+  # without this the save ran on an empty title and nothing was created.
+  tapfind "عنوان المهمة" 0 || echo "SKIP field tap $i"
+  sleep 1
   adb shell input text "Task$i" >/dev/null 2>&1
   sleep 2
   tapfind "حفظ" 0 || echo "SKIP save $i"
+  sleep 2
+  adb shell input keyevent 4 >/dev/null 2>&1
   sleep 3
 done
 sleep 2
