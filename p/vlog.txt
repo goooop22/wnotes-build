@@ -1,0 +1,66 @@
+screen 1080 x 2400
+######## seed with the old build
+Performing Streamed Install
+Success
+log db present after seeding: run-as: package not debuggable: com.Wannoous.wmemo 
+######## pass old
+Performing Streamed Install
+Success
+versionCode:     versionCode=1 minSdk=30 targetSdk=34
+cold 1: TotalTime: 1926 WaitTime: 1932 
+cold 2: TotalTime: 1776 WaitTime: 1780 
+cold 3: TotalTime: 1231 WaitTime: 1237 
+Warning: Activity not started, intent has been delivered to currently running top-most instance.
+-- focus before notif-log:   mCurrentFocus=Window{7370456 u0 com.google.android.apps.nexuslauncher/com.google.android.apps.nexuslauncher.NexusLauncherActivity}
+== notif-log
+   Total frames rendered: 0
+   Janky frames: 0 (0.00%)
+   Janky frames (legacy): 0 (0.00%)
+   50th percentile: 4950ms
+   90th percentile: 4950ms
+   95th percentile: 4950ms
+   99th percentile: 4950ms
+-- focus before tasks-list:   mCurrentFocus=Window{7370456 u0 com.google.android.apps.nexuslauncher/com.google.android.apps.nexuslauncher.NexusLauncherActivity}
+== tasks-list
+   Total frames rendered: 0
+   Janky frames: 0 (0.00%)
+   Janky frames (legacy): 0 (0.00%)
+   50th percentile: 4950ms
+   90th percentile: 4950ms
+   95th percentile: 4950ms
+   99th percentile: 4950ms
+add screen cold: 
+-- focus before typing:   mCurrentFocus=Window{7370456 u0 com.google.android.apps.nexuslauncher/com.google.android.apps.nexuslauncher.NexusLauncherActivity}
+== typing
+log db present: run-as: package not debuggable: com.Wannoous.wmemo 
+######## pass new
+Performing Streamed Install
+Success
+versionCode:     versionCode=1 minSdk=30 targetSdk=34
+cold 1: TotalTime: 1120 WaitTime: 1122 
+cold 2: TotalTime: 813 WaitTime: 820 
+cold 3: TotalTime: 866 WaitTime: 869 
+Warning: Activity not started, intent has been delivered to currently running top-most instance.
+-- focus before notif-log:   mCurrentFocus=Window{7370456 u0 com.google.android.apps.nexuslauncher/com.google.android.apps.nexuslauncher.NexusLauncherActivity}
+== notif-log
+   Total frames rendered: 1
+   Janky frames: 1 (100.00%)
+   Janky frames (legacy): 0 (0.00%)
+   50th percentile: 17ms
+   90th percentile: 17ms
+   95th percentile: 17ms
+   99th percentile: 17ms
+-- focus before tasks-list:   mCurrentFocus=Window{7370456 u0 com.google.android.apps.nexuslauncher/com.google.android.apps.nexuslauncher.NexusLauncherActivity}
+== tasks-list
+   Total frames rendered: 0
+   Janky frames: 0 (0.00%)
+   Janky frames (legacy): 0 (0.00%)
+   50th percentile: 4950ms
+   90th percentile: 4950ms
+   95th percentile: 4950ms
+   99th percentile: 4950ms
+add screen cold: 
+-- focus before typing:   mCurrentFocus=Window{7370456 u0 com.google.android.apps.nexuslauncher/com.google.android.apps.nexuslauncher.NexusLauncherActivity}
+== typing
+log db present: run-as: package not debuggable: com.Wannoous.wmemo 
+######## done
