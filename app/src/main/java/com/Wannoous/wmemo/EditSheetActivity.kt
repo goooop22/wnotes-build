@@ -187,18 +187,6 @@ private fun EditSheet(taskId: Long, isNote: Boolean, onClose: () -> Unit) {
                     }
                 }
             } else {
-                // The × in the corner: the same way out as «إلغاء», for a thumb that looks up.
-                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    Spacer(Modifier.weight(1f))
-                    Box(
-                        Modifier
-                            .clip(RoundedCornerShape(50))
-                            .clickable { onClose() }
-                            .padding(horizontal = 8.dp, vertical = 4.dp)
-                    ) {
-                        Text("✕", fontSize = 15.sp, color = Grey)
-                    }
-                }
                 OutlinedTextField(
                     value = text,
                     onValueChange = { text = it },
