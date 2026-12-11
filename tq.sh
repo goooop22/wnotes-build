@@ -178,6 +178,9 @@ dumpall
 echo "-- the edit page, in the design he asked for"
 tapfind "تعديل" 1 || echo "SKIP edit"
 sleep 3
+# The title field takes focus when the page opens, so the keyboard has to go before the
+# page is scrolled, or the swipe lands on the keys and types into the title.
+adb shell input keyevent 4 >/dev/null 2>&1; sleep 2
 shot 06b-edit-page
 dumpall
 adb shell input swipe $((SW / 2)) $((SH * 78 / 100)) $((SW / 2)) $((SH * 28 / 100)) 400
