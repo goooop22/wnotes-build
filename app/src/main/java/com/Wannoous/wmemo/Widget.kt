@@ -221,8 +221,9 @@ class WidgetProvider : AppWidgetProvider() {
             // is the ceiling; anything past that scrolls inside the panel.
             // How many whole rows the launcher height holds. Each row then gets an equal share
             // of that height, so the rows fill the panel edge to edge: no void, no sliced row.
-            val availableDp = (hDp - 6 - 4 - 24).coerceAtLeast(rowPx)
-            val capacity = (availableDp.toFloat() / rowPx).toInt().coerceAtLeast(1)
+            // Two task rows, with «إضافة» under them and nothing else inside the card. The
+            // card is sized to its content, so any height the launcher adds is transparent.
+            val capacity = 2
             if (items.size <= capacity) {
                 // Everything fits: plain rows and «إضافة» right under the last one, so a short
                 // list never leaves a hole above the footer.
@@ -235,7 +236,7 @@ class WidgetProvider : AppWidgetProvider() {
                 // right under them: no sliver at the bottom edge and no gap above «إضافة».
                 rv.setViewLayoutHeight(
                     R.id.wd_list,
-                    availableDp.toFloat(),
+                    (capacity * rowPx).toFloat(),
                     android.util.TypedValue.COMPLEX_UNIT_DIP
                 )
                 rv.setRemoteAdapter(

@@ -5,14 +5,26 @@
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/wdroot"
     android:layout_width="match_parent"
-    android:layout_height="match_parent"
+    android:layout_height="wrap_content"
     android:orientation="vertical"
-    android:background="@drawable/widget_wide_bg"
+    android:background="@android:color/transparent"
     android:layoutDirection="rtl"
     android:paddingLeft="14dp"
     android:paddingRight="14dp"
     android:paddingTop="6dp"
     android:paddingBottom="4dp">
+
+    <!-- The card itself: two rows and the footer, sized to what it holds. -->
+    <LinearLayout
+        android:id="@+id/wd_card"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:background="@drawable/widget_wide_bg"
+        android:paddingLeft="14dp"
+        android:paddingRight="14dp"
+        android:paddingTop="6dp"
+        android:paddingBottom="4dp">
 
     <!-- The lines, scrolling inside the panel. -->
     <ListView
@@ -52,4 +64,5 @@
         android:textColor="#5A82FF"
         android:textSize="15sp"
         android:textStyle="bold" />
+    </LinearLayout>
 </LinearLayout>
