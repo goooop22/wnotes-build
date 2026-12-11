@@ -243,6 +243,59 @@ sleep 3; shot 18-notif-short-swipe
 echo "-- tapping the trash still deletes"
 Z=$(nodexy "مسح الإشعار"); if [ -n "$Z" ]; then echo "trash at $Z"; t $Z; else echo "trash node missing"; fi; sleep 4; shot 18b-after-trash-tap
 
+echo "== W: the wide widget as it will render on his home screen"
+adb root >/dev/null 2>&1; adb wait-for-device; sleep 2
+adb shell am force-stop $PKG >/dev/null 2>&1
+cat > /tmp/wnotes_prefs.xml <<X
+<?xml version='1.0' encoding='utf-8' standalone='yes' ?>
+<map>
+    <boolean name="onboarded" value="true" />
+    <int name="lang" value="1" />
+    <int name="theme_mode" value="2" />
+</map>
+X
+adb push /tmp/wnotes_prefs.xml /data/local/tmp/wnotes_prefs.xml >/dev/null
+adb shell "mkdir -p /data/data/$PKG/shared_prefs"
+adb shell "cp /data/local/tmp/wnotes_prefs.xml /data/data/$PKG/shared_prefs/wnotes.xml"
+adb shell "chown \$(stat -c %u:%g /data/data/$PKG) /data/data/$PKG/shared_prefs/wnotes.xml"
+adb shell "chmod 660 /data/data/$PKG/shared_prefs/wnotes.xml"
+adb shell "restorecon -R /data/data/$PKG/shared_prefs" >/dev/null 2>&1
+adb shell am start -n $PKG/.WidgetLabActivity --ez wideonly true >/dev/null 2>&1
+sleep 6
+shot "15-wide"
+dumpall
+
+echo "== F: a full swipe on a notification deletes at once, a short one opens the panel"
+adb shell cmd notification allow_listener $PKG/.NotifListener >/dev/null 2>&1
+sleep 3
+adb shell cmd notification post -t "Messenger" wmemo1 "رسالة تجريبية" >/dev/null 2>&1
+sleep 2
+adb shell cmd notification post -t "اخبار اليوم" wmemo2 "خبر تجريبي" >/dev/null 2>&1
+sleep 3
+t $NOTIFX $TABY; sleep 3
+shot 16-notif-list
+dumpall
+ROWY=$(nodexy "رسالة تجريبية" | awk '{print $2}')
+if [ -z "$ROWY" ]; then ROWY=$((SH * 35 / 100)); echo "no row node, guessing y"; fi
+echo "notif row y=$ROWY"
+echo "-- full swipe: must delete at once"
+adb shell input swipe $((SW * 88 / 100)) $ROWY $((SW * 4 / 100)) $ROWY 300
+sleep 3; shot 17-notif-full-swipe
+echo "-- «تراجع» must work while the bar is up (it holds 3 seconds)"
+U=$(nodexy "تراجع"); if [ -n "$U" ]; then echo "undo at $U"; t $U; else echo "undo node missing"; fi; sleep 2; shot 17c-undo-restored
+echo "-- and the bar must be gone a few seconds after a delete"
+ROWY3=$(nodexy "رسالة تجريبية" | awk '{print $2}'); if [ -z "$ROWY3" ]; then ROWY3=$ROWY; fi
+adb shell input swipe $((SW * 88 / 100)) $ROWY3 $((SW * 4 / 100)) $ROWY3 300
+sleep 1; shot 17d-bar-after-delete
+sleep 4; shot 17e-bar-gone-after-4s
+echo "-- short swipe: must park the row over the trash"
+ROWY2=$(nodexy "خبر تجريبي" | awk '{print $2}')
+if [ -z "$ROWY2" ]; then ROWY2=$ROWY; fi
+adb shell input swipe $((SW * 88 / 100)) $ROWY2 $((SW * 60 / 100)) $ROWY2 400
+sleep 3; shot 18-notif-short-swipe
+echo "-- tapping the trash still deletes"
+Z=$(nodexy "مسح الإشعار"); if [ -n "$Z" ]; then echo "trash at $Z"; t $Z; else echo "trash node missing"; fi; sleep 4; shot 18b-after-trash-tap
+
 echo "== W: the three wide shapes, each on its own"
 for WSTYLE in 1 2 3; do
   adb root >/dev/null 2>&1; adb wait-for-device; sleep 2
@@ -268,25 +321,22 @@ X
   dumpall
 done
 
-echo "== E: the widget at the sizes his home screen uses, and the day buttons"
+echo "== E: the wide widget with its actions"
 adb shell pm grant $PKG android.permission.POST_NOTIFICATIONS >/dev/null 2>&1
-adb shell am start -n $PKG/.WidgetLabActivity >/dev/null 2>&1
-sleep 6; shot 10-widget-lab
+adb shell am start -n $PKG/.WidgetLabActivity --ez wideonly true >/dev/null 2>&1
+sleep 6; shot 10-widget-wide
 dumpall
-echo "== tapping غداً on the widget must open the writing field for tomorrow"
-taptext "غداً" || echo "SKIP tomorrow pill"
-sleep 4; shot 11-quickadd-tomorrow
+echo "== the full-width «إضافة» must open the writing field"
+taptext "إضافة" || echo "SKIP add button"
+sleep 4; shot 11-quickadd
 dumpall
 adb shell input text "TaskB" >/dev/null 2>&1; sleep 1
 taptext "حفظ" || echo "SKIP save"
 sleep 3; shot 12-quickadd-saved
-adb shell am start -n $PKG/.WidgetLabActivity >/dev/null 2>&1
-sleep 5
-taptext "التالي" || echo "SKIP next"
-sleep 3; shot 13-widget-tomorrow
-taptext "التالي" || echo "SKIP next"
-sleep 2; taptext "التالي" || echo "SKIP next"
-sleep 3; shot 14-widget-later
+echo "== a row's bin must delete that task straight from the widget"
+adb shell am start -n $PKG/.WidgetLabActivity --ez wideonly true >/dev/null 2>&1
+sleep 5; shot 13-widget-before-delete
+dumpall
 
 echo "== crash buffer"
 adb logcat -d -b crash 2>/dev/null | tail -30
