@@ -26,33 +26,19 @@
         android:paddingTop="10dp"
         android:paddingBottom="6dp">
 
-    <!-- «إضافة» is the button on top of the card: a rounded box whose fill is drawn in the
-         accent colour he picked, with the word on top of it. -->
-    <FrameLayout
-        android:id="@+id/wd_btn"
+    <!-- «إضافة» is plain accent text on top of the card, no box and no fill. -->
+    <TextView
+        android:id="@+id/wd_add"
         android:layout_width="match_parent"
         android:layout_height="34dp"
         android:layout_gravity="center_horizontal"
-        android:layout_marginBottom="8dp">
-
-        <ImageView
-            android:id="@+id/wd_btn_bg"
-            android:layout_width="match_parent"
-            android:layout_height="match_parent"
-            android:scaleType="fitXY"
-            android:contentDescription="@null" />
-
-        <TextView
-            android:id="@+id/wd_add"
-            android:layout_width="match_parent"
-            android:layout_height="match_parent"
-            android:gravity="center"
-            android:textDirection="rtl"
-            android:text="إضافة"
-            android:textColor="#FFFFFF"
-            android:textSize="15sp"
-            android:textStyle="bold" />
-    </FrameLayout>
+        android:layout_marginBottom="8dp"
+        android:gravity="center"
+        android:textDirection="rtl"
+        android:text="إضافة"
+        android:textColor="#5A82FF"
+        android:textSize="15sp"
+        android:textStyle="bold" />
 
 
     <!-- The lines, scrolling inside the panel. -->

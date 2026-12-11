@@ -152,21 +152,6 @@ class WidgetProvider : AppWidgetProvider() {
 
         // The wide panel: one line for each thing he wrote, a red dot beside every line, and
         // «إضافة» as the last line. The height he drags it to decides how many lines show.
-        // «إضافة» is a rounded box filled with the accent colour. A widget cannot tint a shape
-        // drawable on every Android it runs on, so the fill is drawn as a bitmap of the exact
-        // size the box will take: real rounded corners, any colour he picks.
-        private fun accentButton(ctx: Context, wDp: Int, accent: Int): Bitmap {
-            val d = ctx.resources.displayMetrics.density
-            val w = (((if (wDp > 0) wDp else 320) - 56).coerceIn(120, 420) * d).toInt()
-            val h = (34 * d).toInt().coerceAtLeast(1)
-            val bmp = Bitmap.createBitmap(w.coerceAtLeast(1), h, Bitmap.Config.ARGB_8888)
-            val c = Canvas(bmp)
-            val p = Paint(Paint.ANTI_ALIAS_FLAG)
-            p.color = accent
-            c.drawRoundRect(0f, 0f, w.toFloat(), h.toFloat(), 17f * d, 17f * d, p)
-            return bmp
-        }
-
         // The dot beside every task carries the accent too.
         private fun paintDot(rv: RemoteViews, dotId: Int, accent: Int) {
             try {
@@ -220,11 +205,8 @@ class WidgetProvider : AppWidgetProvider() {
                     else -> R.drawable.widget_wide_bg
                 }
             )
-            // «إضافة» carries the accent he picked, and so does every dot.
-            try {
-                rv.setImageViewBitmap(R.id.wd_btn_bg, accentButton(ctx, wDp, accent))
-            } catch (e: Exception) {
-            }
+            // «إضافة» is plain accent text on top of the card; every dot carries the accent too.
+            rv.setTextColor(R.id.wd_add, accent)
 
             val open = Intent(ctx, MainActivity::class.java)
             open.flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
@@ -332,10 +314,8 @@ class WidgetProvider : AppWidgetProvider() {
                     else -> R.drawable.widget_wide_bg
                 }
             )
-            try {
-                rv.setImageViewBitmap(R.id.wd_btn_bg, accentButton(ctx, wDp, accent))
-            } catch (e: Exception) {
-            }
+            // «إضافة» is plain accent text on top of the card; every dot carries the accent too.
+            rv.setTextColor(R.id.wd_add, accent)
             // The card shows the whole chips that fit; the rest scroll inside the same box.
             try {
                 rv.setViewLayoutHeight(
@@ -418,11 +398,8 @@ class WidgetProvider : AppWidgetProvider() {
                     else -> R.drawable.widget_wide_bg
                 }
             )
-            // «إضافة» carries the accent he picked, and so does every dot.
-            try {
-                rv.setImageViewBitmap(R.id.wd_btn_bg, accentButton(ctx, wDp, accent))
-            } catch (e: Exception) {
-            }
+            // «إضافة» is plain accent text on top of the card; every dot carries the accent too.
+            rv.setTextColor(R.id.wd_add, accent)
             val open = Intent(ctx, MainActivity::class.java)
             open.flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
             rv.setOnClickPendingIntent(
@@ -555,7 +532,10 @@ class WidgetProvider : AppWidgetProvider() {
             // tomorrow. Nothing else of the four sections appears in it.
             // His own panel is 320x170 on the home screen, so the wide arrangement has to
             // claim that height too, or the launcher draws the day/time layout instead.
-            if (hDp < 190 && wDp >= 220) return buildWide(ctx, wDp, hDp)
+            // The wide panel answers every size it can be dragged to: one chip at the smallest
+            // size, two when there is room, and the rest scroll. Nothing falls through to a
+            // builder that cannot draw at that size.
+            if (wDp >= 150) return buildWide(ctx, wDp, hDp)
             // Height decides how much fits. A wide, one-cell-high widget used to fall into the
             // one-line branch and draw a single line of ink on its own background, which read as
             // an empty block; now only a genuinely short widget goes there, and it keeps the
