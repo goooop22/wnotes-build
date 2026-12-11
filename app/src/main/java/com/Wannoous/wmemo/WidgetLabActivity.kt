@@ -40,7 +40,9 @@ class WidgetLabActivity : Activity() {
         seed()
         // `--ez wideonly true` renders his wide panel alone, so it can be photographed on its own.
         val wideOnly = intent?.getBooleanExtra("wideonly", false) == true
-        if (wideOnly) sizes = listOf(320 to 170)
+        // His own panel as he dragged it on his home screen, then the 320x170 one,
+        // so the tour can show both fits in one picture.
+        if (wideOnly) sizes = listOf(370 to 130, 320 to 170)
         val d = resources.displayMetrics.density
         val scroll = ScrollView(this)
         scroll.setBackgroundColor(if (wideOnly) 0xFF101010.toInt() else 0xFF0B0F17.toInt())
