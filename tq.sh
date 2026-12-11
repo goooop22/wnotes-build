@@ -243,30 +243,33 @@ tapfind "Add to home screen" 0 || tapfind "إضافة إلى الشاشة الر
 sleep 5
 adb shell input keyevent KEYCODE_HOME >/dev/null 2>&1; sleep 3
 shot 08i-widget-home
-echo "-- long press the widget and drag its bottom edge down, one step at a time"
-adb shell input swipe $((SW / 2)) $((SH * 22 / 100)) $((SW / 2)) $((SH * 22 / 100)) 900
+echo "-- fill tomorrow with more tasks than the panel can hold"
+for i in 1 2 3 4 5 6; do
+  adb shell am start -n $PKG/.QuickAddActivity --ei day 1 >/dev/null 2>&1
+  sleep 4
+  adb shell input text "Task$i" >/dev/null 2>&1
+  sleep 1
+  tapfast "حفظ" || echo "SKIP save $i"
+  sleep 2
+done
+adb shell input keyevent KEYCODE_HOME >/dev/null 2>&1; sleep 3
+shot 08i3-widget-full
+echo "-- scroll inside the widget: the lines must move, «إضافة» must stay put"
+adb shell input swipe $((SW / 2)) $((SH * 26 / 100)) $((SW / 2)) $((SH * 14 / 100)) 500
 sleep 3
-shot 08i2-widget-selected
-adb shell input swipe $((SW / 2)) $((SH * 30 / 100)) $((SW / 2)) $((SH * 40 / 100)) 800
+shot 08i4-widget-scrolled
+adb shell input swipe $((SW / 2)) $((SH * 26 / 100)) $((SW / 2)) $((SH * 14 / 100)) 500
 sleep 3
-shot 08i3-widget-grown
-adb shell input swipe $((SW / 2)) $((SH * 40 / 100)) $((SW / 2)) $((SH * 55 / 100)) 800
-sleep 3
-shot 08i4-widget-grown-more
-echo "-- scroll inside the widget itself, with «إضافة» fixed at its bottom"
-adb shell input swipe $((SW / 2)) $((SH * 26 / 100)) $((SW / 2)) $((SH * 15 / 100)) 500
-sleep 3
-shot 08i5-widget-scrolled
-adb shell input swipe $((SW / 2)) $((SH * 26 / 100)) $((SW / 2)) $((SH * 15 / 100)) 500
-sleep 3
-shot 08i6-widget-scrolled-more
+shot 08i5-widget-scrolled-more
 adb shell input keyevent KEYCODE_HOME >/dev/null 2>&1; sleep 2
 adb shell pkill -INT screenrecord >/dev/null 2>&1; sleep 3
 adb pull /sdcard/wm.mp4 /tmp/wm.mp4 >/dev/null 2>&1; ls -l /tmp/wm.mp4
 echo "-- now switch the theme to black and come back to the same widget"
-adb shell am start -n $PKG/.MainActivity >/dev/null 2>&1; sleep 5
-tapfind "الإعدادات" 0 || t $GEARX $((SH * 6 / 100)); sleep 3
-tapfind "اللون والوضع" 1 || echo "SKIP appearance row"
+adb shell am start -n $PKG/.MainActivity >/dev/null 2>&1; sleep 9
+tapfind "الإعدادات" 0 || t $GEARX $((SH * 6 / 100)); sleep 4
+adb shell input swipe $((SW / 2)) $((SH * 60 / 100)) $((SW / 2)) $((SH * 80 / 100)) 400
+sleep 2
+tapfind "اللون والوضع" 2 || echo "SKIP appearance row"
 sleep 2
 tapfind "أسود" 0 || echo "SKIP black chip"
 sleep 3
@@ -287,9 +290,11 @@ sleep 5
 adb shell input keyevent KEYCODE_HOME >/dev/null 2>&1; sleep 3
 shot 08i-widget-home
 echo "-- now switch the theme to black and come back to the same widget"
-adb shell am start -n $PKG/.MainActivity >/dev/null 2>&1; sleep 5
-tapfind "الإعدادات" 0 || t $GEARX $((SH * 6 / 100)); sleep 3
-tapfind "اللون والوضع" 1 || echo "SKIP appearance row"
+adb shell am start -n $PKG/.MainActivity >/dev/null 2>&1; sleep 9
+tapfind "الإعدادات" 0 || t $GEARX $((SH * 6 / 100)); sleep 4
+adb shell input swipe $((SW / 2)) $((SH * 60 / 100)) $((SW / 2)) $((SH * 80 / 100)) 400
+sleep 2
+tapfind "اللون والوضع" 2 || echo "SKIP appearance row"
 sleep 2
 tapfind "أسود" 0 || echo "SKIP black chip"
 sleep 3
@@ -299,9 +304,11 @@ adb shell input keyevent KEYCODE_HOME >/dev/null 2>&1; sleep 4
 shot 08j-widget-home-black
 
 echo "== C5: the colour he picks reaches the placed widget"
-adb shell am start -n $PKG/.MainActivity >/dev/null 2>&1; sleep 5
-tapfind "الإعدادات" 0 || t $GEARX $((SH * 6 / 100)); sleep 3
-tapfind "اللون والوضع" 1 || echo "SKIP appearance row"
+adb shell am start -n $PKG/.MainActivity >/dev/null 2>&1; sleep 9
+tapfind "الإعدادات" 0 || t $GEARX $((SH * 6 / 100)); sleep 4
+adb shell input swipe $((SW / 2)) $((SH * 60 / 100)) $((SW / 2)) $((SH * 80 / 100)) 400
+sleep 2
+tapfind "اللون والوضع" 2 || echo "SKIP appearance row"
 sleep 3
 tapfind "اللون" 1 || echo "SKIP colour section"
 sleep 1
