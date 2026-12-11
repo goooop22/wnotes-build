@@ -23,7 +23,7 @@
         android:layout_weight="1"
         android:orientation="horizontal"
         android:layoutDirection="rtl"
-        android:gravity="center_vertical"
+        android:gravity="right|center_vertical"
         android:visibility="gone">
 
         <ImageView
@@ -35,9 +35,9 @@
 
         <TextView
             android:id="@+id/wd_t1"
-            android:layout_width="0dp"
+            android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_weight="1"
+            android:maxWidth="230dp"
             android:gravity="right"
             android:textDirection="rtl"
             android:textColor="#E6EDF3"

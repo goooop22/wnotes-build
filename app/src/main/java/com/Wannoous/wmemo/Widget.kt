@@ -171,8 +171,8 @@ class WidgetProvider : AppWidgetProvider() {
             )
 
             // How many lines the panel has room for: his tall size holds three, and once he
-            // drags it short, two. «إضافة» sits on the first line, so it costs no row.
-            val slots = if (hDp < 90) 2 else 3
+            // drags it short, one. «إضافة» sits on that same line, so it costs no row.
+            val slots = if (hDp < 90) 1 else 3
             // The note he wrote comes first, then tomorrow's tasks, each on its own line with
             // its own red dot.
             val note = prefs.pinnedNote.trim()
