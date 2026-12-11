@@ -52,6 +52,9 @@ jobs:
       - name: out
         if: always()
         run: |
+          # A run that died before the tour (build failure, no emulator) must not wipe the
+          # screenshots an earlier good run left on vout.
+          if ! ls shots/*.png >/dev/null 2>&1; then echo "no shots from this run, leaving vout as it is"; exit 0; fi
           git config user.name ci
           git config user.email ci@example.invalid
           git checkout -q -B vout
