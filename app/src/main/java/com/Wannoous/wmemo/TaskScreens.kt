@@ -631,63 +631,47 @@ fun TaskEditScreen(db: Db, id: Long, ver: Int, onBack: () -> Unit, onSaved: () -
                 modifier = Modifier.padding(start = 4.dp)
             )
 
-            // The category is the last thing he touches before saving.
+            // The category is the last thing he touches before saving, in the same card as
+            // on the task page: equal boxes, one row.
             FieldLabel(s("التصنيف", "Category"))
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .horizontalScroll(rememberScrollState()),
-                horizontalArrangement = Arrangement.spacedBy(7.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                cats.forEach { c ->
-                    val on = c.id == catId
-                    Box(
-                        modifier = Modifier
-                            .then(if (on) Modifier.bringIntoViewRequester(chipRequester) else Modifier)
-                            .height(32.dp)
-                            .background(
-                                if (on) Color(c.color) else Card2,
-                                RoundedCornerShape(50)
+            Surface(shape = RoundedCornerShape(16.dp), color = Card, shadowElevation = 1.dp) {
+                Row(Modifier.padding(8.dp), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+                    cats.forEach { c ->
+                        val on = c.id == catId
+                        Box(
+                            modifier = Modifier
+                                .weight(1f)
+                                .height(32.dp)
+                                .background(if (on) Color(c.color) else Color.Transparent, RoundedCornerShape(10.dp))
+                                .clickable { catId = if (on) 0L else c.id },
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(
+                                c.name,
+                                fontSize = 11.5.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                color = if (on) Color.White else ChipInk,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
                             )
-                            .clickable { catId = if (on) 0L else c.id }
-                            .padding(horizontal = 13.dp),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Text(
-                            c.name,
-                            fontSize = 11.5.sp,
-                            fontWeight = FontWeight.SemiBold,
-                            color = if (on) Color.White else ChipInk,
-                            maxLines = 1
-                        )
-                    }
-                }
-                Box(
-                    modifier = Modifier
-                        .height(32.dp)
-                        .border(1.dp, Line, RoundedCornerShape(50))
-                        .clickable {
-                            catName = ""
-                            catColor = swatches[0]
-                            newCat = true
                         }
-                        .padding(horizontal = 13.dp),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(Icons.Filled.Add, contentDescription = null, tint = Blue, modifier = Modifier.size(14.dp))
-                        Spacer(Modifier.width(4.dp))
-                        Text(
-                            s("تصنيف جديد", "New category"),
-                            fontSize = 11.5.sp,
-                            fontWeight = FontWeight.SemiBold,
-                            color = Blue,
-                            maxLines = 1
-                        )
                     }
                 }
             }
+            // A new category is still one tap away, on its own line under the card.
+            Text(
+                s("+ تصنيف جديد", "+ New category"),
+                fontSize = 12.sp,
+                fontWeight = FontWeight.SemiBold,
+                color = Blue,
+                modifier = Modifier
+                    .padding(start = 6.dp, top = 8.dp)
+                    .clickable {
+                        catName = ""
+                        catColor = swatches[0]
+                        newCat = true
+                    }
+            )
 
             // Only when something is actually missing, so it is never noise.
             if (!ready.notifications) {
