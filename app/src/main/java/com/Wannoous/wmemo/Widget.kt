@@ -202,10 +202,20 @@ class WidgetProvider : AppWidgetProvider() {
                 )
             )
 
-            // The lines live in a real scrolling list, so more tasks than fit stay reachable
-            // and «إضافة» stays fixed under them. The list carries the note first, then
-            // tomorrow's tasks, from WideWidgetService.
-            val note = prefs.pinnedNote.trim()
+            // What the panel has to show: the note he wrote first, then tomorrow's tasks.
+            val items = ArrayList<Pair<String, Long>>()
+            if (note.isNotEmpty()) items.add(note to -1L)
+            for (t in tasks) items.add(t.title to t.id)
+
+            // How many 28dp lines fit above the footer.
+            val capacity = (((hDp - 6 - 4 - 24) / 28).coerceAtLeast(1)).coerceAtMost(6)
+            if (items.size <= capacity) {
+                // Everything fits: plain rows and «إضافة» right under the last one, so a short
+                // list never leaves a hole above the footer.
+                return buildWideFit(ctx, items, ink, accent, black, light)
+            }
+
+            // More lines than fit: a real scrolling list with «إضافة» pinned under it.
             try {
                 rv.setRemoteAdapter(R.id.wd_list, Intent(ctx, WideWidgetService::class.java))
                 rv.setPendingIntentTemplate(
@@ -225,16 +235,90 @@ class WidgetProvider : AppWidgetProvider() {
                 rv.setViewVisibility(R.id.wd_list, View.GONE)
                 rv.setViewVisibility(R.id.wd_fallback, View.VISIBLE)
                 rv.setTextColor(R.id.wd_fallback, ink)
-                val first = note.ifEmpty {
-                    Db(ctx).tasks()
-                        .filter { sameDay(it.dueAt, tomorrow) }
-                        .sortedWith(compareBy({ it.done }, { it.dueAt }))
-                        .firstOrNull()?.title ?: ""
-                }
                 rv.setTextViewText(
                     R.id.wd_fallback,
-                    "\u200F" + first.ifEmpty { w(ctx, "لا مهام هنا", "No tasks here") }
+                    "\u200F" + (items.firstOrNull()?.first ?: w(ctx, "لا مهام هنا", "No tasks here"))
                 )
+            }
+            return rv
+        }
+
+        // The panel when everything fits: one plain row per line, then «إضافة» directly under
+        // them. No collection, so nothing to scroll and nothing to leave a hole.
+        private fun buildWideFit(
+            ctx: Context,
+            items: List<Pair<String, Long>>,
+            ink: Int,
+            accent: Int,
+            black: Boolean,
+            light: Boolean
+        ): RemoteViews {
+            val rv = RemoteViews(ctx.packageName, R.layout.widget_wide_fit)
+            rv.setInt(
+                R.id.wdroot,
+                "setBackgroundResource",
+                when {
+                    black -> R.drawable.widget_wide_bg_black
+                    light -> R.drawable.widget_wide_bg_light
+                    else -> R.drawable.widget_wide_bg
+                }
+            )
+            rv.setTextColor(R.id.wd_add, accent)
+            val open = Intent(ctx, MainActivity::class.java)
+            open.flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
+            rv.setOnClickPendingIntent(
+                R.id.wdroot,
+                PendingIntent.getActivity(
+                    ctx, 922, open,
+                    PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+                )
+            )
+            val qa = Intent(ctx, QuickAddActivity::class.java)
+            qa.putExtra("day", 1)
+            qa.flags = Intent.FLAG_ACTIVITY_NEW_TASK
+            rv.setOnClickPendingIntent(
+                R.id.wd_add,
+                PendingIntent.getActivity(
+                    ctx, 921, qa,
+                    PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+                )
+            )
+            val rowIds = intArrayOf(
+                R.id.wd_r1, R.id.wd_r2, R.id.wd_r3, R.id.wd_r4, R.id.wd_r5, R.id.wd_r6
+            )
+            val dotIds = intArrayOf(
+                R.id.wd_d1, R.id.wd_d2, R.id.wd_d3, R.id.wd_d4, R.id.wd_d5, R.id.wd_d6
+            )
+            val textIds = intArrayOf(
+                R.id.wd_t1, R.id.wd_t2, R.id.wd_t3, R.id.wd_t4, R.id.wd_t5, R.id.wd_t6
+            )
+            for (i in rowIds.indices) {
+                val line = items.getOrNull(i)
+                if (line == null) {
+                    rv.setViewVisibility(rowIds[i], View.GONE)
+                    continue
+                }
+                rv.setViewVisibility(rowIds[i], View.VISIBLE)
+                rv.setViewVisibility(dotIds[i], View.VISIBLE)
+                rv.setTextColor(textIds[i], ink)
+                rv.setTextViewText(textIds[i], "\u200F" + line.first)
+                val target = Intent(ctx, EditSheetActivity::class.java)
+                if (line.second < 0L) target.putExtra("note", true) else target.putExtra("task", line.second)
+                target.putExtra("title", line.first)
+                target.flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
+                rv.setOnClickPendingIntent(
+                    rowIds[i],
+                    PendingIntent.getActivity(
+                        ctx, 940 + i, target,
+                        PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+                    )
+                )
+            }
+            if (items.isEmpty()) {
+                rv.setViewVisibility(rowIds[0], View.VISIBLE)
+                rv.setViewVisibility(dotIds[0], View.GONE)
+                rv.setTextColor(textIds[0], ink)
+                rv.setTextViewText(textIds[0], "\u200F" + w(ctx, "لا مهام هنا", "No tasks here"))
             }
             return rv
         }
