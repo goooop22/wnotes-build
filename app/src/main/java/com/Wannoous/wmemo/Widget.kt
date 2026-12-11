@@ -418,7 +418,11 @@ class WidgetProvider : AppWidgetProvider() {
                     else -> R.drawable.widget_wide_bg
                 }
             )
-            // «إضافة» is a filled blue button; its ink stays white.
+            // «إضافة» carries the accent he picked, and so does every dot.
+            try {
+                rv.setImageViewBitmap(R.id.wd_btn_bg, accentButton(ctx, wDp, accent))
+            } catch (e: Exception) {
+            }
             val open = Intent(ctx, MainActivity::class.java)
             open.flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
             rv.setOnClickPendingIntent(
