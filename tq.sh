@@ -309,10 +309,12 @@ adb shell dumpsys activity activities | grep -iE "EditSheetActivity|mResumedActi
 echo "-- حذف inside the box, then تراجع while the 3 seconds are up"
 tapfast "حذف" || echo "SKIP note delete"
 sleep 1; shot 12-note-deleted-undo
+# the bar lives three seconds, and a uiautomator dump takes longer than that, so tap
+# the «تراجع» spot straight away: the card is centred and the word sits at its left end
+adb shell input tap $((SW * 13 / 100)) $((SH * 50 / 100))
+sleep 2; shot 12b-note-undo
 dumpall
-tapfast "تراجع" || echo "SKIP note undo"
-sleep 1; shot 12b-note-undo
-sleep 5
+sleep 4
 echo "-- tapping a task text opens the same box with its text and its time"
 adb shell am start -n $PKG/.WidgetLabActivity --ez wideonly true >/dev/null 2>&1
 sleep 5
@@ -321,10 +323,10 @@ sleep 4; shot 13-task-sheet
 dumpall
 tapfast "حذف" || echo "SKIP task delete"
 sleep 1; shot 14-task-deleted-undo
+adb shell input tap $((SW * 13 / 100)) $((SH * 50 / 100))
+sleep 2; shot 14b-task-undo
 dumpall
-tapfast "تراجع" || echo "SKIP task undo"
-sleep 1; shot 14b-task-undo
-sleep 5
+sleep 4
 echo "-- and over the launcher: the home screen stays behind the box"
 adb shell input keyevent KEYCODE_HOME >/dev/null 2>&1; sleep 3
 adb shell am start -n $PKG/.EditSheetActivity --el task 1 >/dev/null 2>&1
