@@ -148,6 +148,31 @@ class WidgetProvider : AppWidgetProvider() {
                 .filter { sameDay(it.dueAt, tomorrow) }
                 .sortedWith(compareBy({ it.done }, { it.dueAt }))
 
+            // The panel follows the app's own theme: true black on the black theme, white on
+            // the light one, and the app's dark card otherwise, with the ink and the accent to
+            // match, so a placed widget never sits on the wrong colour.
+            val black = prefs.themeMode == 3
+            val light = prefs.themeMode == 1
+            val ink = when {
+                light -> 0xFF0F1420.toInt()
+                else -> 0xFFE6EDF3.toInt()
+            }
+            val accent = when {
+                light -> 0xFF2F5BE0.toInt()
+                black -> 0xFF6C8DFF.toInt()
+                else -> 0xFF5A82FF.toInt()
+            }
+            rv.setInt(
+                R.id.wdroot,
+                "setBackgroundResource",
+                when {
+                    black -> R.drawable.widget_wide_bg_black
+                    light -> R.drawable.widget_wide_bg_light
+                    else -> R.drawable.widget_wide_bg
+                }
+            )
+            rv.setTextColor(R.id.wd_add, accent)
+
             val open = Intent(ctx, MainActivity::class.java)
             open.flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
             rv.setOnClickPendingIntent(
@@ -193,6 +218,7 @@ class WidgetProvider : AppWidgetProvider() {
                 }
                 rv.setViewVisibility(rowIds[i], View.VISIBLE)
                 rv.setViewVisibility(dotIds[i], View.VISIBLE)
+                rv.setTextColor(textIds[i], ink)
                 // The leading RLM keeps the letters in their right order whatever language
                 // the launcher renders the widget in.
                 rv.setTextViewText(textIds[i], "\u200F" + line.first)
@@ -214,6 +240,7 @@ class WidgetProvider : AppWidgetProvider() {
                 // Nothing written yet: one quiet line, never an empty block.
                 rv.setViewVisibility(rowIds[0], View.VISIBLE)
                 rv.setViewVisibility(dotIds[0], View.GONE)
+                rv.setTextColor(textIds[0], ink)
                 rv.setTextViewText(textIds[0], "\u200F" + w(ctx, "لا مهام هنا", "No tasks here"))
             }
             return rv

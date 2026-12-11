@@ -209,6 +209,9 @@ fun AppContent(
         // A pinned notification is meant to stay on the shade, so it is put back when
         // the app opens, including after a reboot or a system clear.
         Pinned.sync(ctx, Log(ctx), prefs)
+        // A widget already on the home screen is redrawn on launch, so a theme or colour
+        // change made earlier is on it without re-pinning.
+        WidgetProvider.refreshAll(ctx)
         bump()
     }
 

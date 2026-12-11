@@ -230,6 +230,29 @@ t $NOTIFX $TABY; sleep 2
 shot 08h-black-notifs
 adb shell input keyevent 4 >/dev/null 2>&1; sleep 1
 
+echo "== C4: put the widget on the real home screen, then make it follow the theme"
+restart_revoked
+tapfind "الإعدادات" 0 || t $GEARX $((SH * 6 / 100)); sleep 3
+adb shell input swipe $((SW / 2)) $((SH * 78 / 100)) $((SW / 2)) $((SH * 30 / 100)) 400
+sleep 2
+tapfind "إضافة" 1 || echo "SKIP widget add"
+sleep 5
+tapfind "Add to home screen" 0 || tapfind "إضافة إلى الشاشة الرئيسية" 0 || echo "SKIP place widget"
+sleep 5
+adb shell input keyevent KEYCODE_HOME >/dev/null 2>&1; sleep 3
+shot 08i-widget-home
+echo "-- now switch the theme to black and come back to the same widget"
+adb shell am start -n $PKG/.MainActivity >/dev/null 2>&1; sleep 5
+tapfind "الإعدادات" 0 || t $GEARX $((SH * 6 / 100)); sleep 3
+tapfind "اللون والوضع" 1 || echo "SKIP appearance row"
+sleep 2
+tapfind "أسود" 0 || echo "SKIP black chip"
+sleep 3
+adb shell input keyevent 4 >/dev/null 2>&1; sleep 1
+adb shell input keyevent 4 >/dev/null 2>&1; sleep 2
+adb shell input keyevent KEYCODE_HOME >/dev/null 2>&1; sleep 4
+shot 08j-widget-home-black
+
 echo "== D: the weekday block in three shapes, one pref each"
 for STYLE in 1 2 3; do
   adb root >/dev/null 2>&1; adb wait-for-device; sleep 2
