@@ -246,10 +246,8 @@ class WidgetProvider : AppWidgetProvider() {
             // of that height, so the rows fill the panel edge to edge: no void, no sliced row.
             // Two task rows, with «إضافة» under them and nothing else inside the card. The
             // card is sized to its content, so any height the launcher adds is transparent.
-            // At the small size the card is the button and one task; wider, two. Plain rows
-            // carry the tasks, so a placed widget never comes up empty.
-            // ScrollView is not a layout RemoteViews can inflate, so the chips are plain rows
-            // here: as many as fit, and no more until the collection is fixed properly.
+            // At the small size the card is the button and one task; wider, two. When there are
+            // more tasks than fit they live in the scrolling list under the button.
             val capacity = if (hDp in 1..150) 1 else 2
             android.util.Log.i(
                 "WMEMO_WIDGET",
@@ -257,12 +255,14 @@ class WidgetProvider : AppWidgetProvider() {
                     " branch=" + (if (hDp in 1..72) "short" else "tall") +
                     " items=" + items.size
             )
-            return buildWideFit(ctx, wDp, hDp, items.take(capacity), ink, accent, black, light)
-
-            // More lines than fit: a real scrolling list with «إضافة» pinned under it.
+            if (items.size <= capacity) {
+                return buildWideFit(ctx, wDp, hDp, items, ink, accent, black, light)
+            }
+            // More tasks than fit: a real scrolling list with «إضافة» fixed above it.
             try {
                 // The list is exactly as tall as the two chips and their gaps, so the footer
                 // sits right under them: no sliver at the bottom edge and no gap above «إضافة».
+                android.util.Log.i("WMEMO_WIDGET", "collection path rows=" + items.size)
                 rv.setViewLayoutHeight(
                     R.id.wd_list,
                     (capacity * rowPx).toFloat(),
