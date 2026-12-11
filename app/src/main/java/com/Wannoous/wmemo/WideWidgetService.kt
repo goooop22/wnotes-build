@@ -58,7 +58,7 @@ class WideWidgetService : RemoteViewsService() {
             // off at the bottom, and no gap left above «إضافة».
             if (panelH > 0 && android.os.Build.VERSION.SDK_INT >= 31) {
                 val available = panelH - 6 - 4 - 24
-                val rows = (available / 28f).toInt().coerceAtLeast(1)
+                val rows = (available.toFloat() / 28f).toInt().coerceAtLeast(1)
                 val rowH = available.toFloat() / rows
                 rv.setViewLayoutHeight(R.id.wrowroot, rowH, android.util.TypedValue.COMPLEX_UNIT_DIP)
             }

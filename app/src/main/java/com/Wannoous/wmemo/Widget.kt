@@ -219,7 +219,10 @@ class WidgetProvider : AppWidgetProvider() {
             val rowPx = 28
             // He wants two tasks and «إضافة», not a panel that keeps filling with rows. Two
             // is the ceiling; anything past that scrolls inside the panel.
-            val capacity = (((hDp - 6 - 4 - 24) / rowPx).coerceAtLeast(1)).coerceAtMost(2)
+            // How many whole rows the launcher height holds. Each row then gets an equal share
+            // of that height, so the rows fill the panel edge to edge: no void, no sliced row.
+            val availableDp = (hDp - 6 - 4 - 24).coerceAtLeast(rowPx)
+            val capacity = (availableDp.toFloat() / rowPx).toInt().coerceAtLeast(1)
             if (items.size <= capacity) {
                 // Everything fits: plain rows and «إضافة» right under the last one, so a short
                 // list never leaves a hole above the footer.
@@ -232,7 +235,7 @@ class WidgetProvider : AppWidgetProvider() {
                 // right under them: no sliver at the bottom edge and no gap above «إضافة».
                 rv.setViewLayoutHeight(
                     R.id.wd_list,
-                    (capacity * rowPx).toFloat(),
+                    availableDp.toFloat(),
                     android.util.TypedValue.COMPLEX_UNIT_DIP
                 )
                 rv.setRemoteAdapter(
