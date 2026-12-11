@@ -130,6 +130,90 @@ class WidgetProvider : AppWidgetProvider() {
             else -> w(ctx, "لاحقاً", "Later")
         }
 
+
+        // The wide shapes he is choosing between. All three keep «＋ إضافة مهمة» and غداً, and
+        // none of them shows القادم، لاحقاً or اليوم.
+        private fun buildWide(ctx: Context, wDp: Int, hDp: Int): RemoteViews {
+            val style = Prefs(ctx).wideStyle
+            val rv = RemoteViews(ctx.packageName, R.layout.widget_wide)
+            rv.setViewVisibility(R.id.wd_a, if (style == 1) View.VISIBLE else View.GONE)
+            rv.setViewVisibility(R.id.wd_b, if (style == 2) View.VISIBLE else View.GONE)
+            rv.setViewVisibility(R.id.wd_c, if (style == 3) View.VISIBLE else View.GONE)
+
+            val tomorrow = addDays(System.currentTimeMillis(), 1)
+            val tasks = Db(ctx).tasks()
+                .filter { sameDay(it.dueAt, tomorrow) }
+                .sortedWith(compareBy({ it.done }, { it.dueAt }))
+
+            val qa = Intent(ctx, QuickAddActivity::class.java)
+            qa.putExtra("day", 1)
+            qa.flags = Intent.FLAG_ACTIVITY_NEW_TASK
+            val qaPi = PendingIntent.getActivity(
+                ctx, 921, qa,
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+            )
+            val open = Intent(ctx, MainActivity::class.java)
+            open.flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
+            rv.setOnClickPendingIntent(
+                R.id.wdroot,
+                PendingIntent.getActivity(
+                    ctx, 922, open,
+                    PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+                )
+            )
+            when (style) {
+                1 -> {
+                    rv.setOnClickPendingIntent(R.id.wda_add, qaPi)
+                    fillRows(
+                        rv, ctx, tasks,
+                        intArrayOf(R.id.wda_r1, R.id.wda_r2, R.id.wda_r3),
+                        intArrayOf(R.id.wda_t1, R.id.wda_t2, R.id.wda_t3),
+                        intArrayOf(R.id.wda_h1, R.id.wda_h2, R.id.wda_h3)
+                    )
+                }
+                2 -> {
+                    rv.setOnClickPendingIntent(R.id.wdb_day, qaPi)
+                    rv.setOnClickPendingIntent(R.id.wdb_add, qaPi)
+                    fillRows(
+                        rv, ctx, tasks,
+                        intArrayOf(R.id.wdb_r1, R.id.wdb_r2),
+                        intArrayOf(R.id.wdb_t1, R.id.wdb_t2),
+                        intArrayOf(R.id.wdb_h1, R.id.wdb_h2)
+                    )
+                }
+                else -> {
+                    rv.setOnClickPendingIntent(R.id.wdc_hint, qaPi)
+                    rv.setOnClickPendingIntent(R.id.wdc_day, qaPi)
+                    rv.setOnClickPendingIntent(R.id.wdc_add, qaPi)
+                }
+            }
+            return rv
+        }
+
+        private fun fillRows(
+            rv: RemoteViews,
+            ctx: Context,
+            tasks: List<Task>,
+            rows: IntArray,
+            titles: IntArray,
+            times: IntArray
+        ) {
+            for (i in rows.indices) {
+                val t = tasks.getOrNull(i)
+                if (t == null) {
+                    rv.setViewVisibility(rows[i], if (i == 0) View.VISIBLE else View.GONE)
+                    if (i == 0) {
+                        rv.setTextViewText(titles[i], w(ctx, "لا مهام هنا", "No tasks here"))
+                        rv.setTextViewText(times[i], "")
+                    }
+                } else {
+                    rv.setViewVisibility(rows[i], View.VISIBLE)
+                    rv.setTextViewText(titles[i], t.title)
+                    rv.setTextViewText(times[i], fmtClock(t.dueAt))
+                }
+            }
+        }
+
         fun refreshAll(ctx: Context) {
             try {
                 val mgr = AppWidgetManager.getInstance(ctx)
@@ -158,6 +242,9 @@ class WidgetProvider : AppWidgetProvider() {
         // The same builder the launcher gets, but at a size picked by the caller. The
         // widget lab screen uses it to show what the launcher would really render.
         fun buildSized(ctx: Context, wDp: Int, hDp: Int): RemoteViews {
+            // The wide, short panel is its own arrangement: the add link, غداً, and the tasks of
+            // tomorrow. Nothing else of the four sections appears in it.
+            if (hDp < 150 && wDp >= 220) return buildWide(ctx, wDp, hDp)
             // Height decides how much fits. A wide, one-cell-high widget used to fall into the
             // one-line branch and draw a single line of ink on its own background, which read as
             // an empty block; now only a genuinely short widget goes there, and it keeps the
@@ -176,7 +263,9 @@ class WidgetProvider : AppWidgetProvider() {
             val dark = isDarkNow(ctx)
             val now = System.currentTimeMillis()
             val prefs = Prefs(ctx)
-            val section = prefs.widgetSection
+            // He removed القادم، لاحقاً and اليوم from the widget: it shows غداً only. The app keeps
+            // all four sections; this is only what the widget draws.
+            val section = 1
             val rv = RemoteViews(ctx.packageName, R.layout.widget_today)
             val inkMain = if (dark) 0xFFEDF1F8.toInt() else 0xFF0F1420.toInt()
             val inkRow = if (dark) 0xFFC6CEDB.toInt() else 0xFF2B3446.toInt()
@@ -206,6 +295,8 @@ class WidgetProvider : AppWidgetProvider() {
             rv.setTextColor(R.id.wtitle1, inkMain)
             rv.setTextColor(R.id.wempty, inkTime)
             rv.setTextViewText(R.id.wadd, w(ctx, "＋ إضافة مهمة", "+ Add task"))
+            rv.setViewVisibility(R.id.wtitle, View.GONE)
+            rv.setViewVisibility(R.id.wtitle1, View.GONE)
             rv.setTextViewText(R.id.wempty, w(ctx, "لا مهام هنا", "No tasks here"))
             rv.setTextViewText(R.id.wtitle1, sectionTitle(ctx, section))
 
@@ -233,21 +324,24 @@ class WidgetProvider : AppWidgetProvider() {
                 val pillIds =
                     if (stacked) intArrayOf(R.id.wpill1, R.id.wpill2)
                     else intArrayOf(R.id.wpill3, R.id.wpill4)
-                val dayLabels = arrayOf(w(ctx, "اليوم", "Today"), w(ctx, "غداً", "Tomorrow"))
+                // Only غداً is left: اليوم is gone from the widget's display.
                 for (i in 0..1) {
-                    rv.setTextViewText(pillIds[i], dayLabels[i])
+                    rv.setTextViewText(pillIds[i], w(ctx, "غداً", "Tomorrow"))
                     rv.setTextColor(pillIds[i], 0xFF0F1420.toInt())
                     val qa = Intent(ctx, QuickAddActivity::class.java)
-                    qa.putExtra("day", i)
+                    qa.putExtra("day", 1)
                     qa.flags = Intent.FLAG_ACTIVITY_NEW_TASK
                     rv.setOnClickPendingIntent(
                         pillIds[i],
                         PendingIntent.getActivity(
-                            ctx, 910 + i, qa,
+                            ctx, 911, qa,
                             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
                         )
                     )
                 }
+                rv.setViewVisibility(
+                    if (stacked) R.id.wpill2 else R.id.wpill4, View.GONE
+                )
             } else if (rows == 0) {
                 // A narrow, short widget: the section name at the start edge and the add link
                 // at the end edge, on one line, like the header of every other size.
@@ -287,12 +381,7 @@ class WidgetProvider : AppWidgetProvider() {
             val tomorrow = addDays(now, 1)
             val dayAfter = dayStart(addDays(now, 2))
             val weekEnd = dayStart(addDays(now, 8))
-            val inSection = when (section) {
-                0 -> all.filter { sameDay(it.dueAt, now) || (!it.done && it.dueAt < now) }
-                1 -> all.filter { sameDay(it.dueAt, tomorrow) }
-                2 -> all.filter { it.dueAt >= dayAfter && it.dueAt < weekEnd }
-                else -> all.filter { it.dueAt >= weekEnd }
-            }
+            val inSection = all.filter { sameDay(it.dueAt, tomorrow) }
             val shown = inSection.sortedWith(compareBy({ it.done }, { it.dueAt })).take(rows)
             rv.setTextViewText(R.id.wcount, "" + inSection.count { !it.done })
             // An empty section says so, so the widget never looks broken.
@@ -308,6 +397,7 @@ class WidgetProvider : AppWidgetProvider() {
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
             )
             val addIntent = Intent(ctx, QuickAddActivity::class.java)
+            addIntent.putExtra("day", 1)
             addIntent.flags = Intent.FLAG_ACTIVITY_NEW_TASK
             val addPi = PendingIntent.getActivity(
                 ctx, 901, addIntent,

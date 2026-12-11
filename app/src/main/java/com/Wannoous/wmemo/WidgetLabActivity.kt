@@ -26,7 +26,7 @@ class WidgetLabActivity : Activity() {
     // The wide, one-cell-high sizes are the ones his home screen uses, and the ones the
     // widget used to draw empty.
     // His wide panel first, then the neighbouring sizes, then the tall ones.
-    private val sizes = listOf(320 to 170, 320 to 110, 320 to 60, 250 to 260, 150 to 110)
+    private var sizes = listOf(320 to 170, 320 to 110, 320 to 60, 250 to 260, 150 to 110)
     private val tick = object : Runnable {
         override fun run() {
             render()
@@ -38,9 +38,12 @@ class WidgetLabActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         seed()
+        // `--ez wideonly true` renders his wide panel alone, so it can be photographed on its own.
+        val wideOnly = intent?.getBooleanExtra("wideonly", false) == true
+        if (wideOnly) sizes = listOf(320 to 170)
         val d = resources.displayMetrics.density
         val scroll = ScrollView(this)
-        scroll.setBackgroundColor(0xFF0B0F17.toInt())
+        scroll.setBackgroundColor(if (wideOnly) 0xFF101010.toInt() else 0xFF0B0F17.toInt())
         val col = LinearLayout(this)
         col.orientation = LinearLayout.VERTICAL
         col.setPadding((10 * d).toInt(), (10 * d).toInt(), (10 * d).toInt(), (10 * d).toInt())
@@ -53,12 +56,14 @@ class WidgetLabActivity : Activity() {
         bar.addView(btn("تراجع") { send(WidgetProvider.ACTION_UNDO, 0L) })
         bar.addView(btn("تثبيت") { pinNewest() })
         bar.addView(btn("إلغاء التثبيت") { unpinNewest() })
-        col.addView(bar)
-        stats = TextView(this).apply {
-            setTextColor(0xFF9AE6B4.toInt())
-            textSize = 11f
+        if (!wideOnly) {
+            col.addView(bar)
+            stats = TextView(this).apply {
+                setTextColor(0xFF9AE6B4.toInt())
+                textSize = 11f
+            }
+            col.addView(stats)
         }
-        col.addView(stats)
 
         for ((wDp, hDp) in sizes) {
             col.addView(TextView(this).apply {
@@ -109,9 +114,12 @@ class WidgetLabActivity : Activity() {
             }
             val root = if (holder.childCount > 0) holder.getChildAt(0) else null
             val head = (root as? ViewGroup)?.getChildAt(0)
+            val loc = IntArray(2)
+            holder.getLocationOnScreen(loc)
             numbers.append(
                 "${sizes[i].first}: box=" + holder.width + " root=" + (root?.width ?: -1) +
-                    " head=" + (head?.width ?: -1) + "\n"
+                    " head=" + (head?.width ?: -1) +
+                    " at=" + loc[0] + "," + loc[1] + "," + holder.width + "," + holder.height + "\n"
             )
         }
         stats?.text = numbers.toString()

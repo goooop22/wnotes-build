@@ -38,6 +38,11 @@ class Prefs(ctx: Context) {
         }
         set(v) { sp.edit().putInt("font_pct", v.coerceIn(85, 130)).apply() }
 
+    /** Which wide widget shape to draw: 1, 2 or 3. Only the lab and the tour change it. */
+    var wideStyle: Int
+        get() = sp.getInt("wide_style", 1).coerceIn(1, 3)
+        set(v) { sp.edit().putInt("wide_style", v.coerceIn(1, 3)).apply() }
+
     /** Log ids whose pinned notification is currently posted, as a comma list. */
     var pinPosted: String
         get() = sp.getString("pin_posted", "") ?: ""
