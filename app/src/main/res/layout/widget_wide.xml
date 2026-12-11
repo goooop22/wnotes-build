@@ -10,10 +10,10 @@
     android:background="@drawable/widget_bg"
     android:padding="12dp">
 
+    <!-- Shape 1: the note is just another line of text, no card behind it. -->
     <TextView android:id="@+id/wd_note" android:layout_width="match_parent" android:layout_height="wrap_content"
-        android:background="@drawable/wfield" android:paddingStart="12dp" android:paddingEnd="12dp"
-        android:paddingTop="7dp" android:paddingBottom="7dp" android:maxLines="1" android:ellipsize="end"
-        android:gravity="end" android:textColor="#DDE5EF" android:textSize="12.5sp" android:visibility="gone" />
+        android:paddingTop="8dp" android:paddingBottom="4dp" android:maxLines="1" android:ellipsize="end"
+        android:gravity="end" android:textColor="#E6EDF3" android:textSize="13sp" android:visibility="gone" />
 
     <TextView android:id="@+id/wdr_r1" android:layout_width="match_parent" android:layout_height="wrap_content"
         android:paddingTop="8dp" android:paddingBottom="4dp" android:maxLines="1" android:ellipsize="end"
