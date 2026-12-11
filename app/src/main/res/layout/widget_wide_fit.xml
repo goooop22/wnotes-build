@@ -50,6 +50,16 @@
             android:textSize="16sp"
             android:maxLines="1"
             android:ellipsize="end" />
+        <!-- The task's time, small and grey, on the far side of the box from the dot. -->
+        <TextView
+            android:id="@+id/wd_h1"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginLeft="8dp"
+            android:textDirection="rtl"
+            android:textColor="#8B949E"
+            android:textSize="11sp"
+            android:maxLines="1" />
     </LinearLayout>
     <LinearLayout
         android:id="@+id/wd_r2"
@@ -85,6 +95,16 @@
             android:textSize="16sp"
             android:maxLines="1"
             android:ellipsize="end" />
+        <!-- The task's time, small and grey, on the far side of the box from the dot. -->
+        <TextView
+            android:id="@+id/wd_h2"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginLeft="8dp"
+            android:textDirection="rtl"
+            android:textColor="#8B949E"
+            android:textSize="11sp"
+            android:maxLines="1" />
     </LinearLayout>
     <LinearLayout
         android:id="@+id/wd_r3"
@@ -120,6 +140,16 @@
             android:textSize="16sp"
             android:maxLines="1"
             android:ellipsize="end" />
+        <!-- The task's time, small and grey, on the far side of the box from the dot. -->
+        <TextView
+            android:id="@+id/wd_h3"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginLeft="8dp"
+            android:textDirection="rtl"
+            android:textColor="#8B949E"
+            android:textSize="11sp"
+            android:maxLines="1" />
     </LinearLayout>
     <LinearLayout
         android:id="@+id/wd_r4"
@@ -155,6 +185,16 @@
             android:textSize="16sp"
             android:maxLines="1"
             android:ellipsize="end" />
+        <!-- The task's time, small and grey, on the far side of the box from the dot. -->
+        <TextView
+            android:id="@+id/wd_h4"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginLeft="8dp"
+            android:textDirection="rtl"
+            android:textColor="#8B949E"
+            android:textSize="11sp"
+            android:maxLines="1" />
     </LinearLayout>
     <LinearLayout
         android:id="@+id/wd_r5"
@@ -190,6 +230,16 @@
             android:textSize="16sp"
             android:maxLines="1"
             android:ellipsize="end" />
+        <!-- The task's time, small and grey, on the far side of the box from the dot. -->
+        <TextView
+            android:id="@+id/wd_h5"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginLeft="8dp"
+            android:textDirection="rtl"
+            android:textColor="#8B949E"
+            android:textSize="11sp"
+            android:maxLines="1" />
     </LinearLayout>
     <LinearLayout
         android:id="@+id/wd_r6"
@@ -225,13 +275,23 @@
             android:textSize="16sp"
             android:maxLines="1"
             android:ellipsize="end" />
+        <!-- The task's time, small and grey, on the far side of the box from the dot. -->
+        <TextView
+            android:id="@+id/wd_h6"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginLeft="8dp"
+            android:textDirection="rtl"
+            android:textColor="#8B949E"
+            android:textSize="11sp"
+            android:maxLines="1" />
     </LinearLayout>
     <!-- The last line, right under the rows. -->
     <TextView
         android:id="@+id/wd_add"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginRight="14dp"
+        android:layout_marginRight="26dp"
         android:paddingTop="6dp"
         android:paddingBottom="2dp"
         android:gravity="right"

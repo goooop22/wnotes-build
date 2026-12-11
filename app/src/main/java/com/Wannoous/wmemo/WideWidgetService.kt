@@ -16,7 +16,7 @@ class WideWidgetService : RemoteViewsService() {
         Factory(applicationContext, intent.getIntExtra("hdp", 0))
 
     class Factory(private val ctx: Context, private val panelH: Int) : RemoteViewsFactory {
-        private var items: List<Pair<String, Long>> = emptyList()
+        private var items: List<WidgetProvider.WItem> = emptyList()
 
         override fun onCreate() {}
 
@@ -29,9 +29,9 @@ class WideWidgetService : RemoteViewsService() {
                 val tasks = Db(ctx).tasks()
                     .filter { sameDay(it.dueAt, now) || sameDay(it.dueAt, tomorrow) }
                     .sortedWith(compareBy({ it.done }, { it.dueAt }))
-                val out = ArrayList<Pair<String, Long>>()
-                if (note.isNotEmpty()) out.add(note to -1L)
-                for (t in tasks) out.add(t.title to t.id)
+                val out = ArrayList<WidgetProvider.WItem>()
+                if (note.isNotEmpty()) out.add(WidgetProvider.WItem(note, -1L, 0L))
+                for (t in tasks) out.add(WidgetProvider.WItem(t.title, t.id, t.dueAt))
                 out
             } catch (e: Exception) {
                 emptyList()
@@ -46,12 +46,16 @@ class WideWidgetService : RemoteViewsService() {
             val rv = RemoteViews(ctx.packageName, R.layout.widget_row)
             // The leading RLM keeps the letters in their right order whatever language the
             // launcher renders the widget in.
-            rv.setTextViewText(R.id.wrow, "\u200F" + item.first)
+            rv.setTextViewText(R.id.wrow, "\u200F" + item.title)
+            // The time sits on the far side of the box, small and grey.
+            val quiet = if (Prefs(ctx).themeMode == 1) 0xFF6B7280.toInt() else 0xFF8B949E.toInt()
+            rv.setTextColor(R.id.wrow_time, quiet)
+            rv.setTextViewText(R.id.wrow_time, if (item.due > 0L) fmtClock(item.due) else "")
             val fill = Intent()
-            if (item.second < 0L) fill.putExtra("note", true) else fill.putExtra("task", item.second)
+            if (item.id < 0L) fill.putExtra("note", true) else fill.putExtra("task", item.id)
             // The text travels with the intent, so the box opens with the word he tapped in it
             // even if the id does not resolve.
-            fill.putExtra("title", item.first)
+            fill.putExtra("title", item.title)
             rv.setOnClickFillInIntent(R.id.wrow, fill)
             rv.setOnClickFillInIntent(R.id.wrow_dot, fill)
             // Each task is its own chip of a fixed height, so a chip never stretches.

@@ -44,5 +44,16 @@
             android:autoSizeMinTextSize="10sp"
             android:autoSizeMaxTextSize="16sp"
             android:autoSizeStepGranularity="1sp" />
+
+        <!-- The task's time, small and grey, on the far side of the box from the dot. -->
+        <TextView
+            android:id="@+id/wrow_time"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginLeft="8dp"
+            android:textDirection="rtl"
+            android:textColor="#8B949E"
+            android:textSize="11sp"
+            android:maxLines="1" />
     </LinearLayout>
 </FrameLayout>

@@ -129,6 +129,10 @@ class WidgetProvider : AppWidgetProvider() {
 
         // The widget's own words follow the app's language setting, never the locale of
         // whatever context happens to render it (the launcher's, in the real world).
+        // One line of the wide panel: what it says, which task it opens, and when it is due
+        // (0 for the note he pinned, which has no time).
+        data class WItem(val title: String, val id: Long, val due: Long)
+
         // The box a task sits in: a shade off the card, in the shade that belongs to the
         // theme he chose, so a chip always reads as a chip.
         fun chipRes(themeMode: Int): Int = when (themeMode) {
@@ -217,9 +221,9 @@ class WidgetProvider : AppWidgetProvider() {
 
             // What the panel has to show: the note he wrote first, then tomorrow's tasks.
             val note = prefs.pinnedNote.trim()
-            val items = ArrayList<Pair<String, Long>>()
-            if (note.isNotEmpty()) items.add(note to -1L)
-            for (t in tasks) items.add(t.title to t.id)
+            val items = ArrayList<WItem>()
+            if (note.isNotEmpty()) items.add(WItem(note, -1L, 0L))
+            for (t in tasks) items.add(WItem(t.title, t.id, t.dueAt))
 
             // How many 28dp lines fit above the footer.
             // Whole rows only: the list is given an exact height that is a multiple of the row
@@ -270,7 +274,7 @@ class WidgetProvider : AppWidgetProvider() {
                 rv.setTextColor(R.id.wd_fallback, ink)
                 rv.setTextViewText(
                     R.id.wd_fallback,
-                    "\u200F" + (items.firstOrNull()?.first ?: w(ctx, "لا مهام هنا", "No tasks here"))
+                    "\u200F" + (items.firstOrNull()?.title ?: w(ctx, "لا مهام هنا", "No tasks here"))
                 )
             }
             return rv
@@ -280,7 +284,7 @@ class WidgetProvider : AppWidgetProvider() {
         // them. No collection, so nothing to scroll and nothing to leave a hole.
         private fun buildWideFit(
             ctx: Context,
-            items: List<Pair<String, Long>>,
+            items: List<WItem>,
             ink: Int,
             accent: Int,
             black: Boolean,
@@ -325,6 +329,11 @@ class WidgetProvider : AppWidgetProvider() {
             val textIds = intArrayOf(
                 R.id.wd_t1, R.id.wd_t2, R.id.wd_t3, R.id.wd_t4, R.id.wd_t5, R.id.wd_t6
             )
+            val timeIds = intArrayOf(
+                R.id.wd_h1, R.id.wd_h2, R.id.wd_h3, R.id.wd_h4, R.id.wd_h5, R.id.wd_h6
+            )
+            // The time is quiet ink: there when he looks, never louder than the task itself.
+            val quiet = if (light) 0xFF6B7280.toInt() else 0xFF8B949E.toInt()
             for (i in rowIds.indices) {
                 val line = items.getOrNull(i)
                 if (line == null) {
@@ -335,10 +344,12 @@ class WidgetProvider : AppWidgetProvider() {
                 rv.setInt(rowIds[i], "setBackgroundResource", chipRes(Prefs(ctx).themeMode))
                 rv.setViewVisibility(dotIds[i], View.VISIBLE)
                 rv.setTextColor(textIds[i], ink)
-                rv.setTextViewText(textIds[i], "\u200F" + line.first)
+                rv.setTextViewText(textIds[i], "\u200F" + line.title)
+                rv.setTextColor(timeIds[i], quiet)
+                rv.setTextViewText(timeIds[i], if (line.due > 0L) fmtClock(line.due) else "")
                 val target = Intent(ctx, EditSheetActivity::class.java)
-                if (line.second < 0L) target.putExtra("note", true) else target.putExtra("task", line.second)
-                target.putExtra("title", line.first)
+                if (line.id < 0L) target.putExtra("note", true) else target.putExtra("task", line.id)
+                target.putExtra("title", line.title)
                 target.flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
                 rv.setOnClickPendingIntent(
                     rowIds[i],
@@ -353,6 +364,7 @@ class WidgetProvider : AppWidgetProvider() {
                 rv.setViewVisibility(dotIds[0], View.GONE)
                 rv.setTextColor(textIds[0], ink)
                 rv.setTextViewText(textIds[0], "\u200F" + w(ctx, "لا مهام هنا", "No tasks here"))
+                rv.setTextViewText(timeIds[0], "")
             }
             return rv
         }
@@ -639,7 +651,6 @@ class WidgetProvider : AppWidgetProvider() {
                 if (i < shown.size && i < rows && !undoLive) {
                     val t = shown[i]
                     rv.setViewVisibility(rowIds[i], View.VISIBLE)
-                rv.setInt(rowIds[i], "setBackgroundResource", chipRes(Prefs(ctx).themeMode))
                     rv.setTextViewText(txtIds[i], t.title)
                     rv.setTextViewText(timeIds[i], fmtClock(t.dueAt))
                     rv.setTextColor(timeIds[i], inkTime)
