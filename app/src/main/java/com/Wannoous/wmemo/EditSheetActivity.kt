@@ -9,6 +9,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -146,113 +147,130 @@ private fun EditSheet(taskId: Long, isNote: Boolean, onClose: () -> Unit) {
             ) { onClose() },
         contentAlignment = Alignment.Center
     ) {
-        Column(
-            Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 16.dp)
-                .clip(RoundedCornerShape(24.dp))
-                .background(card)
-                .clickable(
-                    interactionSource = remember { MutableInteractionSource() },
-                    indication = null
-                ) { }
-                .padding(horizontal = 22.dp, vertical = 22.dp)
-        ) {
-            if (gone) {
-                Row(
-                    Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(
-                        if (isNote) s("تم مسح الملاحظة", "Note cleared") else s("تم حذف المهمة", "Task deleted"),
-                        fontSize = 13.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        color = grey
-                    )
-                    Spacer(Modifier.weight(1f))
-                    Box(
-                        Modifier
-                            .clip(RoundedCornerShape(50))
-                            .clickable { undo() }
-                            .padding(horizontal = 12.dp, vertical = 8.dp)
+        // Every size comes from the screen width, in the proportions of the image he
+        // approved: card 92% wide, inner padding and gaps 6.4%, buttons 8.7% high.
+        // Fixed dp numbers made the buttons twice his size on a real phone.
+        BoxWithConstraints(Modifier.fillMaxSize()) {
+            val cw = maxWidth
+            val side = cw * 0.039f
+            val cardR = cw * 0.034f
+            val pad = cw * 0.064f
+            val gap = cw * 0.064f
+            val btnH = cw * 0.087f
+            val btnR = btnH / 2
+            val fieldR = cw * 0.029f
+            val fField = (cw.value * 0.045f).sp
+            val fBtn = (cw.value * 0.034f).sp
+            val fSmall = (cw.value * 0.031f).sp
+            Column(
+                Modifier
+                    .align(Alignment.Center)
+                    .fillMaxWidth()
+                    .padding(horizontal = side)
+                    .clip(RoundedCornerShape(cardR))
+                    .background(card)
+                    .clickable(
+                        interactionSource = remember { MutableInteractionSource() },
+                        indication = null
+                    ) { }
+                    .padding(horizontal = pad, vertical = pad)
+            ) {
+                if (gone) {
+                    Row(
+                        Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text(
-                            s("تراجع", "Undo"),
-                            fontSize = 13.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = Blue
-                        )
-                    }
-                }
-            } else {
-                OutlinedTextField(
-                    value = text,
-                    onValueChange = { text = it },
-                    singleLine = !isNote,
-                    maxLines = if (isNote) 4 else 1,
-                    shape = RoundedCornerShape(14.dp),
-                    textStyle = LocalTextStyle.current.copy(fontSize = 15.sp, color = ink),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .focusRequester(focus)
-                )
-                // The shape he picked: «حفظ» full width on top, then «إلغاء» and «حذف»
-                // side by side under it, all pill shaped.
-                Box(
-                    Modifier
-                        .fillMaxWidth()
-                        .padding(top = 16.dp)
-                        .height(66.dp)
-                        .clip(RoundedCornerShape(33.dp))
-                        .background(if (blank) Blue.copy(alpha = 0.45f) else Blue)
-                        .clickable { if (!blank) save() },
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text(
-                        s("حفظ", "Save"),
-                        fontSize = 15.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = Color.White
-                    )
-                }
-                Row(
-                    Modifier
-                        .fillMaxWidth()
-                        .padding(top = 16.dp),
-                    horizontalArrangement = Arrangement.spacedBy(18.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Box(
-                        Modifier
-                            .weight(1f)
-                            .height(66.dp)
-                            .clip(RoundedCornerShape(33.dp))
-                            .border(1.5.dp, Line, RoundedCornerShape(33.dp))
-                            .clickable { onClose() },
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Text(
-                            s("إلغاء", "Cancel"),
-                            fontSize = 14.sp,
+                            if (isNote) s("تم مسح الملاحظة", "Note cleared") else s("تم حذف المهمة", "Task deleted"),
+                            fontSize = fSmall,
                             fontWeight = FontWeight.SemiBold,
                             color = grey
                         )
+                        Spacer(Modifier.weight(1f))
+                        Box(
+                            Modifier
+                                .clip(RoundedCornerShape(50))
+                                .clickable { undo() }
+                                .padding(horizontal = pad * 0.5f, vertical = pad * 0.35f)
+                        ) {
+                            Text(
+                                s("تراجع", "Undo"),
+                                fontSize = fSmall,
+                                fontWeight = FontWeight.Bold,
+                                color = Blue
+                            )
+                        }
                     }
+                } else {
+                    OutlinedTextField(
+                        value = text,
+                        onValueChange = { text = it },
+                        singleLine = !isNote,
+                        maxLines = if (isNote) 4 else 1,
+                        shape = RoundedCornerShape(fieldR),
+                        textStyle = LocalTextStyle.current.copy(fontSize = fField, color = ink),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .focusRequester(focus)
+                    )
+                    // The shape he picked: «حفظ» full width on top, then «إلغاء» and «حذف»
+                    // side by side under it, all pill shaped.
                     Box(
                         Modifier
-                            .weight(1f)
-                            .height(66.dp)
-                            .clip(RoundedCornerShape(33.dp))
-                            .border(1.5.dp, RedInk.copy(alpha = 0.55f), RoundedCornerShape(33.dp))
-                            .clickable { del() },
+                            .fillMaxWidth()
+                            .padding(top = gap)
+                            .height(btnH)
+                            .clip(RoundedCornerShape(btnR))
+                            .background(if (blank) Blue.copy(alpha = 0.45f) else Blue)
+                            .clickable { if (!blank) save() },
                         contentAlignment = Alignment.Center
                     ) {
                         Text(
-                            s("حذف", "Delete"),
-                            fontSize = 14.sp,
-                            fontWeight = FontWeight.SemiBold,
-                            color = RedInk
+                            s("حفظ", "Save"),
+                            fontSize = fBtn,
+                            fontWeight = FontWeight.Bold,
+                            color = Color.White
                         )
+                    }
+                    Row(
+                        Modifier
+                            .fillMaxWidth()
+                            .padding(top = gap),
+                        horizontalArrangement = Arrangement.spacedBy(gap * 0.7f),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Box(
+                            Modifier
+                                .weight(1f)
+                                .height(btnH)
+                                .clip(RoundedCornerShape(btnR))
+                                .border(1.5.dp, Line, RoundedCornerShape(btnR))
+                                .clickable { onClose() },
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(
+                                s("إلغاء", "Cancel"),
+                                fontSize = fSmall,
+                                fontWeight = FontWeight.SemiBold,
+                                color = grey
+                            )
+                        }
+                        Box(
+                            Modifier
+                                .weight(1f)
+                                .height(btnH)
+                                .clip(RoundedCornerShape(btnR))
+                                .border(1.5.dp, RedInk.copy(alpha = 0.55f), RoundedCornerShape(btnR))
+                                .clickable { del() },
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(
+                                s("حذف", "Delete"),
+                                fontSize = fSmall,
+                                fontWeight = FontWeight.SemiBold,
+                                color = RedInk
+                            )
+                        }
                     }
                 }
             }
