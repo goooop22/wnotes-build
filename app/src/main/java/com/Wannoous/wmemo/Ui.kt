@@ -244,7 +244,19 @@ fun SwipeToDelete(
                         // the row's width.
                         val went = dx.floatValue
                         if (holdOpen) {
-                            if (-went > openPx * 0.5f) settle(-openPx) else settle(0f)
+                            // A full swipe deletes straight away, with the undo bar to bring it
+                            // back; a shorter drag still parks the row over the trash so he can
+                            // look before tapping.
+                            if (-went > w * 0.62f) {
+                                settle(-w) {
+                                    onDelete()
+                                    dx.floatValue = 0f
+                                }
+                            } else if (-went > openPx * 0.5f) {
+                                settle(-openPx)
+                            } else {
+                                settle(0f)
+                            }
                         } else if (-went > w * 0.62f) {
                             settle(-w) {
                                 onDelete()

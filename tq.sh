@@ -208,6 +208,28 @@ X
   adb shell input keyevent 4 >/dev/null 2>&1; sleep 1
 done
 
+echo "== F: a full swipe on a notification deletes at once, a short one opens the panel"
+adb shell cmd notification allow_listener $PKG/.NotifListener >/dev/null 2>&1
+sleep 3
+adb shell cmd notification post -t "Messenger" wmemo1 "رسالة تجريبية" >/dev/null 2>&1
+sleep 2
+adb shell cmd notification post -t "اخبار اليوم" wmemo2 "خبر تجريبي" >/dev/null 2>&1
+sleep 3
+t $NOTIFX $TABY; sleep 3
+shot 16-notif-list
+dumpall
+ROWY=$(nodexy "رسالة تجريبية" | awk '{print $2}')
+if [ -z "$ROWY" ]; then ROWY=$((SH * 35 / 100)); echo "no row node, guessing y"; fi
+echo "notif row y=$ROWY"
+echo "-- full swipe: must delete at once"
+adb shell input swipe $((SW * 88 / 100)) $ROWY $((SW * 4 / 100)) $ROWY 300
+sleep 3; shot 17-notif-full-swipe
+echo "-- short swipe: must park the row over the trash"
+ROWY2=$(nodexy "خبر تجريبي" | awk '{print $2}')
+if [ -z "$ROWY2" ]; then ROWY2=$ROWY; fi
+adb shell input swipe $((SW * 88 / 100)) $ROWY2 $((SW * 60 / 100)) $ROWY2 400
+sleep 3; shot 18-notif-short-swipe
+
 echo "== W: the three wide shapes, each on its own"
 for WSTYLE in 1 2 3; do
   adb root >/dev/null 2>&1; adb wait-for-device; sleep 2
