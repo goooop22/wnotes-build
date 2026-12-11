@@ -251,6 +251,12 @@ class WidgetProvider : AppWidgetProvider() {
             // ScrollView is not a layout RemoteViews can inflate, so the chips are plain rows
             // here: as many as fit, and no more until the collection is fixed properly.
             val capacity = if (hDp in 1..150) 1 else 2
+            android.util.Log.i(
+                "WMEMO_WIDGET",
+                "panel w=" + wDp + "dp h=" + hDp + "dp capacity=" + capacity +
+                    " branch=" + (if (hDp in 1..72) "short" else "tall") +
+                    " items=" + items.size
+            )
             return buildWideFit(ctx, wDp, hDp, items.take(capacity), ink, accent, black, light)
 
             // More lines than fit: a real scrolling list with «إضافة» pinned under it.
@@ -426,8 +432,8 @@ class WidgetProvider : AppWidgetProvider() {
             val d = ctx.resources.displayMetrics.density
             val btnH = if (tight) 22f else 32f
             val chipH = if (tight) 24f else 32f
-            val padTop = if (tight) 2f else 6f
-            val padBottom = if (tight) 2f else 4f
+            val padTop = if (tight) 10f else 6f
+            val padBottom = if (tight) 6f else 4f
             if (android.os.Build.VERSION.SDK_INT >= 31) {
                 try {
                     rv.setViewPadding(
