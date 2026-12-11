@@ -297,7 +297,7 @@ sleep 3; shot 18-notif-short-swipe
 echo "-- tapping the trash still deletes"
 Z=$(nodexy "مسح الإشعار"); if [ -n "$Z" ]; then echo "trash at $Z"; t $Z; else echo "trash node missing"; fi; sleep 4; shot 18b-after-trash-tap
 
-echo "== E: the wide widget, its text taps and the editors behind them"
+echo "== E: the wide widget, its text taps and the small box behind them"
 adb shell pm grant $PKG android.permission.POST_NOTIFICATIONS >/dev/null 2>&1
 echo "-- a task for tomorrow, written through the app's own quick add"
 adb shell am start -n $PKG/.QuickAddActivity --ei day 1 >/dev/null 2>&1
@@ -309,22 +309,34 @@ echo "-- the widget: note text, task text, one إضافة button, nothing else"
 adb shell am start -n $PKG/.WidgetLabActivity --ez wideonly true >/dev/null 2>&1
 sleep 6; shot 10-widget-wide
 dumpall
-echo "-- tapping the note text must open its editor with a delete inside"
+echo "-- tapping the note text opens the small box with the note in it"
 taptext "أشتري الدوا" || echo "SKIP note text"
-sleep 4; shot 11-note-editor
+sleep 4; shot 11-note-sheet
 dumpall
-taptext "حذف الملاحظة" || echo "SKIP note delete"
-sleep 3; shot 12-note-deleted-undo
+echo "-- the box runs in its own task, so nothing of the app sits under it"
+adb shell dumpsys activity activities | grep -iE "EditSheetActivity|mResumedActivity" | head -6
+echo "-- حذف inside the box, then تراجع while the 3 seconds are up"
+taptext "حذف" || echo "SKIP note delete"
+sleep 2; shot 12-note-deleted-undo
 dumpall
-echo "-- tapping a task text must open that task, which deletes with undo"
+taptext "تراجع" || echo "SKIP note undo"
+sleep 2; shot 12b-note-undo
+sleep 4
+echo "-- tapping a task text opens the same box with its text and its time"
 adb shell am start -n $PKG/.WidgetLabActivity --ez wideonly true >/dev/null 2>&1
 sleep 5
 taptext "TaskT" || echo "SKIP task text"
-sleep 4; shot 13-task-detail
+sleep 4; shot 13-task-sheet
 dumpall
-taptext "حذف المهمة" || echo "SKIP task delete"
-sleep 3; shot 14-task-deleted-undo
+taptext "حذف" || echo "SKIP task delete"
+sleep 2; shot 14-task-deleted-undo
 dumpall
+sleep 4
+echo "-- and over the launcher: the home screen stays behind the box"
+adb shell input keyevent KEYCODE_HOME >/dev/null 2>&1; sleep 3
+adb shell am start -n $PKG/.EditSheetActivity --el task 1 >/dev/null 2>&1
+sleep 4; shot 14b-sheet-over-home
+adb shell dumpsys activity activities | grep -iE "EditSheetActivity|mResumedActivity" | head -6
 
 echo "== crash buffer"
 adb logcat -d -b crash 2>/dev/null | tail -30

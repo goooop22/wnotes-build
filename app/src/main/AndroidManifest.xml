@@ -35,7 +35,19 @@
             android:exported="false"
             android:excludeFromRecents="true"
             android:noHistory="true"
+            android:taskAffinity=""
             android:theme="@style/Theme.WNotes.Quick"
+            android:windowSoftInputMode="stateVisible|adjustResize" />
+
+        <!-- The widget's small edit box: its own task, so the launcher stays behind it
+             instead of the app's main screen coming up under the box. -->
+        <activity
+            android:name=".EditSheetActivity"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:noHistory="true"
+            android:taskAffinity=""
+            android:theme="@style/Theme.WNotes.Sheet"
             android:windowSoftInputMode="stateVisible|adjustResize" />
 
         <service

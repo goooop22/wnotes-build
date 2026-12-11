@@ -177,8 +177,8 @@ class WidgetProvider : AppWidgetProvider() {
             } else {
                 rv.setViewVisibility(R.id.wd_note, View.VISIBLE)
                 rv.setTextViewText(R.id.wd_note, note)
-                val edit = Intent(ctx, MainActivity::class.java)
-                edit.putExtra("editpin", true)
+                val edit = Intent(ctx, EditSheetActivity::class.java)
+                edit.putExtra("note", true)
                 edit.flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
                 rv.setOnClickPendingIntent(
                     R.id.wd_note,
@@ -200,8 +200,7 @@ class WidgetProvider : AppWidgetProvider() {
                     rv.setTextViewText(rows[i], t.title)
                     // Tapping the text opens that task's own screen, where he edits or
                     // deletes it; the widget itself only shows the words.
-                    val openTask = Intent(ctx, MainActivity::class.java)
-                    openTask.action = ACTION_OPEN
+                    val openTask = Intent(ctx, EditSheetActivity::class.java)
                     openTask.putExtra("task", t.id)
                     openTask.flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
                     rv.setOnClickPendingIntent(
