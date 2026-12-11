@@ -678,56 +678,58 @@ fun TaskEditScreen(db: Db, id: Long, ver: Int, onBack: () -> Unit, onSaved: () -
 
             // The category is the last thing he touches before saving, in the same card as
             // on the task page: equal boxes, one row.
+            // One strip, the same shape as «التكرار» and «أيام الأسبوع» above it, with
+            // «إضافة» as the last chip so a new category can be made from here.
             FieldLabel(s("التصنيف", "Category"))
-            // His categories, then «إضافة» as the last chip in the grid, so a new one can be
-            // made from here without leaving the page.
-            val addLabel = s("إضافة", "Add")
-            val catCells = cats.map { it.name } + addLabel
-            // One card holds the whole grid, the way the task page does, so the chips sit on
-            // a surface instead of floating on the black.
-            Surface(shape = RoundedCornerShape(16.dp), color = Card, shadowElevation = 1.dp, modifier = Modifier.fillMaxWidth()) {
-            Column(Modifier.fillMaxWidth().padding(8.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
-                catCells.chunked(3).forEach { row ->
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(9.dp)) {
-                        row.forEach { name ->
-                            val isAdd = name == addLabel
-                            val c = cats.firstOrNull { it.name == name }
-                            val on = c != null && c.id == catId
-                            Box(
-                                Modifier
-                                    .weight(1f)
-                                    .height(44.dp)
-                                    .clip(RoundedCornerShape(14.dp))
-                                    .background(if (on) Blue else Color.Transparent)
-                                    .then(
-                                        if (isAdd) Modifier.border(1.dp, Blue, RoundedCornerShape(14.dp))
-                                        else Modifier
-                                    )
-                                    .clickable {
-                                        if (isAdd) {
-                                            catName = ""
-                                            catColor = swatches[0]
-                                            newCat = true
-                                        } else if (c != null) {
-                                            catId = if (on) 0L else c.id
-                                        }
-                                    },
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Text(
-                                    name,
-                                    fontSize = 12.5.sp,
-                                    fontWeight = FontWeight.SemiBold,
-                                    color = if (on) Color.White else if (isAdd) Blue else ChipInk,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
-                                )
-                            }
-                        }
-                        repeat(3 - row.size) { Spacer(Modifier.weight(1f)) }
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(9.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                cats.forEach { c ->
+                    val on = c.id == catId
+                    Box(
+                        Modifier
+                            .height(44.dp)
+                            .clip(RoundedCornerShape(14.dp))
+                            .background(if (on) Blue else Card)
+                            .clickable { catId = if (on) 0L else c.id }
+                            .padding(horizontal = 18.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            c.name,
+                            fontSize = 12.5.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = if (on) Color.White else ChipInk,
+                            maxLines = 1
+                        )
                     }
                 }
-            }
+                Box(
+                    Modifier
+                        .height(44.dp)
+                        .clip(RoundedCornerShape(14.dp))
+                        .background(Color.Transparent)
+                        .border(1.dp, Blue, RoundedCornerShape(14.dp))
+                        .clickable {
+                            catName = ""
+                            catColor = swatches[0]
+                            newCat = true
+                        }
+                        .padding(horizontal = 18.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        s("إضافة", "Add"),
+                        fontSize = 12.5.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = Blue,
+                        maxLines = 1
+                    )
+                }
             }
 
             // The switch that decides whether the reminder actually arrives, last on the
