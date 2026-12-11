@@ -217,7 +217,8 @@ private fun EditSheet(taskId: Long, isNote: Boolean, onClose: () -> Unit) {
                         modifier = Modifier.padding(top = 8.dp, start = 4.dp, end = 4.dp)
                     )
                 }
-                // Three boxes: delete in red at the start, cancel in the middle, save at the end.
+                // His shape: «إلغاء» outlined and «حفظ» filled side by side, and «حذف» in its
+                // own red box centred under them, on its own.
                 Row(
                     Modifier
                         .fillMaxWidth()
@@ -225,22 +226,6 @@ private fun EditSheet(taskId: Long, isNote: Boolean, onClose: () -> Unit) {
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Box(
-                        Modifier
-                            .weight(1f)
-                            .height(44.dp)
-                            .clip(RoundedCornerShape(22.dp))
-                            .border(1.5.dp, RedInk.copy(alpha = 0.55f), RoundedCornerShape(22.dp))
-                            .clickable { del() },
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Text(
-                            s("حذف", "Delete"),
-                            fontSize = 13.sp,
-                            fontWeight = FontWeight.SemiBold,
-                            color = RedInk
-                        )
-                    }
                     Box(
                         Modifier
                             .weight(1f)
@@ -271,6 +256,29 @@ private fun EditSheet(taskId: Long, isNote: Boolean, onClose: () -> Unit) {
                             fontSize = 13.sp,
                             fontWeight = FontWeight.Bold,
                             color = Color.White
+                        )
+                    }
+                }
+                Row(
+                    Modifier
+                        .fillMaxWidth()
+                        .padding(top = 10.dp),
+                    horizontalArrangement = Arrangement.Center
+                ) {
+                    Box(
+                        Modifier
+                            .width(150.dp)
+                            .height(42.dp)
+                            .clip(RoundedCornerShape(21.dp))
+                            .border(1.5.dp, RedInk.copy(alpha = 0.55f), RoundedCornerShape(21.dp))
+                            .clickable { del() },
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            s("حذف", "Delete"),
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = RedInk
                         )
                     }
                 }
