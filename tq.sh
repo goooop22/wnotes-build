@@ -276,12 +276,16 @@ echo "-- one task due today, so the panel must show today and tomorrow together"
 adb shell am start -n $PKG/.QuickAddActivity --ei day 0 --es auto_title "Today1" >/dev/null 2>&1
 sleep 5
 shot 08i2-widget-today
-echo "-- fill the panel past what it can hold, then read the real task count back"
-adb logcat -c >/dev/null 2>&1
-adb shell am start -n $PKG/.WidgetLabActivity --ei seed 7 >/dev/null 2>&1
-sleep 4
-adb logcat -d -s WMEMO_SEED 2>/dev/null | tail -3
-sleep 3
+echo "-- fill the panel the way he does it: «إضافة» inside the widget, type, save"
+for i in 1 2 3 4 5 6 7; do
+  tapfind "إضافة" 0 || echo "SKIP add tap $i"
+  sleep 3
+  adb shell input text "Task$i" >/dev/null 2>&1
+  sleep 2
+  tapfind "حفظ" 0 || echo "SKIP save $i"
+  sleep 3
+done
+sleep 2
 shot 08i3-widget-full
 echo "-- scroll inside the widget: the lines must move, «إضافة» must stay put"
 adb shell input swipe $((SW / 2)) $((SH * 26 / 100)) $((SW / 2)) $((SH * 14 / 100)) 500
