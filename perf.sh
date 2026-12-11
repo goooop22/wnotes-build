@@ -23,6 +23,15 @@ NOTIFX=$((SW * 18 / 100))
 TASKSX=$((SW * 82 / 100))
 FINDX=$((SW * 50 / 100)); FINDY=$((SH * 20 / 100))
 
+wait_app() { # block until our app is the focused window
+  local i
+  for i in $(seq 1 40); do
+    adb shell dumpsys window 2>/dev/null | grep -q "mCurrentFocus.*$PKG" && return 0
+    sleep 1
+  done
+  echo "app never came to the front"; return 1
+}
+
 cold() { # 3 measured cold starts of the main screen
   local i
   for i in 1 2 3; do
@@ -33,6 +42,7 @@ cold() { # 3 measured cold starts of the main screen
 }
 
 frames() { # $1 label, $2 commands to run while the frame counter is on
+  echo "-- focus before $1: $(adb shell dumpsys window 2>/dev/null | grep -m1 mCurrentFocus | tr -d '\r')"
   adb shell dumpsys gfxinfo $PKG reset >/dev/null 2>&1
   eval "$2"
   sleep 2
@@ -46,13 +56,16 @@ pass() { # $1 name, $2 apk path
   adb install -r -g "$2"
   echo "versionCode: $(adb shell dumpsys package $PKG | grep -m1 versionCode | tr -d '\r')"
   cold
-  adb shell am start -n $PKG/.MainActivity >/dev/null; sleep 4
-  frames "notif-log" "adb shell input tap $NOTIFX $TABY; sleep 2"
-  frames "tasks-list" "adb shell input tap $TASKSX $TABY; sleep 2"
+  adb shell am start -n $PKG/.MainActivity >/dev/null
+  wait_app || echo "WARN: app not in front"
+  sleep 3
+  frames "notif-log" "adb shell input tap $NOTIFX $TABY; sleep 3"
+  frames "tasks-list" "adb shell input tap $TASKSX $TABY; sleep 3"
   adb shell am force-stop $PKG; sleep 1
-  echo "add screen cold: $(adb shell am start -W -n $PKG/.QuickAddActivity | grep -E 'TotalTime|WaitTime' | tr -d '\r' | tr '\n' ' ')"
+  adb shell am force-stop $PKG; sleep 1
+  echo "add screen cold: $(adb shell am start -W -n $PKG/.QuickAddActivity 2>&1 | grep -E 'TotalTime|WaitTime|Error' | tr -d '\r' | tr '\n' ' ')"
   frames "typing" "adb shell input tap $FINDX $FINDY; sleep 1; adb shell input text 'perf_test_text'"
-  echo "rows in the log: $(adb shell run-as $PKG sqlite3 /data/data/$PKG/databases/notif_log.db 'select count(*) from notif_log' 2>&1 | tr -d '\r' | head -1)"
+  echo "log db present: $(adb shell run-as $PKG ls -l /data/data/$PKG/databases/ 2>&1 | tr -d '\r' | tr '\n' ' ')"
 }
 
 echo "######## seed with the old build"
@@ -62,7 +75,7 @@ sleep 2
 adb shell am start -n $PKG/.MainActivity >/dev/null; sleep 6
 for i in $(seq 1 30); do adb shell cmd notification post -t "تطبيق $i" wmperf$i "نص الإشعار رقم $i" >/dev/null 2>&1; done
 sleep 4
-echo "seeded rows: $(adb shell run-as $PKG sqlite3 /data/data/$PKG/databases/notif_log.db 'select count(*) from notif_log' 2>&1 | tr -d '\r' | head -1)"
+echo "log db present after seeding: $(adb shell run-as $PKG ls -l /data/data/$PKG/databases/ 2>&1 | tr -d '\r' | tr '\n' ' ')"
 
 pass old "$OLD"
 pass new "$NEW"
