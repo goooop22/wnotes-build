@@ -34,8 +34,11 @@ class WideWidgetService : RemoteViewsService() {
                 for (t in tasks) out.add(WItem(t.title, t.id, t.dueAt))
                 out
             } catch (e: Exception) {
+                android.util.Log.i("WMEMO_WIDGET", "adapter failed: " + e)
                 emptyList()
             }
+            // The tour reads this line back: it says how many rows the panel was handed.
+            android.util.Log.i("WMEMO_WIDGET", "adapter items=" + items.size)
         }
 
         override fun onDestroy() { items = emptyList() }
