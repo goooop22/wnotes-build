@@ -30,10 +30,10 @@ X
   adb shell "chown \$(stat -c %u:%g /data/data/$PKG) /data/data/$PKG/shared_prefs/wnotes.xml"
   adb shell "chmod 660 /data/data/$PKG/shared_prefs/wnotes.xml"
   adb shell "restorecon -R /data/data/$PKG/shared_prefs" >/dev/null 2>&1
-  adb unroot >/dev/null 2>&1; adb wait-for-device; sleep 2
-  adb logcat -c
-  adb shell am start -n $PKG/.WidgetLabActivity --ez wideonly true >/dev/null 2>&1
-  sleep 6
+  # Stay rooted for the launch: the lab screen is not exported, so only a rooted
+  # shell can start it.
+  adb shell am start -n $PKG/.WidgetLabActivity --ez wideonly true 2>&1 | tail -2
+  sleep 7
   shot "w$WSTYLE"
   echo "-- panel bounds from the lab:"
   adb logcat -d -s WLab:* | tr -d '\r' | grep -E "at=|panel" | head -10
