@@ -444,8 +444,10 @@ fun NotifTab(
                     Row(Modifier.padding(11.dp), verticalAlignment = Alignment.Top) {
                         Column(Modifier.weight(1f)) {
                             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                                // The name first: the sender on a WhatsApp message, or the app
+                                // itself when it is not a person writing.
                                 Text(
-                                    r.appLabel,
+                                    if (r.title.isNotBlank()) r.title else r.appLabel,
                                     fontSize = 12.sp,
                                     fontWeight = FontWeight.Bold,
                                     color = Ink2,
@@ -471,17 +473,6 @@ fun NotifTab(
                                         pinAsk = r
                                     }
                                 }
-                            }
-                            if (r.title.isNotBlank()) {
-                                Text(
-                                    r.title,
-                                    fontSize = 12.5.sp,
-                                    fontWeight = if (r.read) FontWeight.Normal else FontWeight.Bold,
-                                    color = Ink2,
-                                    modifier = Modifier.padding(top = 2.dp),
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
-                                )
                             }
                             if (r.text.isNotBlank()) {
                                 Text(
