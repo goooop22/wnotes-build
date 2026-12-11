@@ -439,9 +439,9 @@ fun NotifTab(
                             nav(Dest.NotifDetail(r.id))
                         }
                 ) {
+                    // He wants the row to be the app's name with the message, and nothing else:
+                    // no app icon on the line.
                     Row(Modifier.padding(11.dp), verticalAlignment = Alignment.Top) {
-                        AppIcon(r.pkg, r.appLabel)
-                        Spacer(Modifier.width(11.dp))
                         Column(Modifier.weight(1f)) {
                             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                                 Text(
