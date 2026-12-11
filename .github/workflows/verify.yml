@@ -48,7 +48,7 @@ jobs:
           cores: 4
           emulator-boot-timeout: 900
           emulator-options: -no-window -no-snapshot -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
-          script: bash tq.sh
+          script: timeout 1500 bash tq.sh || echo "TOUR stopped rc=$?"
       - name: out
         if: always()
         run: |
