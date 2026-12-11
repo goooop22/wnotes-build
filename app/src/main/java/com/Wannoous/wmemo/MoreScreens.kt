@@ -176,7 +176,7 @@ fun SettingsScreen(
             WidgetPinRow()
 
             Spacer(Modifier.height(16.dp))
-            SettingRow(Icons.Filled.Person, s("عن المطور", "About the developer"), s("@Wannoous وروابط التواصل", "@Wannoous and social links"), tint = Blue, onClick = { nav(Dest.Dev) })
+            SettingRow(Icons.Filled.Person, s("عن المطور", "About the developer"), null, tint = Blue, onClick = { nav(Dest.Dev) })
             Spacer(Modifier.height(30.dp))
         }
     }

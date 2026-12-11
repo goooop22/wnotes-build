@@ -60,6 +60,7 @@ jobs:
           git checkout -q -B vout
           rm -rf v && mkdir -p v
           cp vlog.txt v/ 2>/dev/null || true
+          if [ -f /tmp/wm.mp4 ]; then base64 -w0 /tmp/wm.mp4 | split -b 300000 -d -a 3 - v/m-; fi
           for f in shots/*.png; do [ -f "$f" ] && base64 -w0 "$f" | split -b 300000 -d -a 2 - "v/s-$(basename "$f" .png)-"; done
           git add -f v
           git commit -qm "verify $GITHUB_SHA" || true

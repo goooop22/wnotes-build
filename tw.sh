@@ -20,7 +20,7 @@ for WSTYLE in 1 2 3; do
 <map>
     <boolean name="onboarded" value="true" />
     <int name="lang" value="1" />
-    <int name="theme_mode" value="2" />
+    <int name="theme_mode" value="3" />
     <int name="wide_style" value="$WSTYLE" />
     <string name="pinned_note">أشتري الدوا</string>
 </map>
