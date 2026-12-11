@@ -99,6 +99,7 @@ cat > /tmp/wnotes_prefs.xml <<'X'
     <boolean name="onboarded" value="true" />
     <int name="lang" value="1" />
     <int name="theme_mode" value="2" />
+    <string name="pinned_note">أشتري الدوا</string>
 </map>
 X
 adb push /tmp/wnotes_prefs.xml /data/local/tmp/wnotes_prefs.xml >/dev/null
@@ -321,21 +322,33 @@ X
   dumpall
 done
 
-echo "== E: the wide widget with its actions"
+echo "== E: the wide widget, its text taps and the editors behind them"
 adb shell pm grant $PKG android.permission.POST_NOTIFICATIONS >/dev/null 2>&1
+echo "-- a task for tomorrow, written through the app's own quick add"
+adb shell am start -n $PKG/.QuickAddActivity --ei day 1 >/dev/null 2>&1
+sleep 5; dumpall
+adb shell input text "TaskT" >/dev/null 2>&1; sleep 1
+taptext "حفظ" || echo "SKIP save tomorrow task"
+sleep 3; shot 10a-quickadd-saved
+echo "-- the widget: note text, task text, one إضافة button, nothing else"
 adb shell am start -n $PKG/.WidgetLabActivity --ez wideonly true >/dev/null 2>&1
 sleep 6; shot 10-widget-wide
 dumpall
-echo "== the full-width «إضافة» must open the writing field"
-taptext "إضافة" || echo "SKIP add button"
-sleep 4; shot 11-quickadd
+echo "-- tapping the note text must open its editor with a delete inside"
+taptext "أشتري الدوا" || echo "SKIP note text"
+sleep 4; shot 11-note-editor
 dumpall
-adb shell input text "TaskB" >/dev/null 2>&1; sleep 1
-taptext "حفظ" || echo "SKIP save"
-sleep 3; shot 12-quickadd-saved
-echo "== a row's bin must delete that task straight from the widget"
+taptext "حذف الملاحظة" || echo "SKIP note delete"
+sleep 3; shot 12-note-deleted-undo
+dumpall
+echo "-- tapping a task text must open that task, which deletes with undo"
 adb shell am start -n $PKG/.WidgetLabActivity --ez wideonly true >/dev/null 2>&1
-sleep 5; shot 13-widget-before-delete
+sleep 5
+taptext "TaskT" || echo "SKIP task text"
+sleep 4; shot 13-task-detail
+dumpall
+taptext "حذف المهمة" || echo "SKIP task delete"
+sleep 3; shot 14-task-deleted-undo
 dumpall
 
 echo "== crash buffer"
