@@ -583,10 +583,10 @@ fun TaskEditScreen(db: Db, id: Long, ver: Int, onBack: () -> Unit, onSaved: () -
             ChipSegments(
                 listOf(
                     s("مرة", "Once"),
-                    s("يومي", "Daily"),
-                    s("أسبوعي", "Weekly"),
-                    s("شهري", "Monthly"),
-                    s("سنوي", "Yearly")
+                    s("يومياً", "Daily"),
+                    s("أسبوعياً", "Weekly"),
+                    s("شهرياً", "Monthly"),
+                    s("سنوياً", "Yearly")
                 ),
                 when {
                     repeat == "daily" -> 1
@@ -675,12 +675,48 @@ fun TaskEditScreen(db: Db, id: Long, ver: Int, onBack: () -> Unit, onSaved: () -
             // The category is the last thing he touches before saving, in the same card as
             // on the task page: equal boxes, one row.
             FieldLabel(s("التصنيف", "Category"))
-            val catNames = cats.map { it.name }
-            ChipSegments(
-                catNames,
-                cats.indexOfFirst { it.id == catId },
-                { i -> val c = cats[i]; catId = if (c.id == catId) 0L else c.id }
-            )
+            // His categories, then «إضافة» as the last chip in the grid, so a new one can be
+            // made from here without leaving the page.
+            val addLabel = s("إضافة", "Add")
+            val catCells = cats.map { it.name } + addLabel
+            Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(9.dp)) {
+                catCells.chunked(3).forEach { row ->
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(9.dp)) {
+                        row.forEach { name ->
+                            val isAdd = name == addLabel
+                            val c = cats.firstOrNull { it.name == name }
+                            val on = c != null && c.id == catId
+                            Box(
+                                Modifier
+                                    .weight(1f)
+                                    .height(44.dp)
+                                    .clip(RoundedCornerShape(14.dp))
+                                    .background(if (on) Blue else Color.Transparent)
+                                    .clickable {
+                                        if (isAdd) {
+                                            catName = ""
+                                            catColor = swatches[0]
+                                            newCat = true
+                                        } else if (c != null) {
+                                            catId = if (on) 0L else c.id
+                                        }
+                                    },
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Text(
+                                    name,
+                                    fontSize = 12.5.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = if (on) Color.White else if (isAdd) Blue else ChipInk,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
+                        }
+                        repeat(3 - row.size) { Spacer(Modifier.weight(1f)) }
+                    }
+                }
+            }
             // A new category is still one tap away, on its own line under the card.
             Text(
                 s("+ تصنيف جديد", "+ New category"),
