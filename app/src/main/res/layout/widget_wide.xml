@@ -8,31 +8,32 @@
     android:layout_height="match_parent"
     android:orientation="vertical"
     android:background="@drawable/widget_wide_bg"
+    android:layoutDirection="rtl"
     android:padding="12dp">
 
     <!-- Shape 1: the note is just another line of text, no card behind it. -->
     <TextView android:id="@+id/wd_note" android:layout_width="match_parent" android:layout_height="wrap_content"
         android:paddingTop="10dp" android:paddingBottom="8dp" android:maxLines="1" android:ellipsize="end"
-        android:gravity="end" android:textColor="#E6EDF3" android:textSize="15sp" android:visibility="gone" />
+        android:gravity="right" android:textDirection="rtl" android:textColor="#E6EDF3" android:textSize="15sp" android:visibility="gone" />
 
     <TextView android:id="@+id/wdr_r1" android:layout_width="match_parent" android:layout_height="wrap_content"
         android:paddingTop="10dp" android:paddingBottom="8dp" android:maxLines="1" android:ellipsize="end"
-        android:gravity="end" android:textColor="#E6EDF3" android:textSize="15sp" />
+        android:gravity="right" android:textDirection="rtl" android:textColor="#E6EDF3" android:textSize="15sp" />
 
     <TextView android:id="@+id/wdr_r2" android:layout_width="match_parent" android:layout_height="wrap_content"
         android:paddingTop="8dp" android:paddingBottom="8dp" android:maxLines="1" android:ellipsize="end"
-        android:gravity="end" android:textColor="#E6EDF3" android:textSize="15sp" />
+        android:gravity="right" android:textDirection="rtl" android:textColor="#E6EDF3" android:textSize="15sp" />
 
     <TextView android:id="@+id/wdr_r3" android:layout_width="match_parent" android:layout_height="wrap_content"
         android:paddingTop="8dp" android:paddingBottom="8dp" android:maxLines="1" android:ellipsize="end"
-        android:gravity="end" android:textColor="#E6EDF3" android:textSize="15sp" />
+        android:gravity="right" android:textDirection="rtl" android:textColor="#E6EDF3" android:textSize="15sp" />
 
     <TextView android:id="@+id/wdr_r4" android:layout_width="match_parent" android:layout_height="wrap_content"
         android:paddingTop="8dp" android:paddingBottom="8dp" android:maxLines="1" android:ellipsize="end"
-        android:gravity="end" android:textColor="#E6EDF3" android:textSize="15sp" />
+        android:gravity="right" android:textDirection="rtl" android:textColor="#E6EDF3" android:textSize="15sp" />
 
     <TextView android:id="@+id/wd_add" android:layout_width="match_parent" android:layout_height="wrap_content"
         android:layout_marginTop="8dp" android:background="@drawable/wbtn" android:gravity="center"
         android:paddingTop="8dp" android:paddingBottom="8dp" android:text="إضافة" android:textColor="#FFFFFF"
-        android:textSize="15sp" />
+        android:textSize="15sp" android:textStyle="bold" android:textDirection="rtl" />
 </LinearLayout>
