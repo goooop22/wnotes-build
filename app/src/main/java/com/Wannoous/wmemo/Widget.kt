@@ -388,8 +388,11 @@ class WidgetProvider : AppWidgetProvider() {
             light: Boolean
         ): RemoteViews {
             val rv = RemoteViews(ctx.packageName, R.layout.widget_wide_fit)
+            // The card inside the transparent root carries the colour, so the card is exactly
+            // as tall as what it holds and the space around it stays wallpaper.
+            rv.setInt(R.id.wdroot, "setBackgroundColor", android.graphics.Color.TRANSPARENT)
             rv.setInt(
-                R.id.wdroot,
+                R.id.wd_card,
                 "setBackgroundResource",
                 when {
                     black -> R.drawable.widget_wide_bg_black
