@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- One line inside the wide widget's scrolling list: the red dot and the text. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/wrowroot"
     android:layout_width="match_parent"
     android:layout_height="28dp"
     android:orientation="horizontal"

@@ -12,9 +12,10 @@ import java.util.Calendar
 // tomorrow's tasks, all inside the panel he dragged to the size he wants, with «إضافة»
 // fixed at the bottom outside this list.
 class WideWidgetService : RemoteViewsService() {
-    override fun onGetViewFactory(intent: Intent): RemoteViewsFactory = Factory(applicationContext)
+    override fun onGetViewFactory(intent: Intent): RemoteViewsFactory =
+        Factory(applicationContext, intent.getIntExtra("hdp", 0))
 
-    class Factory(private val ctx: Context) : RemoteViewsFactory {
+    class Factory(private val ctx: Context, private val panelH: Int) : RemoteViewsFactory {
         private var items: List<Pair<String, Long>> = emptyList()
 
         override fun onCreate() {}
@@ -53,6 +54,14 @@ class WideWidgetService : RemoteViewsService() {
             fill.putExtra("title", item.first)
             rv.setOnClickFillInIntent(R.id.wrow, fill)
             rv.setOnClickFillInIntent(R.id.wrow_dot, fill)
+            // The rows share the panel height exactly: same number of whole rows, none cut
+            // off at the bottom, and no gap left above «إضافة».
+            if (panelH > 0 && android.os.Build.VERSION.SDK_INT >= 31) {
+                val available = panelH - 6 - 4 - 24
+                val rows = (available / 28f).toInt().coerceAtLeast(1)
+                val rowH = available.toFloat() / rows
+                rv.setViewLayoutHeight(R.id.wrowroot, rowH, android.util.TypedValue.COMPLEX_UNIT_DIP)
+            }
             return rv
         }
 

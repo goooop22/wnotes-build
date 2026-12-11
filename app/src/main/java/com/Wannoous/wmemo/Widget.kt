@@ -235,7 +235,10 @@ class WidgetProvider : AppWidgetProvider() {
                     val px = (leftoverDp * ctx.resources.displayMetrics.density).toInt()
                     rv.setViewPadding(R.id.wd_list, 0, 0, 0, px)
                 }
-                rv.setRemoteAdapter(R.id.wd_list, Intent(ctx, WideWidgetService::class.java))
+                rv.setRemoteAdapter(
+                    R.id.wd_list,
+                    Intent(ctx, WideWidgetService::class.java).putExtra("hdp", hDp)
+                )
                 rv.setPendingIntentTemplate(
                     R.id.wd_list,
                     PendingIntent.getActivity(
