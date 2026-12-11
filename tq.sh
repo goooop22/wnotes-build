@@ -126,6 +126,8 @@ shot 01-tasks
 echo "== A: the new-task screen banner, permission off"
 restart_revoked
 t $NEWX $NEWY; sleep 4
+# the title takes focus on entry, so the keyboard hides the banner: put it away first
+adb shell input keyevent 4 >/dev/null 2>&1; sleep 2
 shot 02-newtask-banner
 dumpall
 tapfind "السماح بالإشعارات" 0 || t $BANNERX $BANNERY
@@ -165,7 +167,12 @@ restart_revoked
 t $GEARX $GEARY; sleep 3
 shot 07-settings-top
 dumpall
-tapfind "السماح بالإشعارات" 4 || echo "SKIP settings row"
+# the fix row lives inside «إعدادات الإشعارات», one screen further in
+tapfind "إعدادات الإشعارات" 1 || echo "SKIP notif settings row"
+sleep 3
+shot 07b-notif-settings
+dumpall
+tapfind "السماح بالإشعارات" 3 || echo "SKIP settings row"
 sleep 8
 shot 08-settings-landed
 top "C settings row"
