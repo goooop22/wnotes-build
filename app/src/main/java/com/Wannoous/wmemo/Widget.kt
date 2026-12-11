@@ -191,7 +191,14 @@ class WidgetProvider : AppWidgetProvider() {
                     else -> R.drawable.widget_wide_bg
                 }
             )
-            rv.setTextColor(R.id.wd_add, accent)
+            // «إضافة» is a filled button: the ink stays white, and the fill carries the colour
+            // he picked in «المظهر» wherever the platform lets a widget tint a background.
+            if (android.os.Build.VERSION.SDK_INT >= 31) {
+                try {
+                    rv.setColorInt(R.id.wd_add, "setBackgroundTintList", accent)
+                } catch (e: Exception) {
+                }
+            }
 
             val open = Intent(ctx, MainActivity::class.java)
             open.flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
@@ -296,7 +303,14 @@ class WidgetProvider : AppWidgetProvider() {
                     else -> R.drawable.widget_wide_bg
                 }
             )
-            rv.setTextColor(R.id.wd_add, accent)
+            // «إضافة» is a filled button: the ink stays white, and the fill carries the colour
+            // he picked in «المظهر» wherever the platform lets a widget tint a background.
+            if (android.os.Build.VERSION.SDK_INT >= 31) {
+                try {
+                    rv.setColorInt(R.id.wd_add, "setBackgroundTintList", accent)
+                } catch (e: Exception) {
+                }
+            }
             val open = Intent(ctx, MainActivity::class.java)
             open.flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
             rv.setOnClickPendingIntent(

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- «إضافة» is a button now: a filled blue box, centred in the card. The fill follows the
+     colour he picked in «المظهر» on Android 12 and later. -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+    <solid android:color="#5A82FF" />
+    <corners android:radius="18dp" />
+</shape>
