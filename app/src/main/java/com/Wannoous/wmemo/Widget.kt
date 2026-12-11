@@ -195,55 +195,39 @@ class WidgetProvider : AppWidgetProvider() {
                 )
             )
 
-            // Lines come from the height, one fixed row at a time, so dragging it taller
-            // reveals another line instead of spreading the ones already there. Each row is
-            // 28dp; «إضافة» takes about 24dp of its own under them.
-            val room = hDp - 8 - 6 - 24
-            val slots = (room / 28).coerceIn(1, 3)
-            // The note he wrote comes first, then tomorrow's tasks, each on its own line with
-            // its own red dot.
+            // The lines live in a real scrolling list, so more tasks than fit stay reachable
+            // and «إضافة» stays fixed under them. The list carries the note first, then
+            // tomorrow's tasks, from WideWidgetService.
             val note = prefs.pinnedNote.trim()
-            val lines = ArrayList<Pair<String, Long>>()
-            if (note.isNotEmpty()) lines.add(note to -1L)
-            for (t in tasks) {
-                if (lines.size < slots) lines.add(t.title to t.id)
-            }
-
-            val rowIds = intArrayOf(R.id.wd_r1, R.id.wd_r2, R.id.wd_r3)
-            val dotIds = intArrayOf(R.id.wd_d1, R.id.wd_d2, R.id.wd_d3)
-            val textIds = intArrayOf(R.id.wd_t1, R.id.wd_t2, R.id.wd_t3)
-            for (i in rowIds.indices) {
-                val line = lines.getOrNull(i)
-                if (i >= slots || line == null) {
-                    rv.setViewVisibility(rowIds[i], View.GONE)
-                    continue
-                }
-                rv.setViewVisibility(rowIds[i], View.VISIBLE)
-                rv.setViewVisibility(dotIds[i], View.VISIBLE)
-                rv.setTextColor(textIds[i], ink)
-                // The leading RLM keeps the letters in their right order whatever language
-                // the launcher renders the widget in.
-                rv.setTextViewText(textIds[i], "\u200F" + line.first)
-                val target = Intent(ctx, EditSheetActivity::class.java)
-                if (line.second < 0L) target.putExtra("note", true) else target.putExtra("task", line.second)
-                // The text travels with the intent, so the box opens with the word he tapped
-                // in it even if the id does not resolve.
-                target.putExtra("title", line.first)
-                target.flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
-                rv.setOnClickPendingIntent(
-                    rowIds[i],
+            try {
+                rv.setRemoteAdapter(R.id.wd_list, Intent(ctx, WideWidgetService::class.java))
+                rv.setPendingIntentTemplate(
+                    R.id.wd_list,
                     PendingIntent.getActivity(
-                        ctx, 940 + i, target,
-                        PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+                        ctx,
+                        950,
+                        Intent(ctx, EditSheetActivity::class.java).apply {
+                            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
+                        },
+                        PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_MUTABLE
                     )
                 )
-            }
-            if (lines.isEmpty()) {
-                // Nothing written yet: one quiet line, never an empty block.
-                rv.setViewVisibility(rowIds[0], View.VISIBLE)
-                rv.setViewVisibility(dotIds[0], View.GONE)
-                rv.setTextColor(textIds[0], ink)
-                rv.setTextViewText(textIds[0], "\u200F" + w(ctx, "لا مهام هنا", "No tasks here"))
+            } catch (e: Exception) {
+                // A launcher that refuses the collection still gets one line of ink, never an
+                // empty block.
+                rv.setViewVisibility(R.id.wd_list, View.GONE)
+                rv.setViewVisibility(R.id.wd_fallback, View.VISIBLE)
+                rv.setTextColor(R.id.wd_fallback, ink)
+                val first = note.ifEmpty {
+                    Db(ctx).tasks()
+                        .filter { sameDay(it.dueAt, tomorrow) }
+                        .sortedWith(compareBy({ it.done }, { it.dueAt }))
+                        .firstOrNull()?.title ?: ""
+                }
+                rv.setTextViewText(
+                    R.id.wd_fallback,
+                    "\u200F" + first.ifEmpty { w(ctx, "لا مهام هنا", "No tasks here") }
+                )
             }
             return rv
         }
@@ -279,6 +263,11 @@ class WidgetProvider : AppWidgetProvider() {
                 val ids = mgr.getAppWidgetIds(cn)
                 for (id in ids) {
                     mgr.updateAppWidget(id, build(ctx, mgr, id))
+                    try {
+                        // The lines live in a collection, so it is told to re-read them too.
+                        mgr.notifyAppWidgetViewDataChanged(id, R.id.wd_list)
+                    } catch (e: Exception) {
+                    }
                 }
             } catch (e: Exception) {
             }

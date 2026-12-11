@@ -1,9 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- The wide widget as he settled it: one line for each thing he wrote, a red dot beside
-     every line, and «إضافة» riding on the first line right after the text so it never
-     costs a row of its own. No header, no times, no icons, no ×.
-     The number of lines comes from the height he drags the panel to: three at the tall
-     size, two once he shrinks it. -->
+<!-- The wide widget as he settled it: the lines scroll inside the panel the way his
+     reference widget does, and «إضافة» stays fixed at the bottom, never scrolling with
+     them. No header, no times, no icons, no ×. The background follows the app's theme. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/wdroot"
     android:layout_width="match_parent"
@@ -13,98 +11,35 @@
     android:layoutDirection="rtl"
     android:paddingLeft="14dp"
     android:paddingRight="14dp"
-    android:paddingTop="8dp"
-    android:paddingBottom="6dp">
+    android:paddingTop="6dp"
+    android:paddingBottom="4dp">
 
-    <LinearLayout
-        android:id="@+id/wd_r1"
+    <!-- The lines, scrolling inside the panel. -->
+    <ListView
+        android:id="@+id/wd_list"
         android:layout_width="match_parent"
-        android:layout_height="28dp"
-        android:orientation="horizontal"
-        android:layoutDirection="rtl"
-        android:gravity="right|center_vertical"
-        android:visibility="gone">
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:divider="@null"
+        android:dividerHeight="0dp"
+        android:scrollbars="none" />
 
-        <ImageView
-            android:id="@+id/wd_d1"
-            android:layout_width="7dp"
-            android:layout_height="7dp"
-            android:layout_marginLeft="7dp"
-            android:src="@drawable/wdot_red" />
-
-        <TextView
-            android:id="@+id/wd_t1"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:maxWidth="230dp"
-            android:gravity="right"
-            android:textDirection="rtl"
-            android:textColor="#E6EDF3"
-            android:textSize="16sp"
-            android:maxLines="1"
-            android:ellipsize="end" />
-
-    </LinearLayout>
-
-    <LinearLayout
-        android:id="@+id/wd_r2"
+    <!-- Shown only if a launcher refuses the collection, so the panel is never blank. -->
+    <TextView
+        android:id="@+id/wd_fallback"
         android:layout_width="match_parent"
-        android:layout_height="28dp"
-        android:orientation="horizontal"
-        android:layoutDirection="rtl"
-        android:gravity="center_vertical"
-        android:visibility="gone">
+        android:layout_height="wrap_content"
+        android:paddingTop="6dp"
+        android:paddingBottom="6dp"
+        android:gravity="right"
+        android:textDirection="rtl"
+        android:textColor="#E6EDF3"
+        android:textSize="16sp"
+        android:maxLines="2"
+        android:ellipsize="end"
+        android:visibility="gone" />
 
-        <ImageView
-            android:id="@+id/wd_d2"
-            android:layout_width="7dp"
-            android:layout_height="7dp"
-            android:layout_marginLeft="7dp"
-            android:src="@drawable/wdot_red" />
-
-        <TextView
-            android:id="@+id/wd_t2"
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:gravity="right"
-            android:textDirection="rtl"
-            android:textColor="#E6EDF3"
-            android:textSize="16sp"
-            android:maxLines="1"
-            android:ellipsize="end" />
-    </LinearLayout>
-
-    <LinearLayout
-        android:id="@+id/wd_r3"
-        android:layout_width="match_parent"
-        android:layout_height="28dp"
-        android:orientation="horizontal"
-        android:layoutDirection="rtl"
-        android:gravity="center_vertical"
-        android:visibility="gone">
-
-        <ImageView
-            android:id="@+id/wd_d3"
-            android:layout_width="7dp"
-            android:layout_height="7dp"
-            android:layout_marginLeft="7dp"
-            android:src="@drawable/wdot_red" />
-
-        <TextView
-            android:id="@+id/wd_t3"
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:gravity="right"
-            android:textDirection="rtl"
-            android:textColor="#E6EDF3"
-            android:textSize="16sp"
-            android:maxLines="1"
-            android:ellipsize="end" />
-    </LinearLayout>
-    <!-- «إضافة» on its own row at the end, its right edge on the same line as the note
-         text: the note starts 14dp in from the card's edge (dot plus its margin). -->
+    <!-- The fixed last line: adding never scrolls away. -->
     <TextView
         android:id="@+id/wd_add"
         android:layout_width="match_parent"

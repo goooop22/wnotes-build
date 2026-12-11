@@ -8,24 +8,28 @@ import android.widget.RemoteViews
 import android.widget.RemoteViewsService
 import java.util.Calendar
 
-// The task lines of the wide widget, as a real scrolling list: he keeps the size he dragged
-// the widget to, and when he writes more tasks they keep coming under the ones already there,
-// with «إضافة» still at the end of the panel.
+// The lines of the wide widget, as a real scrolling list: the note he wrote first, then
+// tomorrow's tasks, all inside the panel he dragged to the size he wants, with «إضافة»
+// fixed at the bottom outside this list.
 class WideWidgetService : RemoteViewsService() {
     override fun onGetViewFactory(intent: Intent): RemoteViewsFactory = Factory(applicationContext)
 
     class Factory(private val ctx: Context) : RemoteViewsFactory {
-        private var items: List<Task> = emptyList()
+        private var items: List<Pair<String, Long>> = emptyList()
 
         override fun onCreate() {}
 
         override fun onDataSetChanged() {
             items = try {
+                val note = Prefs(ctx).pinnedNote.trim()
                 val tomorrow = addDays(System.currentTimeMillis(), 1)
-                Db(ctx).tasks()
+                val tasks = Db(ctx).tasks()
                     .filter { sameDay(it.dueAt, tomorrow) }
                     .sortedWith(compareBy({ it.done }, { it.dueAt }))
-                    .take(30)
+                val out = ArrayList<Pair<String, Long>>()
+                if (note.isNotEmpty()) out.add(note to -1L)
+                for (t in tasks) out.add(t.title to t.id)
+                out
             } catch (e: Exception) {
                 emptyList()
             }
@@ -35,19 +39,24 @@ class WideWidgetService : RemoteViewsService() {
         override fun getCount(): Int = items.size
 
         override fun getViewAt(position: Int): RemoteViews? {
-            val t = items.getOrNull(position) ?: return null
+            val item = items.getOrNull(position) ?: return null
             val rv = RemoteViews(ctx.packageName, R.layout.widget_row)
-            rv.setTextViewText(R.id.wrow, "\u200F" + t.title)
+            // The leading RLM keeps the letters in their right order whatever language the
+            // launcher renders the widget in.
+            rv.setTextViewText(R.id.wrow, "\u200F" + item.first)
             val fill = Intent()
-            fill.putExtra("task", t.id)
-            fill.putExtra("title", t.title)
+            if (item.second < 0L) fill.putExtra("note", true) else fill.putExtra("task", item.second)
+            // The text travels with the intent, so the box opens with the word he tapped in it
+            // even if the id does not resolve.
+            fill.putExtra("title", item.first)
             rv.setOnClickFillInIntent(R.id.wrow, fill)
+            rv.setOnClickFillInIntent(R.id.wrow_dot, fill)
             return rv
         }
 
         override fun getLoadingView(): RemoteViews? = null
         override fun getViewTypeCount(): Int = 1
-        override fun getItemId(position: Int): Long = items.getOrNull(position)?.id ?: 0L
+        override fun getItemId(position: Int): Long = items.getOrNull(position)?.second ?: position.toLong()
         override fun hasStableIds(): Boolean = true
     }
 
