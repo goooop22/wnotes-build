@@ -158,7 +158,7 @@ private fun EditSheet(taskId: Long, isNote: Boolean, onClose: () -> Unit) {
                     interactionSource = remember { MutableInteractionSource() },
                     indication = null
                 ) { }
-                .padding(horizontal = 16.dp, vertical = 16.dp)
+                .padding(horizontal = 20.dp, vertical = 20.dp)
         ) {
             if (gone) {
                 Row(
@@ -204,7 +204,7 @@ private fun EditSheet(taskId: Long, isNote: Boolean, onClose: () -> Unit) {
                     Modifier
                         .fillMaxWidth()
                         .padding(top = 12.dp),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Box(
@@ -245,9 +245,9 @@ private fun EditSheet(taskId: Long, isNote: Boolean, onClose: () -> Unit) {
                 BoxWithConstraints(
                     Modifier
                         .fillMaxWidth()
-                        .padding(top = 10.dp)
+                        .padding(top = 12.dp)
                 ) {
-                    val half = (maxWidth - 8.dp) / 2
+                    val half = (maxWidth - 12.dp) / 2
                     Row(
                         Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.Center
