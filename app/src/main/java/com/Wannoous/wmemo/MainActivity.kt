@@ -82,6 +82,8 @@ object NavBus {
     var addTask by mutableStateOf(false)
     // Set when a task row in the widget is tapped: the app lands on that task itself.
     var openTask by mutableStateOf(0L)
+    // Set when the widget's pencil is tapped: the note editor opens straight away.
+    var editPin by mutableStateOf(false)
 }
 
 class MainActivity : ComponentActivity() {
@@ -93,6 +95,7 @@ class MainActivity : ComponentActivity() {
             val t = intent.getLongExtra("task", 0L)
             if (t > 0L) NavBus.openTask = t
         }
+        if (intent?.getBooleanExtra("editpin", false) == true) NavBus.editPin = true
         setContent {
             AppRoot()
         }
@@ -106,6 +109,7 @@ class MainActivity : ComponentActivity() {
             val t = intent.getLongExtra("task", 0L)
             if (t > 0L) NavBus.openTask = t
         }
+        if (intent.getBooleanExtra("editpin", false)) NavBus.editPin = true
     }
 }
 

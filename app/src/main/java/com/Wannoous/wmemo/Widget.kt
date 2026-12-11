@@ -80,6 +80,12 @@ class WidgetProvider : AppWidgetProvider() {
                 refreshAll(context)
                 return
             }
+            ACTION_NOTE_DEL -> {
+                // The note is cleared from the widget itself, with no app screen involved.
+                Prefs(context).pinnedNote = ""
+                refreshAll(context)
+                return
+            }
             ACTION_UNDO -> {
                 val p = Prefs(context)
                 if (p.undoTaskId != 0L && System.currentTimeMillis() - p.undoAt < UNDO_WINDOW) {
@@ -115,6 +121,7 @@ class WidgetProvider : AppWidgetProvider() {
         const val ACTION_NEXT = "com.Wannoous.wmemo.WIDGET_NEXT"
         const val ACTION_DELETE = "com.Wannoous.wmemo.WIDGET_DELETE"
         const val ACTION_UNDO = "com.Wannoous.wmemo.WIDGET_UNDO"
+        const val ACTION_NOTE_DEL = "com.Wannoous.wmemo.WIDGET_NOTE_DEL"
         // How long «تراجع» stays available in the widget.
         const val UNDO_WINDOW = 15000L
 
@@ -134,24 +141,14 @@ class WidgetProvider : AppWidgetProvider() {
         // The wide shapes he is choosing between. All three keep «＋ إضافة مهمة» and غداً, and
         // none of them shows القادم، لاحقاً or اليوم.
         private fun buildWide(ctx: Context, wDp: Int, hDp: Int): RemoteViews {
-            val style = Prefs(ctx).wideStyle
             val rv = RemoteViews(ctx.packageName, R.layout.widget_wide)
-            rv.setViewVisibility(R.id.wd_a, if (style == 1) View.VISIBLE else View.GONE)
-            rv.setViewVisibility(R.id.wd_b, if (style == 2) View.VISIBLE else View.GONE)
-            rv.setViewVisibility(R.id.wd_c, if (style == 3) View.VISIBLE else View.GONE)
-
+            val prefs = Prefs(ctx)
             val tomorrow = addDays(System.currentTimeMillis(), 1)
             val tasks = Db(ctx).tasks()
                 .filter { sameDay(it.dueAt, tomorrow) }
                 .sortedWith(compareBy({ it.done }, { it.dueAt }))
+                .take(3)
 
-            val qa = Intent(ctx, QuickAddActivity::class.java)
-            qa.putExtra("day", 1)
-            qa.flags = Intent.FLAG_ACTIVITY_NEW_TASK
-            val qaPi = PendingIntent.getActivity(
-                ctx, 921, qa,
-                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-            )
             val open = Intent(ctx, MainActivity::class.java)
             open.flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
             rv.setOnClickPendingIntent(
@@ -161,30 +158,86 @@ class WidgetProvider : AppWidgetProvider() {
                     PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
                 )
             )
-            when (style) {
-                1 -> {
-                    rv.setOnClickPendingIntent(R.id.wda_add, qaPi)
-                    fillRows(
-                        rv, ctx, tasks,
-                        intArrayOf(R.id.wda_r1, R.id.wda_r2, R.id.wda_r3),
-                        intArrayOf(R.id.wda_t1, R.id.wda_t2, R.id.wda_t3),
-                        intArrayOf(R.id.wda_h1, R.id.wda_h2, R.id.wda_h3)
+            // The one button: it opens the writing field with tomorrow already chosen.
+            val qa = Intent(ctx, QuickAddActivity::class.java)
+            qa.putExtra("day", 1)
+            qa.flags = Intent.FLAG_ACTIVITY_NEW_TASK
+            rv.setOnClickPendingIntent(
+                R.id.wd_add,
+                PendingIntent.getActivity(
+                    ctx, 921, qa,
+                    PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+                )
+            )
+
+            // The note he wrote: the pencil opens its editor, the bin clears it here.
+            val note = prefs.pinnedNote.trim()
+            if (note.isEmpty()) {
+                rv.setViewVisibility(R.id.wd_note, View.GONE)
+            } else {
+                rv.setViewVisibility(R.id.wd_note, View.VISIBLE)
+                rv.setTextViewText(R.id.wd_note_txt, note)
+                val edit = Intent(ctx, MainActivity::class.java)
+                edit.putExtra("editpin", true)
+                edit.flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
+                val editPi = PendingIntent.getActivity(
+                    ctx, 931, edit,
+                    PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+                )
+                rv.setOnClickPendingIntent(R.id.wd_note_edit, editPi)
+                rv.setOnClickPendingIntent(R.id.wd_note, editPi)
+                val delNote = Intent(ctx, WidgetProvider::class.java)
+                delNote.action = ACTION_NOTE_DEL
+                rv.setOnClickPendingIntent(
+                    R.id.wd_note_del,
+                    PendingIntent.getBroadcast(
+                        ctx, 933, delNote,
+                        PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
                     )
-                }
-                2 -> {
-                    rv.setOnClickPendingIntent(R.id.wdb_day, qaPi)
-                    rv.setOnClickPendingIntent(R.id.wdb_add, qaPi)
-                    fillRows(
-                        rv, ctx, tasks,
-                        intArrayOf(R.id.wdb_r1, R.id.wdb_r2),
-                        intArrayOf(R.id.wdb_t1, R.id.wdb_t2),
-                        intArrayOf(R.id.wdb_h1, R.id.wdb_h2)
+                )
+            }
+
+            val rows = intArrayOf(R.id.wdr_r1, R.id.wdr_r2, R.id.wdr_r3)
+            val titles = intArrayOf(R.id.wdr_t1, R.id.wdr_t2, R.id.wdr_t3)
+            val times = intArrayOf(R.id.wdr_h1, R.id.wdr_h2, R.id.wdr_h3)
+            val dels = intArrayOf(R.id.wdr_d1, R.id.wdr_d2, R.id.wdr_d3)
+            for (i in rows.indices) {
+                val t = tasks.getOrNull(i)
+                if (t == null) {
+                    rv.setViewVisibility(rows[i], if (i == 0) View.VISIBLE else View.GONE)
+                    if (i == 0) {
+                        rv.setViewVisibility(dels[i], View.GONE)
+                        rv.setTextViewText(titles[i], w(ctx, "لا مهام هنا", "No tasks here"))
+                        rv.setTextViewText(times[i], "")
+                    }
+                } else {
+                    rv.setViewVisibility(rows[i], View.VISIBLE)
+                    rv.setViewVisibility(dels[i], View.VISIBLE)
+                    rv.setTextViewText(titles[i], t.title)
+                    rv.setTextViewText(times[i], fmtClock(t.dueAt))
+                    // Tapping the row opens that task's own screen; the bin deletes it
+                    // right here, with the widget's «تراجع» keeping it recoverable.
+                    val openTask = Intent(ctx, MainActivity::class.java)
+                    openTask.action = ACTION_OPEN
+                    openTask.putExtra("task", t.id)
+                    openTask.flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
+                    rv.setOnClickPendingIntent(
+                        rows[i],
+                        PendingIntent.getActivity(
+                            ctx, 940 + i, openTask,
+                            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+                        )
                     )
-                }
-                else -> {
-                    rv.setOnClickPendingIntent(R.id.wdc_hint, qaPi)
-                    rv.setOnClickPendingIntent(R.id.wdc_day, qaPi)
-                    rv.setOnClickPendingIntent(R.id.wdc_add, qaPi)
+                    val del = Intent(ctx, WidgetProvider::class.java)
+                    del.action = ACTION_DELETE
+                    del.putExtra("task", t.id)
+                    rv.setOnClickPendingIntent(
+                        dels[i],
+                        PendingIntent.getBroadcast(
+                            ctx, 950 + i, del,
+                            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+                        )
+                    )
                 }
             }
             return rv

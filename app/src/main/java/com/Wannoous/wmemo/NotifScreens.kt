@@ -191,6 +191,14 @@ fun NotifTab(
             onPinHandled()
         }
     }
+    // The widget's pencil lands here: the note editor opens with the note in it.
+    LaunchedEffect(NavBus.editPin) {
+        if (NavBus.editPin) {
+            pinDraft = prefs.pinnedNote
+            editPin = true
+            NavBus.editPin = false
+        }
+    }
     var pinAsk by remember { mutableStateOf<Logged?>(null) }
     var lastDeleted by remember { mutableStateOf<Logged?>(null) }
     var undoLeft by remember { mutableIntStateOf(0) }
