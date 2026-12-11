@@ -42,7 +42,7 @@ class WidgetLabActivity : Activity() {
         val wideOnly = intent?.getBooleanExtra("wideonly", false) == true
         // His own panel as he dragged it on his home screen, then the 320x170 one,
         // so the tour can show both fits in one picture.
-        if (wideOnly) sizes = listOf(370 to 130, 320 to 170)
+        if (wideOnly) sizes = listOf(370 to 130, 370 to 76, 320 to 170)
         val d = resources.displayMetrics.density
         val scroll = ScrollView(this)
         scroll.setBackgroundColor(if (wideOnly) 0xFF101010.toInt() else 0xFF0B0F17.toInt())
@@ -180,9 +180,9 @@ class WidgetLabActivity : Activity() {
                 c.set(Calendar.MILLISECOND, 0)
                 c.timeInMillis
             }
-            db.saveTask(Task(title = "مراجعة الفواتير", dueAt = at(9, 0), repeat = "none", catId = 0))
-            db.saveTask(Task(title = "اتصال بالبنك", dueAt = at(18, 0), repeat = "none", catId = 0))
             db.saveTask(Task(title = "تسليم المشروع", dueAt = at(9, 1), repeat = "none", catId = 0))
+            db.saveTask(Task(title = "مراجعة الفواتير", dueAt = at(11, 1), repeat = "none", catId = 0))
+            db.saveTask(Task(title = "اتصال بالبنك", dueAt = at(18, 1), repeat = "none", catId = 0))
         } catch (e: Exception) {
         }
     }

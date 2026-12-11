@@ -138,8 +138,8 @@ class WidgetProvider : AppWidgetProvider() {
         }
 
 
-        // The wide shapes he is choosing between. All three keep «＋ إضافة مهمة» and غداً, and
-        // none of them shows القادم، لاحقاً or اليوم.
+        // The wide panel: one line for each thing he wrote, a red dot beside every line, and
+        // «إضافة» as the last line. The height he drags it to decides how many lines show.
         private fun buildWide(ctx: Context, wDp: Int, hDp: Int): RemoteViews {
             val rv = RemoteViews(ctx.packageName, R.layout.widget_wide)
             val prefs = Prefs(ctx)
@@ -147,7 +147,6 @@ class WidgetProvider : AppWidgetProvider() {
             val tasks = Db(ctx).tasks()
                 .filter { sameDay(it.dueAt, tomorrow) }
                 .sortedWith(compareBy({ it.done }, { it.dueAt }))
-                .take(4)
 
             val open = Intent(ctx, MainActivity::class.java)
             open.flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
@@ -158,7 +157,8 @@ class WidgetProvider : AppWidgetProvider() {
                     PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
                 )
             )
-            // The one button: it opens the writing field with tomorrow already chosen.
+            // «إضافة» is the last line of the panel: it opens the writing field with
+            // tomorrow already chosen.
             val qa = Intent(ctx, QuickAddActivity::class.java)
             qa.putExtra("day", 1)
             qa.flags = Intent.FLAG_ACTIVITY_NEW_TASK
@@ -170,63 +170,51 @@ class WidgetProvider : AppWidgetProvider() {
                 )
             )
 
-            // The note he wrote: the text itself is the button that opens its editor.
-            rv.setTextViewText(R.id.wd_head, "\u200F" + w(ctx, "غداً", "Tomorrow"))
+            // How many lines the panel has room for: his tall size holds three, and once he
+            // drags it short, one line and «إضافة» are what is left.
+            val slots = if (hDp < 90) 1 else 3
+            // The note he wrote comes first, then tomorrow's tasks, each on its own line with
+            // its own red dot.
             val note = prefs.pinnedNote.trim()
-            if (note.isEmpty()) {
-                rv.setViewVisibility(R.id.wd_note, View.GONE)
-            } else {
-                rv.setViewVisibility(R.id.wd_note, View.VISIBLE)
-                rv.setTextViewText(R.id.wd_note, "\u200F" + note)
-                val edit = Intent(ctx, EditSheetActivity::class.java)
-                edit.putExtra("note", true)
-                edit.flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
+            val lines = ArrayList<Pair<String, Long>>()
+            if (note.isNotEmpty()) lines.add(note to -1L)
+            for (t in tasks) {
+                if (lines.size < slots) lines.add(t.title to t.id)
+            }
+
+            val rowIds = intArrayOf(R.id.wd_r1, R.id.wd_r2, R.id.wd_r3)
+            val dotIds = intArrayOf(R.id.wd_d1, R.id.wd_d2, R.id.wd_d3)
+            val textIds = intArrayOf(R.id.wd_t1, R.id.wd_t2, R.id.wd_t3)
+            for (i in rowIds.indices) {
+                val line = lines.getOrNull(i)
+                if (i >= slots || line == null) {
+                    rv.setViewVisibility(rowIds[i], View.GONE)
+                    continue
+                }
+                rv.setViewVisibility(rowIds[i], View.VISIBLE)
+                rv.setViewVisibility(dotIds[i], View.VISIBLE)
+                // The leading RLM keeps the letters in their right order whatever language
+                // the launcher renders the widget in.
+                rv.setTextViewText(textIds[i], "\u200F" + line.first)
+                val target = Intent(ctx, EditSheetActivity::class.java)
+                if (line.second < 0L) target.putExtra("note", true) else target.putExtra("task", line.second)
+                // The text travels with the intent, so the box opens with the word he tapped
+                // in it even if the id does not resolve.
+                target.putExtra("title", line.first)
+                target.flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
                 rv.setOnClickPendingIntent(
-                    R.id.wd_note,
+                    rowIds[i],
                     PendingIntent.getActivity(
-                        ctx, 931, edit,
+                        ctx, 940 + i, target,
                         PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
                     )
                 )
             }
-
-            // He keeps the size he dragged the panel to, and the tasks keep coming under each
-            // other inside it, so the lines live in a scrolling list instead of being cut off.
-            try {
-                rv.setRemoteAdapter(R.id.wd_list, Intent(ctx, WideWidgetService::class.java))
-                val tpl = PendingIntent.getActivity(
-                    ctx,
-                    950,
-                    Intent(ctx, EditSheetActivity::class.java).apply {
-                        flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
-                    },
-                    PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_MUTABLE
-                )
-                rv.setPendingIntentTemplate(R.id.wd_list, tpl)
-            } catch (e: Exception) {
-                // If a launcher refuses the collection, two plain lines still draw, so the
-                // panel is never blank.
-                rv.setViewVisibility(R.id.wd_list, View.GONE)
-                val rows = intArrayOf(R.id.wdr_r1, R.id.wdr_r2)
-                for (i in rows.indices) {
-                    val t = tasks.getOrNull(i)
-                    if (t == null) {
-                        rv.setViewVisibility(rows[i], View.GONE)
-                    } else {
-                        rv.setViewVisibility(rows[i], View.VISIBLE)
-                        rv.setTextViewText(rows[i], "\u200F" + t.title)
-                        val openTask = Intent(ctx, EditSheetActivity::class.java)
-                        openTask.putExtra("task", t.id)
-                        openTask.flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
-                        rv.setOnClickPendingIntent(
-                            rows[i],
-                            PendingIntent.getActivity(
-                                ctx, 940 + i, openTask,
-                                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-                            )
-                        )
-                    }
-                }
+            if (lines.isEmpty()) {
+                // Nothing written yet: one quiet line, never an empty block.
+                rv.setViewVisibility(rowIds[0], View.VISIBLE)
+                rv.setViewVisibility(dotIds[0], View.GONE)
+                rv.setTextViewText(textIds[0], "\u200F" + w(ctx, "لا مهام هنا", "No tasks here"))
             }
             return rv
         }
@@ -262,10 +250,6 @@ class WidgetProvider : AppWidgetProvider() {
                 val ids = mgr.getAppWidgetIds(cn)
                 for (id in ids) {
                     mgr.updateAppWidget(id, build(ctx, mgr, id))
-                    try {
-                        mgr.notifyAppWidgetViewDataChanged(id, R.id.wd_list)
-                    } catch (e: Exception) {
-                    }
                 }
             } catch (e: Exception) {
             }

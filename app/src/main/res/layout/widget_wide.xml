@@ -1,7 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- The wide, short widget as he settled it: only the note he wrote, the task texts,
-     and one full-width «إضافة» button. No day name, no times, no icons on the surface;
-     tapping a text opens that item's editor, where editing and deleting live. -->
+<!-- The wide widget as he settled it: one line for each thing he wrote, a red dot beside
+     every line, and «إضافة» as the last line. No header, no times, no icons, no ×.
+     The number of lines comes from the height he drags the panel to: three at the tall
+     size, one once he shrinks it. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/wdroot"
     android:layout_width="match_parent"
@@ -9,38 +10,112 @@
     android:orientation="vertical"
     android:background="@drawable/widget_wide_bg"
     android:layoutDirection="rtl"
-    android:paddingLeft="12dp"
-    android:paddingRight="12dp"
-    android:paddingTop="12dp"
-    android:paddingBottom="4dp">
+    android:paddingLeft="14dp"
+    android:paddingRight="14dp"
+    android:paddingTop="8dp"
+    android:paddingBottom="6dp">
 
-    <!-- The section word, quiet and bold, the way his reference labels its blocks. -->
-    <TextView android:id="@+id/wd_head" android:layout_width="match_parent" android:layout_height="wrap_content"
-        android:paddingBottom="6dp" android:gravity="right" android:textDirection="rtl"
-        android:textColor="#8A94A6" android:textSize="12sp" android:textStyle="bold" />
+    <LinearLayout
+        android:id="@+id/wd_r1"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:orientation="horizontal"
+        android:layoutDirection="rtl"
+        android:gravity="center_vertical"
+        android:visibility="gone">
 
-    <!-- Shape 1: the note is just another line of text, no card behind it. -->
-    <TextView android:id="@+id/wd_note" android:layout_width="match_parent" android:layout_height="wrap_content"
-        android:paddingTop="10dp" android:paddingBottom="8dp" android:maxLines="1" android:ellipsize="end"
-        android:gravity="right" android:textDirection="rtl" android:textColor="#E6EDF3" android:textSize="16sp" android:visibility="gone" />
+        <View
+            android:id="@+id/wd_d1"
+            android:layout_width="7dp"
+            android:layout_height="7dp"
+            android:layout_marginLeft="7dp"
+            android:background="@drawable/wdot_red" />
 
-    <!-- The tasks, scrolling inside the size he chose; more tasks go under the ones there. -->
-    <ListView android:id="@+id/wd_list"
-        android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1"
-        android:layout_marginTop="4dp"
-        android:divider="@null" android:dividerHeight="0dp" android:scrollbars="none" />
+        <TextView
+            android:id="@+id/wd_t1"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:gravity="right"
+            android:textDirection="rtl"
+            android:textColor="#E6EDF3"
+            android:textSize="16sp"
+            android:maxLines="1"
+            android:ellipsize="end" />
+    </LinearLayout>
 
-    <!-- Fallback rows, used only if the scrolling list cannot be attached. -->
-    <TextView android:id="@+id/wdr_r1" android:layout_width="match_parent" android:layout_height="wrap_content"
-        android:paddingTop="8dp" android:paddingBottom="8dp" android:maxLines="1" android:ellipsize="end"
-        android:gravity="right" android:textDirection="rtl" android:textColor="#E6EDF3" android:textSize="16sp" android:visibility="gone" />
+    <LinearLayout
+        android:id="@+id/wd_r2"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:orientation="horizontal"
+        android:layoutDirection="rtl"
+        android:gravity="center_vertical"
+        android:visibility="gone">
 
-    <TextView android:id="@+id/wdr_r2" android:layout_width="match_parent" android:layout_height="wrap_content"
-        android:paddingTop="8dp" android:paddingBottom="8dp" android:maxLines="1" android:ellipsize="end"
-        android:gravity="right" android:textDirection="rtl" android:textColor="#E6EDF3" android:textSize="16sp" android:visibility="gone" />
+        <View
+            android:id="@+id/wd_d2"
+            android:layout_width="7dp"
+            android:layout_height="7dp"
+            android:layout_marginLeft="7dp"
+            android:background="@drawable/wdot_red" />
 
-    <TextView android:id="@+id/wd_add" android:layout_width="match_parent" android:layout_height="wrap_content"
-        android:layout_marginTop="6dp" android:background="@drawable/wbtn" android:gravity="center"
-        android:paddingTop="8dp" android:paddingBottom="8dp" android:text="إضافة" android:textColor="#FFFFFF"
-        android:textSize="15sp" android:textStyle="bold" android:textDirection="rtl" />
+        <TextView
+            android:id="@+id/wd_t2"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:gravity="right"
+            android:textDirection="rtl"
+            android:textColor="#E6EDF3"
+            android:textSize="16sp"
+            android:maxLines="1"
+            android:ellipsize="end" />
+    </LinearLayout>
+
+    <LinearLayout
+        android:id="@+id/wd_r3"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:orientation="horizontal"
+        android:layoutDirection="rtl"
+        android:gravity="center_vertical"
+        android:visibility="gone">
+
+        <View
+            android:id="@+id/wd_d3"
+            android:layout_width="7dp"
+            android:layout_height="7dp"
+            android:layout_marginLeft="7dp"
+            android:background="@drawable/wdot_red" />
+
+        <TextView
+            android:id="@+id/wd_t3"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:gravity="right"
+            android:textDirection="rtl"
+            android:textColor="#E6EDF3"
+            android:textSize="16sp"
+            android:maxLines="1"
+            android:ellipsize="end" />
+    </LinearLayout>
+
+    <!-- The last line of the panel: adding without a big button eating the height. -->
+    <TextView
+        android:id="@+id/wd_add"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:paddingTop="2dp"
+        android:paddingBottom="2dp"
+        android:gravity="right"
+        android:textDirection="rtl"
+        android:text="إضافة"
+        android:textColor="#5A82FF"
+        android:textSize="15sp"
+        android:textStyle="bold" />
 </LinearLayout>
