@@ -246,13 +246,13 @@ shot 08i-widget-home
 echo "-- fill tomorrow with more tasks than the panel can hold"
 for i in 1 2 3 4 5 6; do
   adb shell am start -n $PKG/.QuickAddActivity --ei day 1 >/dev/null 2>&1
-  sleep 4
+  sleep 7
   adb shell input text "Task$i" >/dev/null 2>&1
-  sleep 1
-  tapfast "حفظ" || echo "SKIP save $i"
+  sleep 2
+  taptext "حفظ" || echo "SKIP save $i"
   sleep 2
 done
-adb shell input keyevent KEYCODE_HOME >/dev/null 2>&1; sleep 3
+sleep 2
 shot 08i3-widget-full
 echo "-- scroll inside the widget: the lines must move, «إضافة» must stay put"
 adb shell input swipe $((SW / 2)) $((SH * 26 / 100)) $((SW / 2)) $((SH * 14 / 100)) 500
