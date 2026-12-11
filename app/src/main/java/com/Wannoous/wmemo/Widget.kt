@@ -217,7 +217,9 @@ class WidgetProvider : AppWidgetProvider() {
             // Whole rows only: the list is given an exact height that is a multiple of the row
             // height, so the panel never shows half a row cut off at its bottom edge.
             val rowPx = 28
-            val capacity = (((hDp - 6 - 4 - 24) / rowPx).coerceAtLeast(1)).coerceAtMost(6)
+            // He wants two tasks and «إضافة», not a panel that keeps filling with rows. Two
+            // is the ceiling; anything past that scrolls inside the panel.
+            val capacity = (((hDp - 6 - 4 - 24) / rowPx).coerceAtLeast(1)).coerceAtMost(2)
             if (items.size <= capacity) {
                 // Everything fits: plain rows and «إضافة» right under the last one, so a short
                 // list never leaves a hole above the footer.
