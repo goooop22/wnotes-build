@@ -1,6 +1,8 @@
 package com.Wannoous.wmemo
 
 import android.app.AlarmManager
+import android.appwidget.AppWidgetManager
+import android.content.ComponentName
 import android.content.ContentValues
 import android.content.Intent
 import android.net.Uri
@@ -47,6 +49,7 @@ import androidx.compose.material.icons.filled.Restore
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Timer
 import androidx.compose.material.icons.filled.Warning
+import androidx.compose.material.icons.filled.Widgets
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.OutlinedTextField
@@ -178,12 +181,78 @@ fun SettingsScreen(
                 Spacer(Modifier.height(9.dp))
                 SettingRow(Icons.Filled.Notifications, s("السماح بقراءة الإشعارات", "Allow reading notifications"), s("من إعدادات أندرويد مرة واحدة", "Once, from Android settings"), tint = Amber, onClick = { nav(Dest.NotifAccess) })
             }
+            Spacer(Modifier.height(9.dp))
+            WidgetPinRow()
 
             Spacer(Modifier.height(16.dp))
             SettingRow(Icons.Filled.Person, s("عن المطور", "About the developer"), s("@Wannoous وروابط التواصل", "@Wannoous and social links"), tint = Blue, onClick = { nav(Dest.Dev) })
             Spacer(Modifier.height(30.dp))
         }
     }
+}
+
+/**
+ * The one control that puts the widget on the home screen from inside the app, so he never
+ * has to hunt for it in the launcher: it opens the system's own widget sheet, the same one a
+ * long press on the home screen opens. A launcher that cannot do that gets a one-line
+ * instruction under the row instead of nothing happening.
+ */
+@Composable
+private fun WidgetPinRow() {
+    val ctx = LocalContext.current
+    var note by remember { mutableStateOf<String?>(null) }
+    val supported = remember {
+        try {
+            AppWidgetManager.getInstance(ctx).isRequestPinAppWidgetSupported
+        } catch (e: Exception) {
+            false
+        }
+    }
+    val ask = {
+        val asked = if (!supported) {
+            false
+        } else {
+            try {
+                AppWidgetManager.getInstance(ctx).requestPinAppWidget(
+                    ComponentName(ctx, WidgetProvider::class.java),
+                    null,
+                    null
+                )
+            } catch (e: Exception) {
+                false
+            }
+        }
+        if (!asked) {
+            note = s(
+                "اللانشر مش بيدعم الإضافة من جوه التطبيق. اضغط مطولاً على الشاشة الرئيسية واختار الودجت.",
+                "This launcher cannot add a widget from inside an app. Long-press the home screen and pick the widget."
+            )
+        }
+    }
+    SettingRow(
+        Icons.Filled.Widgets,
+        s("الودجت", "Widget"),
+        note,
+        tint = Blue,
+        onClick = { ask() },
+        trailing = {
+            Box(
+                modifier = Modifier
+                    .height(32.dp)
+                    .background(Blue, RoundedCornerShape(50))
+                    .clickable { ask() }
+                    .padding(horizontal = 15.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(
+                    s("إضافة", "Add"),
+                    fontSize = 12.5.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = Color.White
+                )
+            }
+        }
+    )
 }
 
 /**

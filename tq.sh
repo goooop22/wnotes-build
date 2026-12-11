@@ -196,6 +196,20 @@ sleep 8
 shot 08-settings-landed
 top "C settings row"
 
+echo "== C2: the widget row at the end of the notifications section"
+restart_revoked
+t $GEARX $GEARY; sleep 3
+adb shell input swipe $((SW / 2)) $((SH * 78 / 100)) $((SW / 2)) $((SH * 30 / 100)) 400
+sleep 2
+shot 08b-widget-row
+dumpall
+echo "-- the row must open the system's own widget sheet"
+tapfind "إضافة" 1 || echo "SKIP widget add"
+sleep 5
+shot 08c-widget-pin
+top "C2 widget pin"
+adb shell input keyevent 4 >/dev/null 2>&1; sleep 2
+
 echo "== D: the weekday block in three shapes, one pref each"
 for STYLE in 1 2 3; do
   adb root >/dev/null 2>&1; adb wait-for-device; sleep 2
