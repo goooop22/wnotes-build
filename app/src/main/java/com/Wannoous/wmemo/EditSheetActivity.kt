@@ -9,7 +9,6 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -17,7 +16,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.OutlinedTextField
@@ -151,14 +149,14 @@ private fun EditSheet(taskId: Long, isNote: Boolean, onClose: () -> Unit) {
         Column(
             Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 34.dp)
+                .padding(horizontal = 16.dp)
                 .clip(RoundedCornerShape(24.dp))
                 .background(card)
                 .clickable(
                     interactionSource = remember { MutableInteractionSource() },
                     indication = null
                 ) { }
-                .padding(horizontal = 20.dp, vertical = 20.dp)
+                .padding(horizontal = 22.dp, vertical = 22.dp)
         ) {
             if (gone) {
                 Row(
@@ -198,76 +196,63 @@ private fun EditSheet(taskId: Long, isNote: Boolean, onClose: () -> Unit) {
                         .fillMaxWidth()
                         .focusRequester(focus)
                 )
-                // His shape: «إلغاء» outlined and «حفظ» filled side by side, and «حذف» in its
-                // own red box centred under them, on its own.
+                // The shape he picked: «حفظ» full width on top, then «إلغاء» and «حذف»
+                // side by side under it, all pill shaped.
+                Box(
+                    Modifier
+                        .fillMaxWidth()
+                        .padding(top = 16.dp)
+                        .height(66.dp)
+                        .clip(RoundedCornerShape(33.dp))
+                        .background(if (blank) Blue.copy(alpha = 0.45f) else Blue)
+                        .clickable { if (!blank) save() },
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        s("حفظ", "Save"),
+                        fontSize = 15.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = Color.White
+                    )
+                }
                 Row(
                     Modifier
                         .fillMaxWidth()
-                        .padding(top = 12.dp),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        .padding(top = 16.dp),
+                    horizontalArrangement = Arrangement.spacedBy(18.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Box(
                         Modifier
                             .weight(1f)
-                            .height(44.dp)
-                            .clip(RoundedCornerShape(22.dp))
-                            .border(1.5.dp, Line, RoundedCornerShape(22.dp))
-                            .clickable { onClose() },
+                            .height(66.dp)
+                            .clip(RoundedCornerShape(33.dp))
+                            .border(1.5.dp, RedInk.copy(alpha = 0.55f), RoundedCornerShape(33.dp))
+                            .clickable { del() },
                         contentAlignment = Alignment.Center
                     ) {
                         Text(
-                            s("إلغاء", "Cancel"),
-                            fontSize = 13.sp,
+                            s("حذف", "Delete"),
+                            fontSize = 14.sp,
                             fontWeight = FontWeight.SemiBold,
-                            color = grey
+                            color = RedInk
                         )
                     }
                     Box(
                         Modifier
                             .weight(1f)
-                            .height(44.dp)
-                            .clip(RoundedCornerShape(22.dp))
-                            .background(if (blank) Blue.copy(alpha = 0.45f) else Blue)
-                            .clickable { if (!blank) save() },
+                            .height(66.dp)
+                            .clip(RoundedCornerShape(33.dp))
+                            .border(1.5.dp, Line, RoundedCornerShape(33.dp))
+                            .clickable { onClose() },
                         contentAlignment = Alignment.Center
                     ) {
                         Text(
-                            s("حفظ", "Save"),
-                            fontSize = 13.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = Color.White
+                            s("إلغاء", "Cancel"),
+                            fontSize = 14.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = grey
                         )
-                    }
-                }
-                // The delete box is exactly the size of «حفظ» and «إلغاء»: same height, and
-                // half the row minus the gap, so the three read as one set.
-                BoxWithConstraints(
-                    Modifier
-                        .fillMaxWidth()
-                        .padding(top = 12.dp)
-                ) {
-                    val half = (maxWidth - 12.dp) / 2
-                    Row(
-                        Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.Center
-                    ) {
-                        Box(
-                            Modifier
-                                .width(half)
-                                .height(44.dp)
-                                .clip(RoundedCornerShape(22.dp))
-                                .border(1.5.dp, RedInk.copy(alpha = 0.55f), RoundedCornerShape(22.dp))
-                                .clickable { del() },
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Text(
-                                s("حذف", "Delete"),
-                                fontSize = 13.sp,
-                                fontWeight = FontWeight.SemiBold,
-                                color = RedInk
-                            )
-                        }
                     }
                 }
             }

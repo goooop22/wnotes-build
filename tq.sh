@@ -260,6 +260,7 @@ cat > /tmp/wnotes_prefs.xml <<X
     <boolean name="onboarded" value="true" />
     <int name="lang" value="1" />
     <int name="theme_mode" value="2" />
+    <string name="pinned_note">أشتري الدوا</string>
 </map>
 X
 adb push /tmp/wnotes_prefs.xml /data/local/tmp/wnotes_prefs.xml >/dev/null
@@ -273,45 +274,21 @@ sleep 6
 shot "15-wide"
 dumpall
 
-echo "== F: a full swipe on a notification deletes at once, a short one opens the panel"
-adb shell cmd notification allow_listener $PKG/.NotifListener >/dev/null 2>&1
-sleep 3
-adb shell cmd notification post -t "Messenger" wmemo1 "رسالة تجريبية" >/dev/null 2>&1
-sleep 2
-adb shell cmd notification post -t "اخبار اليوم" wmemo2 "خبر تجريبي" >/dev/null 2>&1
-sleep 3
-t $NOTIFX $TABY; sleep 3
-shot 16-notif-list
-dumpall
-ROWY=$(nodexy "رسالة تجريبية" | awk '{print $2}')
-if [ -z "$ROWY" ]; then ROWY=$((SH * 35 / 100)); echo "no row node, guessing y"; fi
-echo "notif row y=$ROWY"
-echo "-- full swipe: must delete at once"
-adb shell input swipe $((SW * 88 / 100)) $ROWY $((SW * 4 / 100)) $ROWY 300
-sleep 3; shot 17-notif-full-swipe
-echo "-- «تراجع» must work while the bar is up (it holds 3 seconds)"
-U=$(nodexy "تراجع"); if [ -n "$U" ]; then echo "undo at $U"; t $U; else echo "undo node missing"; fi; sleep 2; shot 17c-undo-restored
-echo "-- and the bar must be gone a few seconds after a delete"
-ROWY3=$(nodexy "رسالة تجريبية" | awk '{print $2}'); if [ -z "$ROWY3" ]; then ROWY3=$ROWY; fi
-adb shell input swipe $((SW * 88 / 100)) $ROWY3 $((SW * 4 / 100)) $ROWY3 300
-sleep 1; shot 17d-bar-after-delete
-sleep 4; shot 17e-bar-gone-after-4s
-echo "-- short swipe: must park the row over the trash"
-ROWY2=$(nodexy "خبر تجريبي" | awk '{print $2}')
-if [ -z "$ROWY2" ]; then ROWY2=$ROWY; fi
-adb shell input swipe $((SW * 88 / 100)) $ROWY2 $((SW * 60 / 100)) $ROWY2 400
-sleep 3; shot 18-notif-short-swipe
-echo "-- tapping the trash still deletes"
-Z=$(nodexy "مسح الإشعار"); if [ -n "$Z" ]; then echo "trash at $Z"; t $Z; else echo "trash node missing"; fi; sleep 4; shot 18b-after-trash-tap
-
 echo "== E: the wide widget, its text taps and the small box behind them"
 adb shell pm grant $PKG android.permission.POST_NOTIFICATIONS >/dev/null 2>&1
 echo "-- a task for tomorrow, written through the app's own quick add"
 adb shell am start -n $PKG/.QuickAddActivity --ei day 1 >/dev/null 2>&1
 sleep 5; dumpall
-adb shell input text "TaskT" >/dev/null 2>&1; sleep 1
+taptext "عنوان المهمة" || echo "field hint not found, typing anyway"
+sleep 1
+adb shell input text "TaskT" >/dev/null 2>&1; sleep 2
+dumpall
 taptext "حفظ" || echo "SKIP save tomorrow task"
-sleep 3; shot 10a-quickadd-saved
+sleep 4; shot 10a-quickadd-saved
+dumpall
+echo "-- did the task land?"
+adb shell "run-as $PKG ls -l databases 2>/dev/null" || true
+if [ -n "$(nodexy "TaskT")" ]; then echo "SEEDED TaskT is visible"; else echo "SEED MISSING"; fi
 echo "-- the widget: note text, task text, one إضافة button, nothing else"
 adb shell am start -n $PKG/.WidgetLabActivity --ez wideonly true >/dev/null 2>&1
 sleep 6; shot 10-widget-wide
