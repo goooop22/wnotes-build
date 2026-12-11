@@ -39,10 +39,12 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Backup
 import androidx.compose.material.icons.filled.Notifications
+import androidx.compose.material.icons.filled.Palette
 import androidx.compose.material.icons.filled.NotificationsActive
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.BatteryAlert
 import androidx.compose.material.icons.filled.Category
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.CloudDone
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Restore
@@ -100,8 +102,6 @@ import androidx.compose.ui.zIndex
 fun SettingsScreen(
     db: Db,
     prefs: Prefs,
-    themeMode: Int,
-    onTheme: (Int) -> Unit,
     fontPct: Int,
     onFontPct: (Int) -> Unit,
     langMode: Int,
@@ -132,17 +132,7 @@ fun SettingsScreen(
         ) {
             Spacer(Modifier.height(16.dp))
             Text(s("المظهر", "Appearance"), fontSize = 11.5.sp, fontWeight = FontWeight.Bold, color = Grey2, modifier = Modifier.padding(start = 6.dp, bottom = 6.dp))
-            SegRow(listOf(s("زي النظام", "System"), s("فاتح", "Light"), s("داكن", "Dark")), themeMode) { onTheme(it) }
-            Text(
-                when (themeMode) {
-                    1 -> s("التطبيق فاتح دائمًا.", "The app is always light.")
-                    2 -> s("التطبيق داكن دائمًا.", "The app is always dark.")
-                    else -> s("التطبيق يتبع وضع الهاتف.", "The app follows the phone theme.")
-                },
-                fontSize = 11.sp,
-                color = Grey2,
-                modifier = Modifier.padding(start = 6.dp, top = 6.dp)
-            )
+            SettingRow(Icons.Filled.Palette, s("المظهر", "Appearance"), s("اللون والوضع الداكن والأسود", "Colour, dark and true black"), tint = Purple, onClick = { nav(Dest.Appearance) })
 
             Spacer(Modifier.height(16.dp))
             Text(
@@ -186,6 +176,87 @@ fun SettingsScreen(
 
             Spacer(Modifier.height(16.dp))
             SettingRow(Icons.Filled.Person, s("عن المطور", "About the developer"), s("@Wannoous وروابط التواصل", "@Wannoous and social links"), tint = Blue, onClick = { nav(Dest.Dev) })
+            Spacer(Modifier.height(30.dp))
+        }
+    }
+}
+
+/**
+ * «المظهر»: its own page, because the theme and the colour are the two things he changes
+ * together. Each choice applies the moment it is tapped, all the way through the app.
+ */
+@Composable
+fun AppearanceScreen(
+    themeMode: Int,
+    onTheme: (Int) -> Unit,
+    accent: Int,
+    onAccent: (Int) -> Unit,
+    onBack: () -> Unit
+) {
+    val black = themeMode == 3
+    Column(Modifier.fillMaxSize()) {
+        TopBackBar(s("المظهر", "Appearance"), onBack)
+        Column(
+            Modifier
+                .fillMaxSize()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 16.dp)
+        ) {
+            Spacer(Modifier.height(16.dp))
+            Text(s("الوضع", "Mode"), fontSize = 11.5.sp, fontWeight = FontWeight.Bold, color = Grey2, modifier = Modifier.padding(start = 6.dp, bottom = 6.dp))
+            SegRow(
+                listOf(s("النظام", "System"), s("فاتح", "Light"), s("داكن", "Dark"), s("أسود", "Black")),
+                themeMode.coerceIn(0, 3)
+            ) { onTheme(it) }
+            Text(
+                when (themeMode) {
+                    1 -> s("التطبيق فاتح دائمًا.", "The app is always light.")
+                    2 -> s("التطبيق داكن دائمًا.", "The app is always dark.")
+                    3 -> s("أسود كامل، لشاشات الأوموليد.", "True black, for OLED screens.")
+                    else -> s("التطبيق يتبع وضع الهاتف.", "The app follows the phone theme.")
+                },
+                fontSize = 11.sp,
+                color = Grey2,
+                modifier = Modifier.padding(start = 6.dp, top = 6.dp)
+            )
+
+            Spacer(Modifier.height(20.dp))
+            Text(s("اللون", "Colour"), fontSize = 11.5.sp, fontWeight = FontWeight.Bold, color = Grey2, modifier = Modifier.padding(start = 6.dp, bottom = 6.dp))
+            Surface(shape = RoundedCornerShape(16.dp), color = Card, shadowElevation = 1.dp) {
+                Row(
+                    Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 12.dp, vertical = 14.dp),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    accentSwatches(black).forEachIndexed { i, c ->
+                        Box(
+                            modifier = Modifier
+                                .size(38.dp)
+                                .clip(CircleShape)
+                                .background(c)
+                                .clickable { onAccent(i) },
+                            contentAlignment = Alignment.Center
+                        ) {
+                            if (i == accent) {
+                                Icon(
+                                    Icons.Filled.Check,
+                                    contentDescription = null,
+                                    tint = Color.White,
+                                    modifier = Modifier.size(20.dp)
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+            Text(
+                s("اللون بيتطبق على كل التطبيق فورًا.", "The colour applies across the app at once."),
+                fontSize = 11.sp,
+                color = Grey2,
+                modifier = Modifier.padding(start = 6.dp, top = 6.dp)
+            )
             Spacer(Modifier.height(30.dp))
         }
     }

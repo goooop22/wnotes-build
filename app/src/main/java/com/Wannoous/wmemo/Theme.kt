@@ -98,6 +98,95 @@ val DarkPal = WPal(
     hlActive = Color(0xFF6B5410)
 )
 
+// True black for an OLED panel: the background is pure #000000 so the pixels switch off,
+// and the cards sit just above it so the surface still reads as a card and never as a hole.
+val BlackPal = WPal(
+    blue = Color(0xFF6C8DFF),
+    blueSoft = Color(0xFF151B2E),
+    bg = Color(0xFF000000),
+    card = Color(0xFF0B0B0D),
+    card2 = Color(0xFF151518),
+    ink = Color(0xFFF2F5FA),
+    ink2 = Color(0xFFC9D1DE),
+    grey = Color(0xFF9AA4B5),
+    grey2 = Color(0xFF7E8798),
+    line = Color(0xFF1A1A1E),
+    line2 = Color(0xFF2E2E35),
+    redInk = Color(0xFFFF8A80),
+    redBg = Color(0xFF1F0E10),
+    redSolid = Color(0xFFB03131),
+    green = Color(0xFF4FD08A),
+    amber = Color(0xFFF0B840),
+    purple = Color(0xFFA78BFF),
+    warnBg = Color(0xFF20190A),
+    warnInk = Color(0xFFF2CE86),
+    warnIcon = Color(0xFFE5B45C),
+    chipInk = Color(0xFFAEB7C6),
+    trackOff = Color(0xFF17171B),
+    hl = Color(0xFF3A2F0A),
+    hlActive = Color(0xFF54440C)
+)
+
+// The colour he can pick for the app: 0 is the app's own blue, then the rest. Each has the
+// accent and the soft tint that goes behind it, per background kind.
+private val accentDark = listOf(
+    0xFF5A82FF.toInt() to 0xFF1B2440.toInt(),
+    0xFF3ECF8E.toInt() to 0xFF10302A.toInt(),
+    0xFFA78BFF.toInt() to 0xFF221C38.toInt(),
+    0xFFF0B840.toInt() to 0xFF2C2312.toInt(),
+    0xFFFF7A9A.toInt() to 0xFF321A22.toInt()
+)
+private val accentBlack = listOf(
+    0xFF6C8DFF.toInt() to 0xFF151B2E.toInt(),
+    0xFF3ECF8E.toInt() to 0xFF0C2420.toInt(),
+    0xFFA78BFF.toInt() to 0xFF1B1630.toInt(),
+    0xFFF0B840.toInt() to 0xFF241C0D.toInt(),
+    0xFFFF7A9A.toInt() to 0xFF2A151C.toInt()
+)
+private val accentLight = listOf(
+    0xFF2F5BE0.toInt() to 0xFFE8EDFD.toInt(),
+    0xFF12A150.toInt() to 0xFFE4F5EC.toInt(),
+    0xFF7C5CE0.toInt() to 0xFFEDE8FC.toInt(),
+    0xFFB07A00.toInt() to 0xFFFAF0DA.toInt(),
+    0xFFD6456B.toInt() to 0xFFFBE7EC.toInt()
+)
+
+/** The palette for a mode: 0 follows the phone, 1 light, 2 dark, 3 true black. */
+fun palFor(mode: Int, systemDark: Boolean): WPal = when (mode) {
+    1 -> LightPal
+    2 -> DarkPal
+    3 -> BlackPal
+    else -> if (systemDark) DarkPal else LightPal
+}
+
+/** The same palette with the accent he picked swapped in, so the choice applies everywhere. */
+fun WPal.withAccent(accent: Int, black: Boolean): WPal {
+    val light = this === LightPal
+    val table = when {
+        light -> accentLight
+        black -> accentBlack
+        else -> accentDark
+    }
+    val pair = table[accent.coerceIn(0, table.lastIndex)]
+    return WPal(
+        blue = Color(pair.first),
+        blueSoft = Color(pair.second),
+        bg = bg, card = card, card2 = card2, ink = ink, ink2 = ink2, grey = grey, grey2 = grey2,
+        line = line, line2 = line2, redInk = redInk, redBg = redBg, redSolid = redSolid,
+        green = green, amber = amber, purple = purple, warnBg = warnBg, warnInk = warnInk,
+        warnIcon = warnIcon, chipInk = chipInk, trackOff = trackOff, hl = hl, hlActive = hlActive
+    )
+}
+
+/** The accent colours to show in the picker, as (dark, light) pairs. */
+fun accentSwatches(black: Boolean): List<Color> {
+    val table = when {
+        black -> accentBlack
+        else -> accentDark
+    }
+    return table.map { Color(it.first) }
+}
+
 val LocalWPal = staticCompositionLocalOf { LightPal }
 val LocalDark = staticCompositionLocalOf { false }
 
@@ -274,16 +363,27 @@ private val typo = Typography(
 )
 
 @Composable
-fun WNotesTheme(dark: Boolean, content: @Composable () -> Unit) {
-    val pal = if (dark) DarkPal else LightPal
-    CompositionLocalProvider(LocalWPal provides pal, LocalDark provides dark) {
+fun WNotesTheme(dark: Boolean, black: Boolean = false, accent: Int = 0, content: @Composable () -> Unit) {
+    val base = if (dark) (if (black) BlackPal else DarkPal) else LightPal
+    val pal = if (accent == 0) base else base.withAccent(accent, black)
+    CompositionLocalProvider(
+        LocalWPal provides pal,
+        LocalDark provides dark,
+        LocalBlack provides black
+    ) {
         MaterialTheme(colorScheme = schemeOf(pal, dark), typography = typo, content = content)
     }
 }
 
+/** True black is dark too, so everything that asks "is it dark" keeps working. */
+val LocalBlack = staticCompositionLocalOf { false }
+
 fun isDarkNow(ctx: Context): Boolean = when (Prefs(ctx).themeMode) {
     1 -> false
     2 -> true
+    3 -> true
     else -> (ctx.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) ==
         Configuration.UI_MODE_NIGHT_YES
 }
+
+fun isBlackNow(ctx: Context): Boolean = Prefs(ctx).themeMode == 3

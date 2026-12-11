@@ -47,7 +47,7 @@ class QuickAddActivity : ComponentActivity() {
         val prefs = Prefs(this)
         val dark = isSystemInDarkThemeCompat()
         setContent {
-            WNotesTheme(dark) {
+            WNotesTheme(dark, isBlackNow(this), prefs.accent) {
                 CompositionLocalProvider(
                     LocalLayoutDirection provides
                         if (resolveLang(prefs.lang) == "en") LayoutDirection.Ltr else LayoutDirection.Rtl
@@ -75,7 +75,6 @@ class QuickAddActivity : ComponentActivity() {
 private fun QuickAddCard(dayOffset: Int = 0, onClose: () -> Unit) {
     val ctx = LocalContext.current
     var title by remember { mutableStateOf("") }
-    var completed by remember { mutableStateOf(false) }
     var err by remember { mutableStateOf(false) }
     val focus = remember { FocusRequester() }
     val card = Card
@@ -132,41 +131,6 @@ private fun QuickAddCard(dayOffset: Int = 0, onClose: () -> Unit) {
                     modifier = Modifier.padding(start = 4.dp, top = 4.dp)
                 )
             }
-            Row(
-                Modifier
-                    .fillMaxWidth()
-                    .padding(top = 12.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Box(
-                    Modifier
-                        .clip(RoundedCornerShape(50))
-                        .background(if (completed) BlueSoft else Card2)
-                        .clickable { completed = !completed }
-                        .padding(horizontal = 14.dp, vertical = 8.dp)
-                ) {
-                    Text(
-                        s("مكتملة", "Completed"),
-                        fontSize = 12.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        color = if (completed) Blue else grey
-                    )
-                }
-                Spacer(Modifier.width(10.dp))
-                Box(
-                    Modifier
-                        .clip(RoundedCornerShape(50))
-                        .background(Card2)
-                        .padding(horizontal = 14.dp, vertical = 8.dp)
-                ) {
-                    Text(
-                        if (dayOffset == 1) s("غداً", "Tomorrow") else s("اليوم", "Today"),
-                        fontSize = 12.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        color = ink
-                    )
-                }
-            }
             Spacer(Modifier.height(14.dp))
             Row(
                 Modifier.fillMaxWidth(),
@@ -195,7 +159,7 @@ private fun QuickAddCard(dayOffset: Int = 0, onClose: () -> Unit) {
                                         title = t,
                                         dueAt = if (dayOffset == 0) System.currentTimeMillis()
                                         else addDays(System.currentTimeMillis(), dayOffset),
-                                        done = completed
+                                        done = false
                                     )
                                 )
                                 WidgetProvider.refreshAll(ctx)

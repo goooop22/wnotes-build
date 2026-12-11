@@ -18,9 +18,15 @@ class Prefs(ctx: Context) {
         get() = sp.getInt("lang", 0).coerceIn(0, 2)
         set(v) { sp.edit().putInt("lang", v.coerceIn(0, 2)).apply() }
 
+    /** 0 follows the phone, 1 light, 2 dark, 3 true black. */
     var themeMode: Int
-        get() = sp.getInt("theme_mode", 0)
-        set(v) { sp.edit().putInt("theme_mode", v).apply() }
+        get() = sp.getInt("theme_mode", 0).coerceIn(0, 3)
+        set(v) { sp.edit().putInt("theme_mode", v.coerceIn(0, 3)).apply() }
+
+    /** Which accent colour he picked: 0 is the app's own blue. */
+    var accent: Int
+        get() = sp.getInt("accent", 0).coerceIn(0, 4)
+        set(v) { sp.edit().putInt("accent", v.coerceIn(0, 4)).apply() }
 
 
     // Text scale in percent, 85..130. The four old steps map to the nearest percentage

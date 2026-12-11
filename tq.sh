@@ -210,6 +210,26 @@ shot 08c-widget-pin
 top "C2 widget pin"
 adb shell input keyevent 4 >/dev/null 2>&1; sleep 2
 
+echo "== C3: the appearance page, true black, and the main screens in it"
+restart_revoked
+tapfind "الإعدادات" 0 || t $GEARX $((SH * 6 / 100)); sleep 3
+tapfind "اللون والوضع" 1 || echo "SKIP appearance row"
+sleep 3
+shot 08d-appearance
+dumpall
+tapfind "أسود" 0 || echo "SKIP black chip"
+sleep 3
+shot 08e-black-appearance
+adb shell input keyevent 4 >/dev/null 2>&1; sleep 2
+adb shell input keyevent 4 >/dev/null 2>&1; sleep 2
+t $TASKSX $TABY; sleep 2
+shot 08f-black-tasks
+t $NOTESX $TABY; sleep 2
+shot 08g-black-notes
+t $NOTIFX $TABY; sleep 2
+shot 08h-black-notifs
+adb shell input keyevent 4 >/dev/null 2>&1; sleep 1
+
 echo "== D: the weekday block in three shapes, one pref each"
 for STYLE in 1 2 3; do
   adb root >/dev/null 2>&1; adb wait-for-device; sleep 2

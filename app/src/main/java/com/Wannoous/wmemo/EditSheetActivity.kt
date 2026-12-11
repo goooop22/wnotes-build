@@ -54,7 +54,7 @@ class EditSheetActivity : ComponentActivity() {
         val isNote = intent?.getBooleanExtra("note", false) ?: false
         val dark = isDarkNow(this)
         setContent {
-            WNotesTheme(dark) {
+            WNotesTheme(dark, isBlackNow(this), prefs.accent) {
                 CompositionLocalProvider(
                     LocalLayoutDirection provides
                         if (isEn()) LayoutDirection.Ltr else LayoutDirection.Rtl

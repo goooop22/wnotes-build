@@ -118,28 +118,35 @@ fun AppRoot() {
     val ctx = LocalContext.current
     val prefs = remember { Prefs(ctx) }
     var themeMode by remember { mutableIntStateOf(prefs.themeMode) }
+    var accent by remember { mutableIntStateOf(prefs.accent) }
     var fontPct by remember { mutableIntStateOf(prefs.fontPct) }
     var langMode by remember { mutableIntStateOf(prefs.lang) }
     val resolvedLang = resolveLang(langMode)
     if (uiLang.value != resolvedLang) uiLang.value = resolvedLang
     val dark = when (themeMode) {
         1 -> false
-        2 -> true
+        2, 3 -> true
         else -> isSystemInDarkTheme()
     }
+    val black = themeMode == 3
     val view = LocalView.current
-    LaunchedEffect(dark) {
+    LaunchedEffect(dark, black) {
         val win = (ctx as? Activity)?.window ?: return@LaunchedEffect
-        win.setBackgroundDrawable(ColorDrawable(if (dark) 0xFF0D1117.toInt() else 0xFFF4F6FB.toInt()))
-        win.statusBarColor = if (dark) 0xFF0D1117.toInt() else 0xFFF4F6FB.toInt()
-        win.navigationBarColor = if (dark) 0xFF0D1117.toInt() else 0xFFFFFFFF.toInt()
+        val bg = when {
+            black -> 0xFF000000.toInt()
+            dark -> 0xFF0D1117.toInt()
+            else -> 0xFFF4F6FB.toInt()
+        }
+        win.setBackgroundDrawable(ColorDrawable(bg))
+        win.statusBarColor = bg
+        win.navigationBarColor = bg
         val c = WindowCompat.getInsetsController(win, view)
         c.isAppearanceLightStatusBars = !dark
         c.isAppearanceLightNavigationBars = !dark
     }
     val base = LocalDensity.current
     val scale = fontPct / 100f
-    WNotesTheme(dark) {
+    WNotesTheme(dark, black, accent) {
         CompositionLocalProvider(
             LocalLayoutDirection provides if (resolvedLang == "en") LayoutDirection.Ltr else LayoutDirection.Rtl
         ) {
@@ -152,6 +159,11 @@ fun AppRoot() {
                         themeMode = mode
                         prefs.themeMode = mode
                         WidgetProvider.refreshAll(ctx)
+                    },
+                    accent = accent,
+                    onAccent = { a ->
+                        accent = a
+                        prefs.accent = a
                     },
                     fontPct = fontPct,
                     onFontPct = { pct ->
@@ -176,6 +188,8 @@ fun AppRoot() {
 fun AppContent(
     themeMode: Int,
     onTheme: (Int) -> Unit,
+    accent: Int,
+    onAccent: (Int) -> Unit,
     fontPct: Int,
     onFontPct: (Int) -> Unit,
     langMode: Int,
@@ -245,7 +259,8 @@ fun AppContent(
         Dest.Cats -> CatsScreen(db, back) { bump() }
         Dest.LogSettings -> LogSettingsScreen(prefs, back)
         Dest.Backup -> BackupScreen(db, prefs, back)
-        Dest.Settings -> SettingsScreen(db, prefs, themeMode, onTheme, fontPct, onFontPct, langMode, onLang, back, go)
+        Dest.Settings -> SettingsScreen(db, prefs, fontPct, onFontPct, langMode, onLang, back, go)
+        Dest.Appearance -> AppearanceScreen(themeMode, onTheme, accent, onAccent, back)
         Dest.AppOrder -> AppOrderScreen(prefs, back) { bump() }
         is Dest.NotifDetail -> NotifDetailScreen(d.id, back)
         Dest.NotifAccess -> NotifAccessScreen(back)
