@@ -4,6 +4,7 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
@@ -13,6 +14,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -184,6 +186,18 @@ private fun EditSheet(taskId: Long, isNote: Boolean, onClose: () -> Unit) {
                     }
                 }
             } else {
+                // The × in the corner: the same way out as «إلغاء», for a thumb that looks up.
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Spacer(Modifier.weight(1f))
+                    Box(
+                        Modifier
+                            .clip(RoundedCornerShape(50))
+                            .clickable { onClose() }
+                            .padding(horizontal = 8.dp, vertical = 4.dp)
+                    ) {
+                        Text("✕", fontSize = 15.sp, color = Grey)
+                    }
+                }
                 OutlinedTextField(
                     value = text,
                     onValueChange = { text = it },
@@ -203,28 +217,38 @@ private fun EditSheet(taskId: Long, isNote: Boolean, onClose: () -> Unit) {
                         modifier = Modifier.padding(top = 8.dp, start = 4.dp, end = 4.dp)
                     )
                 }
+                // Three boxes: delete in red at the start, cancel in the middle, save at the end.
                 Row(
                     Modifier
                         .fillMaxWidth()
                         .padding(top = 12.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Box(
                         Modifier
-                            .clickable { del() }
-                            .padding(horizontal = 10.dp, vertical = 9.dp)
+                            .weight(1f)
+                            .height(44.dp)
+                            .clip(RoundedCornerShape(22.dp))
+                            .border(1.5.dp, RedInk.copy(alpha = 0.55f), RoundedCornerShape(22.dp))
+                            .clickable { del() },
+                        contentAlignment = Alignment.Center
                     ) {
                         Text(
                             s("حذف", "Delete"),
-                            fontSize = 12.5.sp,
-                            color = if (blank) Grey else grey
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = RedInk
                         )
                     }
-                    Spacer(Modifier.weight(1f))
                     Box(
                         Modifier
-                            .clickable { onClose() }
-                            .padding(horizontal = 12.dp, vertical = 9.dp)
+                            .weight(1f)
+                            .height(44.dp)
+                            .clip(RoundedCornerShape(22.dp))
+                            .border(1.5.dp, Line, RoundedCornerShape(22.dp))
+                            .clickable { onClose() },
+                        contentAlignment = Alignment.Center
                     ) {
                         Text(
                             s("إلغاء", "Cancel"),
@@ -233,13 +257,14 @@ private fun EditSheet(taskId: Long, isNote: Boolean, onClose: () -> Unit) {
                             color = grey
                         )
                     }
-                    Spacer(Modifier.width(4.dp))
                     Box(
                         Modifier
-                            .clip(RoundedCornerShape(50))
+                            .weight(1f)
+                            .height(44.dp)
+                            .clip(RoundedCornerShape(22.dp))
                             .background(if (blank) Blue.copy(alpha = 0.45f) else Blue)
-                            .clickable { if (!blank) save() }
-                            .padding(horizontal = 20.dp, vertical = 9.dp)
+                            .clickable { if (!blank) save() },
+                        contentAlignment = Alignment.Center
                     ) {
                         Text(
                             s("حفظ", "Save"),
