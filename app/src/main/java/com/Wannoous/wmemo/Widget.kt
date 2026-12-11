@@ -6,6 +6,9 @@ import android.appwidget.AppWidgetManager
 import android.appwidget.AppWidgetProvider
 import android.content.ComponentName
 import android.content.Context
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.Paint
 import android.content.Intent
 import android.graphics.Paint
 import android.view.View
@@ -150,6 +153,29 @@ class WidgetProvider : AppWidgetProvider() {
 
         // The wide panel: one line for each thing he wrote, a red dot beside every line, and
         // «إضافة» as the last line. The height he drags it to decides how many lines show.
+        // «إضافة» is a rounded box filled with the accent colour. A widget cannot tint a shape
+        // drawable on every Android it runs on, so the fill is drawn as a bitmap of the exact
+        // size the box will take: real rounded corners, any colour he picks.
+        private fun accentButton(ctx: Context, wDp: Int, accent: Int): Bitmap {
+            val d = ctx.resources.displayMetrics.density
+            val w = (((if (wDp > 0) wDp else 320) - 56).coerceIn(120, 420) * d).toInt()
+            val h = (34 * d).toInt().coerceAtLeast(1)
+            val bmp = Bitmap.createBitmap(w.coerceAtLeast(1), h, Bitmap.Config.ARGB_8888)
+            val c = Canvas(bmp)
+            val p = Paint(Paint.ANTI_ALIAS_FLAG)
+            p.color = accent
+            c.drawRoundRect(0f, 0f, w.toFloat(), h.toFloat(), 17f * d, 17f * d, p)
+            return bmp
+        }
+
+        // The dot beside every task carries the accent too.
+        private fun paintDot(rv: RemoteViews, dotId: Int, accent: Int) {
+            try {
+                rv.setInt(dotId, "setColorFilter", accent)
+            } catch (e: Exception) {
+            }
+        }
+
         private fun buildWide(ctx: Context, wDp: Int, hDp: Int): RemoteViews {
             val rv = RemoteViews(ctx.packageName, R.layout.widget_wide)
             val prefs = Prefs(ctx)
@@ -195,7 +221,11 @@ class WidgetProvider : AppWidgetProvider() {
                     else -> R.drawable.widget_wide_bg
                 }
             )
-            // «إضافة» is a filled blue button; its ink stays white.
+            // «إضافة» carries the accent he picked, and so does every dot.
+            try {
+                rv.setImageViewBitmap(R.id.wd_btn_bg, accentButton(ctx, wDp, accent))
+            } catch (e: Exception) {
+            }
 
             val open = Intent(ctx, MainActivity::class.java)
             open.flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
@@ -235,12 +265,10 @@ class WidgetProvider : AppWidgetProvider() {
             // of that height, so the rows fill the panel edge to edge: no void, no sliced row.
             // Two task rows, with «إضافة» under them and nothing else inside the card. The
             // card is sized to its content, so any height the launcher adds is transparent.
-            val capacity = 2
-            if (items.size <= capacity) {
-                // Everything fits: plain rows and «إضافة» right under the last one, so a short
-                // list never leaves a hole above the footer.
-                return buildWideFit(ctx, items, ink, accent, black, light)
-            }
+            // At the small size the card is the button and one task; wider, two. Plain rows
+            // carry the tasks, so a placed widget never comes up empty.
+            val capacity = if (hDp in 1..150) 1 else 2
+            return buildWideFit(ctx, wDp, items.take(capacity), ink, accent, black, light)
 
             // More lines than fit: a real scrolling list with «إضافة» pinned under it.
             try {
@@ -284,6 +312,7 @@ class WidgetProvider : AppWidgetProvider() {
         // them. No collection, so nothing to scroll and nothing to leave a hole.
         private fun buildWideFit(
             ctx: Context,
+            wDp: Int,
             items: List<WItem>,
             ink: Int,
             accent: Int,
@@ -343,6 +372,7 @@ class WidgetProvider : AppWidgetProvider() {
                 rv.setViewVisibility(rowIds[i], View.VISIBLE)
                 rv.setInt(rowIds[i], "setBackgroundResource", chipRes(Prefs(ctx).themeMode))
                 rv.setViewVisibility(dotIds[i], View.VISIBLE)
+                paintDot(rv, dotIds[i], accent)
                 rv.setTextColor(textIds[i], ink)
                 rv.setTextViewText(textIds[i], "\u200F" + line.title)
                 rv.setTextColor(timeIds[i], quiet)
