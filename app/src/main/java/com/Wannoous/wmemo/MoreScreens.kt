@@ -459,12 +459,6 @@ fun CatsScreen(db: Db, onBack: () -> Unit, onChange: () -> Unit) {
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis
                                 )
-                                Text(
-                                    "" + db.catTaskCount(c.id) + s(" مهام", " tasks"),
-                                    fontSize = 11.5.sp,
-                                    color = Grey2,
-                                    modifier = Modifier.padding(top = 1.dp)
-                                )
                             }
                             Box(
                                 modifier = Modifier
