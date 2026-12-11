@@ -242,7 +242,7 @@ adb shell input keyevent 4 >/dev/null 2>&1; sleep 2
 echo "== C3: the appearance page, true black, and the main screens in it"
 restart_revoked
 tapfind "الإعدادات" 0 || t $GEARX $((SH * 6 / 100)); sleep 3
-tapfind "اللون والوضع" 1 || echo "SKIP appearance row"
+tapfind "المظهر" 1 || echo "SKIP appearance row"
 sleep 3
 shot 08d-appearance
 dumpall
@@ -302,7 +302,7 @@ adb shell am start -n $PKG/.MainActivity >/dev/null 2>&1; sleep 9
 tapfind "الإعدادات" 0 || t $GEARX $((SH * 6 / 100)); sleep 4
 adb shell input swipe $((SW / 2)) $((SH * 60 / 100)) $((SW / 2)) $((SH * 80 / 100)) 400
 sleep 2
-tapfind "اللون والوضع" 2 || echo "SKIP appearance row"
+tapfind "المظهر" 2 || echo "SKIP appearance row"
 sleep 2
 tapfind "أسود" 0 || echo "SKIP black chip"
 sleep 3
@@ -327,7 +327,7 @@ adb shell am start -n $PKG/.MainActivity >/dev/null 2>&1; sleep 9
 tapfind "الإعدادات" 0 || t $GEARX $((SH * 6 / 100)); sleep 4
 adb shell input swipe $((SW / 2)) $((SH * 60 / 100)) $((SW / 2)) $((SH * 80 / 100)) 400
 sleep 2
-tapfind "اللون والوضع" 2 || echo "SKIP appearance row"
+tapfind "المظهر" 2 || echo "SKIP appearance row"
 sleep 2
 tapfind "أسود" 0 || echo "SKIP black chip"
 sleep 3
@@ -341,7 +341,7 @@ adb shell am start -n $PKG/.MainActivity >/dev/null 2>&1; sleep 9
 tapfind "الإعدادات" 0 || t $GEARX $((SH * 6 / 100)); sleep 4
 adb shell input swipe $((SW / 2)) $((SH * 60 / 100)) $((SW / 2)) $((SH * 80 / 100)) 400
 sleep 2
-tapfind "اللون والوضع" 2 || echo "SKIP appearance row"
+tapfind "المظهر" 2 || echo "SKIP appearance row"
 sleep 3
 tapfind "اللون" 1 || echo "SKIP colour section"
 sleep 1
