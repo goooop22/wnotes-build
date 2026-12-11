@@ -8,7 +8,6 @@ import android.os.Build
 import android.os.PowerManager
 import android.provider.Settings
 import androidx.compose.foundation.Image
-import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.core.animateDpAsState
@@ -17,7 +16,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectDragGestures
-import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -686,7 +684,9 @@ fun AppOrderScreen(prefs: Prefs, onBack: () -> Unit, onChanged: () -> Unit) {
     val log = remember { Log(ctx) }
     val apps = remember { orderedApps(log.logApps(), prefs.appOrder) }
     var order by remember { mutableStateOf(apps) }
-    var editMode by remember { mutableStateOf(false) }
+    // The screen opens with the handles already out: he wants to see it that way every time,
+    // not only after a long press.
+    val editMode = true
     var dragPkg by remember { mutableStateOf<String?>(null) }
     var acc by remember { mutableFloatStateOf(0f) }
     val rowH = 58.dp
@@ -694,29 +694,28 @@ fun AppOrderScreen(prefs: Prefs, onBack: () -> Unit, onChanged: () -> Unit) {
     val handleW by animateDpAsState(if (editMode) 28.dp else 0.dp, tween(170))
     val handleGap by animateDpAsState(if (editMode) 6.dp else 0.dp, tween(170))
 
-    BackHandler(enabled = editMode) { editMode = false }
-
     Column(Modifier.fillMaxSize()) {
         TopBackBar(
             s("ترتيب التطبيقات", "App order"),
             onBack,
             action = {
-                if (editMode) {
-                    Text(
-                        s("تم", "Done"),
-                        fontSize = 13.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = Blue,
-                        modifier = Modifier
-                            .clickable { editMode = false }
-                            .padding(horizontal = 10.dp, vertical = 6.dp)
-                    )
-                }
+                Text(
+                    s("تم", "Done"),
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = Blue,
+                    modifier = Modifier
+                        .clickable {
+                            prefs.appOrder = order.map { it.first }
+                            onChanged()
+                            onBack()
+                        }
+                        .padding(horizontal = 10.dp, vertical = 6.dp)
+                )
             }
         )
         Text(
-            if (editMode) s("اسحب المقبض لتغيير الترتيب، ثم اضغط «تم».", "Drag the handle to reorder, then tap «Done».")
-            else s("اضغط مطولاً على أي تطبيق لإظهار مقابض الترتيب.", "Long-press any app to show the reorder handles."),
+            s("اسحب المقبض لتغيير الترتيب، ثم اضغط «تم».", "Drag the handle to reorder, then tap «Done»."),
             fontSize = 11.5.sp,
             color = Grey2,
             lineHeight = 18.sp,
@@ -746,11 +745,6 @@ fun AppOrderScreen(prefs: Prefs, onBack: () -> Unit, onChanged: () -> Unit) {
                         modifier = Modifier
                             .fillMaxWidth()
                             .padding(bottom = 6.dp)
-                            .pointerInput(editMode) {
-                                if (!editMode) {
-                                    detectTapGestures(onLongPress = { editMode = true })
-                                }
-                            }
                     ) {
                         Row(
                             modifier = Modifier
@@ -809,7 +803,7 @@ fun AppOrderScreen(prefs: Prefs, onBack: () -> Unit, onChanged: () -> Unit) {
                                     },
                                 contentAlignment = Alignment.Center
                             ) {
-                                if (editMode || handleW > 0.dp) {
+                                {
                                     Icon(
                                         Icons.Filled.DragHandle,
                                         contentDescription = s("مقبض الترتيب", "Reorder handle"),

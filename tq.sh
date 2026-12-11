@@ -322,6 +322,26 @@ adb shell am start -n $PKG/.EditSheetActivity --el task 1 >/dev/null 2>&1
 sleep 4; shot 14b-sheet-over-home
 adb shell dumpsys activity activities | grep -iE "EditSheetActivity|mResumedActivity" | head -6
 
+echo "== G: the app-order screen must open with the reorder handles already out"
+adb shell cmd notification allow_listener $PKG/.NotifListener >/dev/null 2>&1
+sleep 2
+adb shell cmd notification post -t "Messenger" wmemoA "رسالة" >/dev/null 2>&1
+sleep 1
+adb shell cmd notification post -t "Telegram" wmemoB "رسالة تانية" >/dev/null 2>&1
+sleep 1
+adb shell cmd notification post -t "واتساب" wmemoC "رسالة تالتة" >/dev/null 2>&1
+sleep 3
+adb shell am start -n $PKG/.MainActivity >/dev/null 2>&1; sleep 7
+t $NOTIFX $TABY; sleep 3
+shot 19a-notif-log
+dumpall
+tapfind "فلتر التطبيقات" 1 || echo "SKIP app filter chip"
+sleep 2
+tapfind "ترتيب التطبيقات" 1 || echo "SKIP app order entry"
+sleep 3
+shot 19-app-order
+dumpall
+
 echo "== crash buffer"
 adb logcat -d -b crash 2>/dev/null | tail -30
 echo "== done"
