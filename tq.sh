@@ -524,6 +524,12 @@ echo "-- the reminder channel as the system holds it: id, importance, sound"
 CH=$(adb shell dumpsys notification --noredact 2>/dev/null | grep -o "reminders_[a-z0-9]*" | head -1 | tr -d "\r")
 echo "reminder channel id: $CH"
 echo "-- press «تجربة» in the app: that posts on the app's own channel, then ask audio"
+# The pin section leaves us in the notifications tab, so go to settings first.
+adb shell input keyevent 4 >/dev/null 2>&1; sleep 2
+adb shell am start -n $PKG/.MainActivity >/dev/null 2>&1; sleep 4
+tapfind "الإعدادات" 0 || t $GEARX $((SH * 6 / 100)); sleep 3
+tapfind "إعدادات الإشعارات" 1 || echo "SKIP notif settings for try"
+sleep 3
 tapfind "صوت الإشعار" 0 || echo "SKIP sound row for try"
 sleep 3
 tapfind "تجربة" 0 || echo "SKIP try button"
