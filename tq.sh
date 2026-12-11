@@ -175,6 +175,15 @@ tapfind "TaskA" 1 || t $((SW * 50 / 100)) $((SH * 40 / 100))
 sleep 3
 shot 05-task-detail
 dumpall
+echo "-- the edit page, in the design he asked for"
+tapfind "تعديل" 1 || echo "SKIP edit"
+sleep 3
+shot 06b-edit-page
+dumpall
+adb shell input swipe $((SW / 2)) $((SH * 78 / 100)) $((SW / 2)) $((SH * 28 / 100)) 400
+sleep 2
+shot 06c-edit-page-bottom
+adb shell input keyevent 4 >/dev/null 2>&1; sleep 3
 tapfind "السماح بالإشعارات" 2 || echo "SKIP detail link"
 sleep 8
 shot 06-detail-landed

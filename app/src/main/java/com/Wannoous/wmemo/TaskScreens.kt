@@ -474,8 +474,10 @@ fun TaskEditScreen(db: Db, id: Long, ver: Int, onBack: () -> Unit, onSaved: () -
         ) {
             Spacer(Modifier.height(6.dp))
 
-            // The title is the first thing on the screen: a plain field with no box and
-            // no label, ready to type the moment the screen opens.
+            // The title is the first thing on the screen, labelled and in the same card
+            // shape as every other field on this page.
+            FieldLabel(s("العنوان", "Title"))
+            Surface(shape = RoundedCornerShape(16.dp), color = Card, shadowElevation = 1.dp, modifier = Modifier.fillMaxWidth()) {
             androidx.compose.foundation.text.BasicTextField(
                 value = title,
                 onValueChange = { title = it; if (it.isNotBlank()) titleError = false },
@@ -489,7 +491,7 @@ fun TaskEditScreen(db: Db, id: Long, ver: Int, onBack: () -> Unit, onSaved: () -
                 modifier = Modifier
                     .fillMaxWidth()
                     .focusRequester(titleFocus)
-                    .padding(vertical = 6.dp),
+                    .padding(horizontal = 14.dp, vertical = 14.dp),
                 decorationBox = { inner ->
                     if (title.isEmpty()) {
                         Text(
@@ -502,6 +504,7 @@ fun TaskEditScreen(db: Db, id: Long, ver: Int, onBack: () -> Unit, onSaved: () -
                     inner()
                 }
             )
+            }
             if (titleError) {
                 Box(
                     Modifier
@@ -672,6 +675,18 @@ fun TaskEditScreen(db: Db, id: Long, ver: Int, onBack: () -> Unit, onSaved: () -
                         newCat = true
                     }
             )
+
+            // The switch that decides whether the reminder actually arrives, last on the
+            // page exactly as it sits on the task page.
+            Spacer(Modifier.height(10.dp))
+            SettingRow(
+                Icons.Filled.NotificationsActive,
+                s("تنبيه في الموعد", "Reminder on time"),
+                s("يصل حتى لو كان التطبيق مغلقاً", "arrives even if the app is closed"),
+                tint = Amber
+            ) {
+                Switch(checked = alarm, onCheckedChange = { v -> alarm = v })
+            }
 
             // Only when something is actually missing, so it is never noise.
             if (!ready.notifications) {
