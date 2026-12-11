@@ -25,12 +25,12 @@
         android:gravity="center_vertical"
         android:visibility="gone">
 
-        <View
+        <ImageView
             android:id="@+id/wd_d1"
             android:layout_width="7dp"
             android:layout_height="7dp"
             android:layout_marginLeft="7dp"
-            android:background="@drawable/wdot_red" />
+            android:src="@drawable/wdot_red" />
 
         <TextView
             android:id="@+id/wd_t1"
@@ -55,12 +55,12 @@
         android:gravity="center_vertical"
         android:visibility="gone">
 
-        <View
+        <ImageView
             android:id="@+id/wd_d2"
             android:layout_width="7dp"
             android:layout_height="7dp"
             android:layout_marginLeft="7dp"
-            android:background="@drawable/wdot_red" />
+            android:src="@drawable/wdot_red" />
 
         <TextView
             android:id="@+id/wd_t2"
@@ -85,12 +85,12 @@
         android:gravity="center_vertical"
         android:visibility="gone">
 
-        <View
+        <ImageView
             android:id="@+id/wd_d3"
             android:layout_width="7dp"
             android:layout_height="7dp"
             android:layout_marginLeft="7dp"
-            android:background="@drawable/wdot_red" />
+            android:src="@drawable/wdot_red" />
 
         <TextView
             android:id="@+id/wd_t3"
