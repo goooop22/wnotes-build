@@ -160,7 +160,7 @@ class WidgetProvider : AppWidgetProvider() {
             // never hidden from the panel.
             val tasks = Db(ctx).tasks()
                 .filter { sameDay(it.dueAt, today) || sameDay(it.dueAt, tomorrow) }
-                .sortedWith(compareBy({ it.done }, { it.dueAt }))
+                .sortedWith(compareBy({ it.done }, { it.id }))
 
             // The panel follows the app's own theme: true black on the black theme, white on
             // the light one, and the app's dark card otherwise, with the ink and the accent to
@@ -191,14 +191,7 @@ class WidgetProvider : AppWidgetProvider() {
                     else -> R.drawable.widget_wide_bg
                 }
             )
-            // «إضافة» is a filled button: the ink stays white, and the fill carries the colour
-            // he picked in «المظهر» wherever the platform lets a widget tint a background.
-            if (android.os.Build.VERSION.SDK_INT >= 31) {
-                try {
-                    rv.setColorInt(R.id.wd_add, "setBackgroundTintList", accent)
-                } catch (e: Exception) {
-                }
-            }
+            // «إضافة» is a filled blue button; its ink stays white.
 
             val open = Intent(ctx, MainActivity::class.java)
             open.flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
@@ -303,14 +296,7 @@ class WidgetProvider : AppWidgetProvider() {
                     else -> R.drawable.widget_wide_bg
                 }
             )
-            // «إضافة» is a filled button: the ink stays white, and the fill carries the colour
-            // he picked in «المظهر» wherever the platform lets a widget tint a background.
-            if (android.os.Build.VERSION.SDK_INT >= 31) {
-                try {
-                    rv.setColorInt(R.id.wd_add, "setBackgroundTintList", accent)
-                } catch (e: Exception) {
-                }
-            }
+            // «إضافة» is a filled blue button; its ink stays white.
             val open = Intent(ctx, MainActivity::class.java)
             open.flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
             rv.setOnClickPendingIntent(
@@ -580,7 +566,7 @@ class WidgetProvider : AppWidgetProvider() {
             val dayAfter = dayStart(addDays(now, 2))
             val weekEnd = dayStart(addDays(now, 8))
             val inSection = all.filter { sameDay(it.dueAt, tomorrow) }
-            val shown = inSection.sortedWith(compareBy({ it.done }, { it.dueAt })).take(rows)
+            val shown = inSection.sortedWith(compareBy({ it.done }, { it.id })).take(rows)
             rv.setTextViewText(R.id.wcount, "" + inSection.count { !it.done })
             // An empty section says so, so the widget never looks broken.
             rv.setViewVisibility(

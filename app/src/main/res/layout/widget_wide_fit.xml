@@ -1,8 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- The wide widget when everything fits: the lines are plain rows and «إضافة» sits right
-     under the last one, so a short list never leaves a hole above the footer. When the lines
-     do not fit, widget_wide (the scrolling one) is used instead, with the footer pinned at
-     the bottom. Same look in both. -->
+<!-- The wide widget when everything fits: the blue «إضافة» button on top of the card, then
+     one chip per task under it. When the lines do not fit, widget_wide (the scrolling one) is
+     used instead, with the same button above the chips. Same look in both. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/wdroot"
     android:layout_width="match_parent"
@@ -13,8 +12,27 @@
     android:gravity="top"
     android:paddingLeft="14dp"
     android:paddingRight="14dp"
-    android:paddingTop="6dp"
-    android:paddingBottom="4dp">
+    android:paddingTop="10dp"
+    android:paddingBottom="6dp">
+
+    <!-- «إضافة» is the button on top of the card; the tasks sit under it. -->
+    <TextView
+        android:id="@+id/wd_add"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="center_horizontal"
+        android:layout_marginBottom="8dp"
+        android:background="@drawable/widget_btn"
+        android:paddingLeft="24dp"
+        android:paddingRight="24dp"
+        android:paddingTop="8dp"
+        android:paddingBottom="8dp"
+        android:gravity="center"
+        android:textDirection="rtl"
+        android:text="إضافة"
+        android:textColor="#FFFFFF"
+        android:textSize="14sp"
+        android:textStyle="bold" />
 
     <LinearLayout
         android:id="@+id/wd_r1"
@@ -286,22 +304,4 @@
             android:textSize="11sp"
             android:maxLines="1" />
     </LinearLayout>
-    <!-- The last line, right under the rows. -->
-    <TextView
-        android:id="@+id/wd_add"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_gravity="center_horizontal"
-        android:layout_marginTop="8dp"
-        android:background="@drawable/widget_btn"
-        android:paddingLeft="24dp"
-        android:paddingRight="24dp"
-        android:paddingTop="8dp"
-        android:paddingBottom="8dp"
-        android:gravity="center"
-        android:textDirection="rtl"
-        android:text="إضافة"
-        android:textColor="#FFFFFF"
-        android:textSize="14sp"
-        android:textStyle="bold" />
 </LinearLayout>

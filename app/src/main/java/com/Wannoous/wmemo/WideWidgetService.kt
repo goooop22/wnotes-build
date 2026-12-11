@@ -28,7 +28,7 @@ class WideWidgetService : RemoteViewsService() {
                 // Today and tomorrow, in time order, matching the panel's own list.
                 val tasks = Db(ctx).tasks()
                     .filter { sameDay(it.dueAt, now) || sameDay(it.dueAt, tomorrow) }
-                    .sortedWith(compareBy({ it.done }, { it.dueAt }))
+                    .sortedWith(compareBy({ it.done }, { it.id }))
                 val out = ArrayList<WItem>()
                 if (note.isNotEmpty()) out.add(WItem(note, -1L, 0L))
                 for (t in tasks) out.add(WItem(t.title, t.id, t.dueAt))

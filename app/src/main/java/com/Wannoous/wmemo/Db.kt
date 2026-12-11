@@ -132,7 +132,7 @@ class Db(ctx: Context) : SQLiteOpenHelper(ctx.applicationContext, "wnotes.db", n
 
     private val taskCols = "id, title, due_at, repeat, cat_id, pre_min, alarm, done"
 
-    fun tasks(): List<Task> = query("SELECT " + taskCols + " FROM tasks ORDER BY done ASC, due_at ASC") { taskOf(it) }
+    fun tasks(): List<Task> = query("SELECT " + taskCols + " FROM tasks ORDER BY done ASC, id ASC") { taskOf(it) }
 
     fun task(id: Long): Task? =
         query("SELECT " + taskCols + " FROM tasks WHERE id = ?", arrayOf(id.toString())) { taskOf(it) }.firstOrNull()
