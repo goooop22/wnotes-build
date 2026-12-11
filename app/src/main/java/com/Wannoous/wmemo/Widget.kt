@@ -441,8 +441,9 @@ class WidgetProvider : AppWidgetProvider() {
                         (14 * d).toInt(), (padTop * d).toInt(),
                         (14 * d).toInt(), (padBottom * d).toInt()
                     )
-                    rv.setViewLayoutHeight(
-                        R.id.wd_add, btnH, android.util.TypedValue.COMPLEX_UNIT_DIP
+                    // «إضافة» is its own word plus 3dp above and below, not a 32dp box.
+                    rv.setViewPadding(
+                        R.id.wd_add, 0, (3 * d).toInt(), 0, (3 * d).toInt()
                     )
                     for (id in intArrayOf(
                         R.id.wd_r1, R.id.wd_r2, R.id.wd_r3, R.id.wd_r4, R.id.wd_r5, R.id.wd_r6
