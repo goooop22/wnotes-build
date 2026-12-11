@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The wide widget is always on the app's own dark card, the way he approved it,
+     whatever the phone's theme is: its text is drawn in the light ink. -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+    <solid android:color="#161B22" />
+    <corners android:radius="24dp" />
+</shape>

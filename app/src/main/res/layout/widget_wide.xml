@@ -7,7 +7,7 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:orientation="vertical"
-    android:background="@drawable/widget_bg"
+    android:background="@drawable/widget_wide_bg"
     android:padding="12dp">
 
     <!-- Shape 1: the note is just another line of text, no card behind it. -->
