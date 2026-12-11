@@ -183,6 +183,9 @@ dumpall
 adb shell input swipe $((SW / 2)) $((SH * 78 / 100)) $((SW / 2)) $((SH * 28 / 100)) 400
 sleep 2
 shot 06c-edit-page-bottom
+adb shell input swipe $((SW / 2)) $((SH * 78 / 100)) $((SW / 2)) $((SH * 28 / 100)) 400
+sleep 2
+shot 06d-edit-page-end
 adb shell input keyevent 4 >/dev/null 2>&1; sleep 3
 tapfind "السماح بالإشعارات" 2 || echo "SKIP detail link"
 sleep 8
