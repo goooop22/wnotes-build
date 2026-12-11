@@ -695,7 +695,11 @@ fun TaskEditScreen(db: Db, id: Long, ver: Int, onBack: () -> Unit, onSaved: () -
                                     .weight(1f)
                                     .height(44.dp)
                                     .clip(RoundedCornerShape(14.dp))
-                                    .background(if (on) Blue else Color.Transparent)
+                                    .background(if (on) Blue else Card)
+                                    .then(
+                                        if (isAdd) Modifier.border(1.dp, Blue, RoundedCornerShape(14.dp))
+                                        else Modifier
+                                    )
                                     .clickable {
                                         if (isAdd) {
                                             catName = ""
