@@ -255,9 +255,14 @@ class WidgetProvider : AppWidgetProvider() {
                     " branch=" + (if (hDp in 1..95) "short" else "tall") +
                     " items=" + items.size
             )
-            // Plain rows only until the collection is proven on a hosted widget: an empty list
-            // is worse than a short list, and he must never see a blank card again.
-            return buildWideFit(ctx, wDp, hDp, items.take(capacity), ink, accent, black, light)
+            // The first chips are plain rows that always render; only what does not fit goes in
+            // the list under them. A launcher that refuses the collection still shows tasks.
+            val overflowFrom =
+                if (capacity > 1 && items.size > capacity) capacity - 1 else -1
+            val shown = if (overflowFrom >= 0) items else items.take(capacity)
+            return buildWideFit(
+                ctx, wDp, hDp, shown, ink, accent, black, light, overflowFrom
+            )
             // More tasks than fit: a real scrolling list with «إضافة» fixed above it.
             try {
                 // The list is exactly as tall as the two chips and their gaps, so the footer
@@ -392,7 +397,8 @@ class WidgetProvider : AppWidgetProvider() {
             ink: Int,
             accent: Int,
             black: Boolean,
-            light: Boolean
+            light: Boolean,
+            overflowFrom: Int = -1
         ): RemoteViews {
             val rv = RemoteViews(ctx.packageName, R.layout.widget_wide_fit)
             rv.setInt(
@@ -470,12 +476,7 @@ class WidgetProvider : AppWidgetProvider() {
             )
             // The time is quiet ink: there when he looks, never louder than the task itself.
             val quiet = if (light) 0xFF6B7280.toInt() else 0xFF8B949E.toInt()
-            for (i in rowIds.indices) {
-                val line = items.getOrNull(i)
-                if (line == null) {
-                    rv.setViewVisibility(rowIds[i], View.GONE)
-                    continue
-                }
+            fun paintRow(i: Int, line: WItem) {
                 rv.setViewVisibility(rowIds[i], View.VISIBLE)
                 rv.setInt(rowIds[i], "setBackgroundResource", chipRes(Prefs(ctx).themeMode))
                 rv.setViewVisibility(dotIds[i], View.VISIBLE)
@@ -496,12 +497,66 @@ class WidgetProvider : AppWidgetProvider() {
                     )
                 )
             }
+            // When there are more tasks than chips, the chips above the list carry the first
+            // ones and only the rest goes in the list.
+            val plain = if (overflowFrom >= 0) items.take(overflowFrom) else items
+            for (i in rowIds.indices) {
+                val line = plain.getOrNull(i)
+                if (line == null) {
+                    rv.setViewVisibility(rowIds[i], View.GONE)
+                    continue
+                }
+                paintRow(i, line)
+            }
             if (items.isEmpty()) {
                 rv.setViewVisibility(rowIds[0], View.VISIBLE)
                 rv.setViewVisibility(dotIds[0], View.GONE)
                 rv.setTextColor(textIds[0], ink)
                 rv.setTextViewText(textIds[0], "\u200F" + w(ctx, "لا مهام هنا", "No tasks here"))
                 rv.setTextViewText(timeIds[0], "")
+            }
+            // The overflow scrolls in a one-row list under the plain chips. The chips above it
+            // are already filled, so a launcher that refuses the collection shows tasks, never
+            // an empty block.
+            if (overflowFrom >= 0 && items.size > overflowFrom) {
+                try {
+                    rv.setViewVisibility(R.id.wd_fallback, View.GONE)
+                    rv.setViewVisibility(R.id.wd_list, View.VISIBLE)
+                    rv.setViewLayoutHeight(
+                        R.id.wd_list, 38f, android.util.TypedValue.COMPLEX_UNIT_DIP
+                    )
+                    rv.setRemoteAdapter(
+                        R.id.wd_list,
+                        Intent(ctx, WideWidgetService::class.java)
+                            .putExtra("hdp", hDp)
+                            .putExtra("start", overflowFrom)
+                    )
+                    rv.setPendingIntentTemplate(
+                        R.id.wd_list,
+                        PendingIntent.getActivity(
+                            ctx,
+                            950,
+                            Intent(ctx, EditSheetActivity::class.java).apply {
+                                flags = Intent.FLAG_ACTIVITY_NEW_TASK or
+                                    Intent.FLAG_ACTIVITY_CLEAR_TOP
+                            },
+                            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_MUTABLE
+                        )
+                    )
+                    android.util.Log.i(
+                        "WMEMO_WIDGET",
+                        "hybrid plain=" + overflowFrom + " list from=" + overflowFrom +
+                            " rest=" + (items.size - overflowFrom)
+                    )
+                } catch (e: Exception) {
+                    // A launcher that refuses the collection gets one more plain chip instead.
+                    rv.setViewVisibility(R.id.wd_list, View.GONE)
+                    val extra = items.getOrNull(overflowFrom)
+                    if (extra != null && overflowFrom < rowIds.size) {
+                        paintRow(overflowFrom, extra)
+                    }
+                    android.util.Log.i("WMEMO_WIDGET", "hybrid list refused, plain rows only")
+                }
             }
             return rv
         }

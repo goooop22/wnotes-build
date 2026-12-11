@@ -293,6 +293,12 @@ for i in 1 2 3 4 5 6 7; do
 done
 sleep 2
 shot 08i3-widget-full
+echo "-- the plain chips must carry tasks even when the list renders nothing"
+if dump_ui && grep -q 'Task' /tmp/u.xml; then
+  echo "ok: plain chips carry tasks in the panel"
+else
+  echo "FAIL: no plain chip text in the panel"
+fi
 echo "-- shrink the widget to its smallest size and photograph it"
 adb shell input swipe $((SW / 2)) $((SH * 12 / 100)) $((SW / 2)) $((SH * 12 / 100)) 1200
 sleep 3

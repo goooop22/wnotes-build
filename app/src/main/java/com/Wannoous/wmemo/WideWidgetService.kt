@@ -13,9 +13,13 @@ import java.util.Calendar
 // fixed at the bottom outside this list.
 class WideWidgetService : RemoteViewsService() {
     override fun onGetViewFactory(intent: Intent): RemoteViewsFactory =
-        Factory(applicationContext, intent.getIntExtra("hdp", 0))
+        Factory(applicationContext, intent.getIntExtra("hdp", 0), intent.getIntExtra("start", 0))
 
-    class Factory(private val ctx: Context, private val panelH: Int) : RemoteViewsFactory {
+    class Factory(
+        private val ctx: Context,
+        private val panelH: Int,
+        private val start: Int
+    ) : RemoteViewsFactory {
         private var items: List<WItem> = emptyList()
 
         override fun onCreate() {}
@@ -32,7 +36,8 @@ class WideWidgetService : RemoteViewsService() {
                 val out = ArrayList<WItem>()
                 if (note.isNotEmpty()) out.add(WItem(note, -1L, 0L))
                 for (t in tasks) out.add(WItem(t.title, t.id, t.dueAt))
-                out
+                // The plain rows above the list already show the first lines.
+                if (start > 0) ArrayList(out.drop(start)) else out
             } catch (e: Exception) {
                 android.util.Log.i("WMEMO_WIDGET", "adapter failed: " + e)
                 emptyList()

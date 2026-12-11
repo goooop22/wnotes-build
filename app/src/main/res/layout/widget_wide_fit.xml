@@ -76,6 +76,18 @@
             android:textSize="11sp"
             android:maxLines="1" />
     </LinearLayout>
+    <!-- What does not fit in the plain chips above goes here, one row high and scrollable.
+         The chips above always carry tasks, so this list may come up empty without the card
+         ever going blank. -->
+    <ListView
+        android:id="@+id/wd_list"
+        android:layout_width="match_parent"
+        android:layout_height="38dp"
+        android:divider="@null"
+        android:dividerHeight="0dp"
+        android:scrollbars="none"
+        android:visibility="gone" />
+
     <LinearLayout
         android:id="@+id/wd_r2"
         android:layout_width="match_parent"
