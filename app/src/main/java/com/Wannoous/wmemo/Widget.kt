@@ -216,7 +216,7 @@ class WidgetProvider : AppWidgetProvider() {
             // How many 28dp lines fit above the footer.
             // Whole rows only: the list is given an exact height that is a multiple of the row
             // height, so the panel never shows half a row cut off at its bottom edge.
-            val rowPx = 28
+            val rowPx = 40
             // He wants two tasks and «إضافة», not a panel that keeps filling with rows. Two
             // is the ceiling; anything past that scrolls inside the panel.
             // How many whole rows the launcher height holds. Each row then gets an equal share
