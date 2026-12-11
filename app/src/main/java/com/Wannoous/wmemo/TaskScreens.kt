@@ -520,82 +520,102 @@ fun TaskEditScreen(db: Db, id: Long, ver: Int, onBack: () -> Unit, onSaved: () -
 
             Spacer(Modifier.height(14.dp))
 
-            // What the task needs, one short row each, the current value in place. The
-            // date and the time speak for themselves, so they carry an icon and no label.
-            Surface(
-                shape = RoundedCornerShape(18.dp),
-                color = Card,
-                shadowElevation = 1.dp,
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Column {
-                    TaskPickRow(Icons.Filled.Event, fmtDate(due)) {
-                        val c = cal(due)
-                        DatePickerDialog(
-                            ctx,
-                            { _, y, m, d -> due = setDate(due, y, m, d) },
-                            c.get(Calendar.YEAR),
-                            c.get(Calendar.MONTH),
-                            c.get(Calendar.DAY_OF_MONTH)
-                        ).show()
-                    }
-                    TaskDivider()
-                    TaskPickRow(Icons.Filled.Schedule, fmtTime(due)) {
-                        val c = cal(due)
-                        TimePickerDialog(
-                            ctx,
-                            { _, h, m -> due = setTime(due, h, m) },
-                            c.get(Calendar.HOUR_OF_DAY),
-                            c.get(Calendar.MINUTE),
-                            false
-                        ).show()
-                    }
-                    TaskDivider()
-                    TaskSegRow(
-                        s("التكرار", "Repeat"),
-                        repeatWords,
-                        listOf(
-                            s("مرة", "Once"),
-                            s("يومي", "Daily"),
-                            s("أسبوعي", "Weekly"),
-                            s("شهري", "Monthly"),
-                            s("سنوي", "Yearly")
-                        ),
-                        when {
-                            repeat == "daily" -> 1
-                            repeat == "weekly" || repeat == "days" -> 2
-                            repeat.startsWith("monthly") -> 3
-                            repeat.startsWith("yearly") -> 4
-                            else -> 0
-                        }
-                    ) { i ->
-                        when (i) {
-                            1 -> repeat = "daily"
-                            // أسبوعي asks which days, then keeps them.
-                            2 -> { if (repeat != "days" && repeat != "weekly") repeat = "weekly"; daysOpen = true }
-                            // شهري asks which day of the month, سنوي asks the month and the day.
-                            3 -> { pickDay = cal(due).get(Calendar.DAY_OF_MONTH); monthOpen = true }
-                            4 -> { yearOpen = true }
-                            else -> repeat = "none"
-                        }
-                    }
-                    TaskDivider()
-                    TaskSegRow(
-                        s("تذكير مبكر", "Early reminder"),
-                        null,
-                        listOf(s("بدون", "None"), s("قبل 5 دقائق", "5 min before"), s("قبل 30 دقيقة", "30 min before")),
-                        when (preMin) {
-                            5 -> 1
-                            30 -> 2
-                            else -> 0
-                        }
-                    ) { i ->
-                        preMin = when (i) {
-                            1 -> 5
-                            2 -> 30
-                            else -> 0
-                        }
-                    }
+            // The same page as «المهمة»: a label, then the control, in the same order, so
+            // editing a task and reading it look like one app instead of two designs.
+            FieldLabel(s("التاريخ", "Date"))
+            DatePickButton(fmtDate(due), Icons.Filled.Event) {
+                val c = cal(due)
+                DatePickerDialog(
+                    ctx,
+                    { _, y, m, d -> due = setDate(due, y, m, d) },
+                    c.get(Calendar.YEAR),
+                    c.get(Calendar.MONTH),
+                    c.get(Calendar.DAY_OF_MONTH)
+                ).show()
+            }
+
+            FieldLabel(s("تغيير سريع للتاريخ", "Quick date change"))
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+                QuickDate(s("اليوم", "Today"), Icons.Filled.Today, Modifier.weight(1f)) {
+                    val c = cal(System.currentTimeMillis())
+                    due = setDate(due, c.get(Calendar.YEAR), c.get(Calendar.MONTH), c.get(Calendar.DAY_OF_MONTH))
+                }
+                QuickDate(s("غداً", "Tomorrow"), Icons.Filled.Event, Modifier.weight(1f)) {
+                    val c = cal(addDays(System.currentTimeMillis(), 1))
+                    due = setDate(due, c.get(Calendar.YEAR), c.get(Calendar.MONTH), c.get(Calendar.DAY_OF_MONTH))
+                }
+            }
+            Spacer(Modifier.height(7.dp))
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+                QuickDate(s("الأسبوع القادم", "Next week"), Icons.Filled.Event, Modifier.weight(1f)) {
+                    val c = cal(addDays(System.currentTimeMillis(), 7))
+                    due = setDate(due, c.get(Calendar.YEAR), c.get(Calendar.MONTH), c.get(Calendar.DAY_OF_MONTH))
+                }
+                QuickDate(s("تاريخ آخر", "Another date"), Icons.Filled.Edit, Modifier.weight(1f)) {
+                    val c = cal(due)
+                    DatePickerDialog(
+                        ctx,
+                        { _, y, m, d -> due = setDate(due, y, m, d) },
+                        c.get(Calendar.YEAR),
+                        c.get(Calendar.MONTH),
+                        c.get(Calendar.DAY_OF_MONTH)
+                    ).show()
+                }
+            }
+
+            FieldLabel(s("الوقت", "Time"))
+            DatePickButton(fmtTime(due), Icons.Filled.Schedule) {
+                val c = cal(due)
+                TimePickerDialog(
+                    ctx,
+                    { _, h, m -> due = setTime(due, h, m) },
+                    c.get(Calendar.HOUR_OF_DAY),
+                    c.get(Calendar.MINUTE),
+                    false
+                ).show()
+            }
+
+            FieldLabel(s("التكرار", "Repeat"))
+            SegRow(
+                listOf(
+                    s("مرة", "Once"),
+                    s("يومي", "Daily"),
+                    s("أسبوعي", "Weekly"),
+                    s("شهري", "Monthly"),
+                    s("سنوي", "Yearly")
+                ),
+                when {
+                    repeat == "daily" -> 1
+                    repeat == "weekly" || repeat == "days" -> 2
+                    repeat.startsWith("monthly") -> 3
+                    repeat.startsWith("yearly") -> 4
+                    else -> 0
+                }
+            ) { i ->
+                when (i) {
+                    1 -> repeat = "daily"
+                    // أسبوعي asks which days, then keeps them.
+                    2 -> { if (repeat != "days" && repeat != "weekly") repeat = "weekly"; daysOpen = true }
+                    // شهري asks which day of the month, سنوي asks the month and the day.
+                    3 -> { pickDay = cal(due).get(Calendar.DAY_OF_MONTH); monthOpen = true }
+                    4 -> { yearOpen = true }
+                    else -> repeat = "none"
+                }
+            }
+
+            FieldLabel(s("تذكير مبكر", "Early reminder"))
+            SegRow(
+                listOf(s("بدون", "None"), s("قبل 5 دقائق", "5 min before"), s("قبل 30 دقيقة", "30 min before")),
+                when (preMin) {
+                    5 -> 1
+                    30 -> 2
+                    else -> 0
+                }
+            ) { i ->
+                preMin = when (i) {
+                    1 -> 5
+                    2 -> 30
+                    else -> 0
                 }
             }
 
@@ -612,7 +632,7 @@ fun TaskEditScreen(db: Db, id: Long, ver: Int, onBack: () -> Unit, onSaved: () -
             )
 
             // The category is the last thing he touches before saving.
-            Spacer(Modifier.height(18.dp))
+            FieldLabel(s("التصنيف", "Category"))
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
