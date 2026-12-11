@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- One task inside the wide widget: its own rounded box, a shade off the card so the
+     box reads as a box and not as a stripe. -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+    <solid android:color="#EAEEF4" />
+    <corners android:radius="20dp" />
+</shape>

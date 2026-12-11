@@ -129,6 +129,14 @@ class WidgetProvider : AppWidgetProvider() {
 
         // The widget's own words follow the app's language setting, never the locale of
         // whatever context happens to render it (the launcher's, in the real world).
+        // The box a task sits in: a shade off the card, in the shade that belongs to the
+        // theme he chose, so a chip always reads as a chip.
+        fun chipRes(themeMode: Int): Int = when (themeMode) {
+            1 -> R.drawable.widget_chip_light
+            3 -> R.drawable.widget_chip_black
+            else -> R.drawable.widget_chip
+        }
+
         private fun w(ctx: Context, ar: String, en: String): String =
             if (Prefs(ctx).lang == 2) en else ar
 
@@ -216,7 +224,7 @@ class WidgetProvider : AppWidgetProvider() {
             // How many 28dp lines fit above the footer.
             // Whole rows only: the list is given an exact height that is a multiple of the row
             // height, so the panel never shows half a row cut off at its bottom edge.
-            val rowPx = 40
+            val rowPx = 38
             // He wants two tasks and «إضافة», not a panel that keeps filling with rows. Two
             // is the ceiling; anything past that scrolls inside the panel.
             // How many whole rows the launcher height holds. Each row then gets an equal share
@@ -232,8 +240,8 @@ class WidgetProvider : AppWidgetProvider() {
 
             // More lines than fit: a real scrolling list with «إضافة» pinned under it.
             try {
-                // The list is exactly as tall as the whole rows that fit, so the footer sits
-                // right under them: no sliver at the bottom edge and no gap above «إضافة».
+                // The list is exactly as tall as the two chips and their gaps, so the footer
+                // sits right under them: no sliver at the bottom edge and no gap above «إضافة».
                 rv.setViewLayoutHeight(
                     R.id.wd_list,
                     (capacity * rowPx).toFloat(),
@@ -324,6 +332,7 @@ class WidgetProvider : AppWidgetProvider() {
                     continue
                 }
                 rv.setViewVisibility(rowIds[i], View.VISIBLE)
+                rv.setInt(rowIds[i], "setBackgroundResource", chipRes(Prefs(ctx).themeMode))
                 rv.setViewVisibility(dotIds[i], View.VISIBLE)
                 rv.setTextColor(textIds[i], ink)
                 rv.setTextViewText(textIds[i], "\u200F" + line.first)
@@ -630,6 +639,7 @@ class WidgetProvider : AppWidgetProvider() {
                 if (i < shown.size && i < rows && !undoLive) {
                     val t = shown[i]
                     rv.setViewVisibility(rowIds[i], View.VISIBLE)
+                rv.setInt(rowIds[i], "setBackgroundResource", chipRes(Prefs(ctx).themeMode))
                     rv.setTextViewText(txtIds[i], t.title)
                     rv.setTextViewText(timeIds[i], fmtClock(t.dueAt))
                     rv.setTextColor(timeIds[i], inkTime)

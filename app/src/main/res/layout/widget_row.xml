@@ -1,35 +1,48 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- One line inside the wide widget's scrolling list: the red dot and the text. -->
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<!-- One task inside the wide widget's scrolling list: its own rounded box with the red dot
+     at the right edge and the title beside it. The band around the box is the gap that
+     separates one task from the next. -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/wrowroot"
     android:layout_width="match_parent"
-    android:layout_height="40dp"
-    android:orientation="horizontal"
-    android:layoutDirection="rtl"
-    android:gravity="center_vertical"
-    android:paddingTop="6dp"
-    android:paddingBottom="6dp">
+    android:layout_height="wrap_content"
+    android:paddingTop="2dp"
+    android:paddingBottom="2dp">
 
-    <ImageView
-        android:id="@+id/wrow_dot"
-        android:layout_width="7dp"
-        android:layout_height="7dp"
-        android:layout_marginLeft="7dp"
-        android:src="@drawable/wdot_red" />
+    <LinearLayout
+        android:id="@+id/wrowchip"
+        android:layout_width="match_parent"
+        android:layout_height="34dp"
+        android:orientation="horizontal"
+        android:layoutDirection="rtl"
+        android:gravity="center_vertical"
+        android:background="@drawable/widget_chip"
+        android:paddingLeft="12dp"
+        android:paddingRight="12dp"
+        android:paddingTop="5dp"
+        android:paddingBottom="5dp">
 
-    <TextView
-        android:id="@+id/wrow"
-        android:layout_width="0dp"
-        android:layout_height="wrap_content"
-        android:layout_weight="1"
-        android:gravity="right"
-        android:textDirection="rtl"
-        android:textColor="#E6EDF3"
-        android:textSize="16sp"
-        android:maxLines="1"
-        android:ellipsize="end"
-        android:autoSizeTextType="uniform"
-        android:autoSizeMinTextSize="10sp"
-        android:autoSizeMaxTextSize="16sp"
-        android:autoSizeStepGranularity="1sp" />
-</LinearLayout>
+        <ImageView
+            android:id="@+id/wrow_dot"
+            android:layout_width="7dp"
+            android:layout_height="7dp"
+            android:layout_marginLeft="7dp"
+            android:src="@drawable/wdot_red" />
+
+        <TextView
+            android:id="@+id/wrow"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:gravity="right"
+            android:textDirection="rtl"
+            android:textColor="#E6EDF3"
+            android:textSize="16sp"
+            android:maxLines="1"
+            android:ellipsize="end"
+            android:autoSizeTextType="uniform"
+            android:autoSizeMinTextSize="10sp"
+            android:autoSizeMaxTextSize="16sp"
+            android:autoSizeStepGranularity="1sp" />
+    </LinearLayout>
+</FrameLayout>

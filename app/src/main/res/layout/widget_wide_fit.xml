@@ -19,12 +19,17 @@
     <LinearLayout
         android:id="@+id/wd_r1"
         android:layout_width="match_parent"
-        android:layout_height="40dp"
+        android:layout_height="34dp"
         android:orientation="horizontal"
         android:layoutDirection="rtl"
         android:gravity="center_vertical"
-        android:paddingTop="6dp"
-        android:paddingBottom="6dp"
+        android:background="@drawable/widget_chip"
+        android:layout_marginTop="2dp"
+        android:layout_marginBottom="2dp"
+        android:paddingLeft="12dp"
+        android:paddingRight="12dp"
+        android:paddingTop="5dp"
+        android:paddingBottom="5dp"
         android:visibility="gone">
 
         <ImageView
@@ -49,12 +54,17 @@
     <LinearLayout
         android:id="@+id/wd_r2"
         android:layout_width="match_parent"
-        android:layout_height="40dp"
+        android:layout_height="34dp"
         android:orientation="horizontal"
         android:layoutDirection="rtl"
         android:gravity="center_vertical"
-        android:paddingTop="6dp"
-        android:paddingBottom="6dp"
+        android:background="@drawable/widget_chip"
+        android:layout_marginTop="2dp"
+        android:layout_marginBottom="2dp"
+        android:paddingLeft="12dp"
+        android:paddingRight="12dp"
+        android:paddingTop="5dp"
+        android:paddingBottom="5dp"
         android:visibility="gone">
 
         <ImageView
@@ -79,12 +89,17 @@
     <LinearLayout
         android:id="@+id/wd_r3"
         android:layout_width="match_parent"
-        android:layout_height="40dp"
+        android:layout_height="34dp"
         android:orientation="horizontal"
         android:layoutDirection="rtl"
         android:gravity="center_vertical"
-        android:paddingTop="6dp"
-        android:paddingBottom="6dp"
+        android:background="@drawable/widget_chip"
+        android:layout_marginTop="2dp"
+        android:layout_marginBottom="2dp"
+        android:paddingLeft="12dp"
+        android:paddingRight="12dp"
+        android:paddingTop="5dp"
+        android:paddingBottom="5dp"
         android:visibility="gone">
 
         <ImageView
@@ -109,12 +124,17 @@
     <LinearLayout
         android:id="@+id/wd_r4"
         android:layout_width="match_parent"
-        android:layout_height="40dp"
+        android:layout_height="34dp"
         android:orientation="horizontal"
         android:layoutDirection="rtl"
         android:gravity="center_vertical"
-        android:paddingTop="6dp"
-        android:paddingBottom="6dp"
+        android:background="@drawable/widget_chip"
+        android:layout_marginTop="2dp"
+        android:layout_marginBottom="2dp"
+        android:paddingLeft="12dp"
+        android:paddingRight="12dp"
+        android:paddingTop="5dp"
+        android:paddingBottom="5dp"
         android:visibility="gone">
 
         <ImageView
@@ -139,12 +159,17 @@
     <LinearLayout
         android:id="@+id/wd_r5"
         android:layout_width="match_parent"
-        android:layout_height="40dp"
+        android:layout_height="34dp"
         android:orientation="horizontal"
         android:layoutDirection="rtl"
         android:gravity="center_vertical"
-        android:paddingTop="6dp"
-        android:paddingBottom="6dp"
+        android:background="@drawable/widget_chip"
+        android:layout_marginTop="2dp"
+        android:layout_marginBottom="2dp"
+        android:paddingLeft="12dp"
+        android:paddingRight="12dp"
+        android:paddingTop="5dp"
+        android:paddingBottom="5dp"
         android:visibility="gone">
 
         <ImageView
@@ -169,12 +194,17 @@
     <LinearLayout
         android:id="@+id/wd_r6"
         android:layout_width="match_parent"
-        android:layout_height="40dp"
+        android:layout_height="34dp"
         android:orientation="horizontal"
         android:layoutDirection="rtl"
         android:gravity="center_vertical"
-        android:paddingTop="6dp"
-        android:paddingBottom="6dp"
+        android:background="@drawable/widget_chip"
+        android:layout_marginTop="2dp"
+        android:layout_marginBottom="2dp"
+        android:paddingLeft="12dp"
+        android:paddingRight="12dp"
+        android:paddingTop="5dp"
+        android:paddingBottom="5dp"
         android:visibility="gone">
 
         <ImageView
@@ -202,7 +232,7 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginRight="14dp"
-        android:paddingTop="2dp"
+        android:paddingTop="6dp"
         android:paddingBottom="2dp"
         android:gravity="right"
         android:textDirection="rtl"

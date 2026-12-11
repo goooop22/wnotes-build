@@ -54,14 +54,8 @@ class WideWidgetService : RemoteViewsService() {
             fill.putExtra("title", item.first)
             rv.setOnClickFillInIntent(R.id.wrow, fill)
             rv.setOnClickFillInIntent(R.id.wrow_dot, fill)
-            // The rows share the panel height exactly: same number of whole rows, none cut
-            // off at the bottom, and no gap left above «إضافة».
-            if (panelH > 0 && android.os.Build.VERSION.SDK_INT >= 31) {
-                val available = panelH - 12 - 10 - 30
-                val rows = (available.toFloat() / 40f).toInt().coerceAtLeast(1)
-                val rowH = available.toFloat() / rows
-                rv.setViewLayoutHeight(R.id.wrowroot, rowH, android.util.TypedValue.COMPLEX_UNIT_DIP)
-            }
+            // Each task is its own chip of a fixed height, so a chip never stretches.
+            rv.setInt(R.id.wrowchip, "setBackgroundResource", Widget.chipRes(Prefs(ctx).themeMode))
             return rv
         }
 
