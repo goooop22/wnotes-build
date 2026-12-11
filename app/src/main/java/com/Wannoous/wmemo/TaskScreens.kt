@@ -683,7 +683,10 @@ fun TaskEditScreen(db: Db, id: Long, ver: Int, onBack: () -> Unit, onSaved: () -
             // made from here without leaving the page.
             val addLabel = s("إضافة", "Add")
             val catCells = cats.map { it.name } + addLabel
-            Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(9.dp)) {
+            // One card holds the whole grid, the way the task page does, so the chips sit on
+            // a surface instead of floating on the black.
+            Surface(shape = RoundedCornerShape(16.dp), color = Card, shadowElevation = 1.dp, modifier = Modifier.fillMaxWidth()) {
+            Column(Modifier.fillMaxWidth().padding(8.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
                 catCells.chunked(3).forEach { row ->
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(9.dp)) {
                         row.forEach { name ->
@@ -695,7 +698,7 @@ fun TaskEditScreen(db: Db, id: Long, ver: Int, onBack: () -> Unit, onSaved: () -
                                     .weight(1f)
                                     .height(44.dp)
                                     .clip(RoundedCornerShape(14.dp))
-                                    .background(if (on) Blue else Card)
+                                    .background(if (on) Blue else Color.Transparent)
                                     .then(
                                         if (isAdd) Modifier.border(1.dp, Blue, RoundedCornerShape(14.dp))
                                         else Modifier
@@ -725,20 +728,7 @@ fun TaskEditScreen(db: Db, id: Long, ver: Int, onBack: () -> Unit, onSaved: () -
                     }
                 }
             }
-            // A new category is still one tap away, on its own line under the card.
-            Text(
-                s("+ تصنيف جديد", "+ New category"),
-                fontSize = 12.sp,
-                fontWeight = FontWeight.SemiBold,
-                color = Blue,
-                modifier = Modifier
-                    .padding(start = 6.dp, top = 8.dp)
-                    .clickable {
-                        catName = ""
-                        catColor = swatches[0]
-                        newCat = true
-                    }
-            )
+            }
 
             // The switch that decides whether the reminder actually arrives, last on the
             // page exactly as it sits on the task page.
