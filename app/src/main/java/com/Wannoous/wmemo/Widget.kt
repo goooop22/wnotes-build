@@ -193,8 +193,8 @@ class WidgetProvider : AppWidgetProvider() {
             for (i in rows.indices) {
                 val t = tasks.getOrNull(i)
                 if (t == null) {
-                    rv.setViewVisibility(rows[i], if (i == 0) View.VISIBLE else View.GONE)
-                    if (i == 0) rv.setTextViewText(rows[i], w(ctx, "لا مهام هنا", "No tasks here"))
+                    // Empty means empty: nothing above the button, no hint line.
+                    rv.setViewVisibility(rows[i], View.GONE)
                 } else {
                     rv.setViewVisibility(rows[i], View.VISIBLE)
                     rv.setTextViewText(rows[i], t.title)
