@@ -211,6 +211,12 @@ fun AppContent(
         // A pinned notification is meant to stay on the shade, so it is put back when
         // the app opens, including after a reboot or a system clear.
         Pinned.sync(ctx, Log(ctx), prefs)
+        // A task that repeats on chosen weekdays is pulled onto one of its own days whenever
+        // the app opens, whatever tab it opens on, and its reminder is set again for the new day.
+        run {
+            val moved = db.rollForward()
+            moved.forEach { Alarms.schedule(ctx, it) }
+        }
         // A widget already on the home screen is redrawn on launch, so a theme or colour
         // change made earlier is on it without re-pinning.
         WidgetProvider.refreshAll(ctx)

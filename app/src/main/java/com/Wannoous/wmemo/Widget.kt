@@ -248,11 +248,11 @@ class WidgetProvider : AppWidgetProvider() {
             // card is sized to its content, so any height the launcher adds is transparent.
             // At the small size the card is the button and one task; wider, two. When there are
             // more tasks than fit they live in the scrolling list under the button.
-            val capacity = if (hDp in 1..150) 1 else 2
+            val capacity = if (hDp in 1..95) 1 else 2
             android.util.Log.i(
                 "WMEMO_WIDGET",
                 "panel w=" + wDp + "dp h=" + hDp + "dp capacity=" + capacity +
-                    " branch=" + (if (hDp in 1..72) "short" else "tall") +
+                    " branch=" + (if (hDp in 1..95) "short" else "tall") +
                     " items=" + items.size
             )
             if (items.size <= capacity) {
@@ -428,7 +428,7 @@ class WidgetProvider : AppWidgetProvider() {
             // A short card shrinks itself instead of refusing the size: the button, the chips,
             // the gap and the padding all come down together so «إضافة» and one whole chip
             // still fit, with nothing clipped.
-            val tight = hDp in 1..72
+            val tight = hDp in 1..95
             val d = ctx.resources.displayMetrics.density
             val btnH = if (tight) 22f else 32f
             val chipH = if (tight) 24f else 32f
