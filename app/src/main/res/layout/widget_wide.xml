@@ -19,8 +19,7 @@
     <LinearLayout
         android:id="@+id/wd_r1"
         android:layout_width="match_parent"
-        android:layout_height="0dp"
-        android:layout_weight="1"
+        android:layout_height="28dp"
         android:orientation="horizontal"
         android:layoutDirection="rtl"
         android:gravity="right|center_vertical"
@@ -50,8 +49,7 @@
     <LinearLayout
         android:id="@+id/wd_r2"
         android:layout_width="match_parent"
-        android:layout_height="0dp"
-        android:layout_weight="1"
+        android:layout_height="28dp"
         android:orientation="horizontal"
         android:layoutDirection="rtl"
         android:gravity="center_vertical"
@@ -80,8 +78,7 @@
     <LinearLayout
         android:id="@+id/wd_r3"
         android:layout_width="match_parent"
-        android:layout_height="0dp"
-        android:layout_weight="1"
+        android:layout_height="28dp"
         android:orientation="horizontal"
         android:layoutDirection="rtl"
         android:gravity="center_vertical"
