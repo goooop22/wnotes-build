@@ -44,6 +44,23 @@ import androidx.compose.ui.unit.sp
 class QuickAddActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // A test can hand over the title and let the card save itself, because tapping
+        // through the keyboard in an automated run is unreliable.
+        val autoTitle = intent?.getStringExtra("auto_title")
+        if (autoTitle != null) {
+            val dayOffset = intent.getIntExtra("day", 0)
+            Db(this).saveTask(
+                Task(
+                    title = autoTitle,
+                    dueAt = if (dayOffset == 0) System.currentTimeMillis()
+                    else addDays(System.currentTimeMillis(), dayOffset),
+                    done = false
+                )
+            )
+            WidgetProvider.refreshAll(this)
+            finish()
+            return
+        }
         val prefs = Prefs(this)
         val dark = isSystemInDarkThemeCompat()
         setContent {
