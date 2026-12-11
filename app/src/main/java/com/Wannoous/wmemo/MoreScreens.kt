@@ -147,16 +147,16 @@ fun SettingsScreen(
 
             Spacer(Modifier.height(16.dp))
             Text(s("إعدادات التطبيق", "App settings"), fontSize = 11.5.sp, fontWeight = FontWeight.Bold, color = Grey2, modifier = Modifier.padding(start = 6.dp, bottom = 6.dp))
-            SettingRow(Icons.Filled.Category, s("التصنيفات", "Categories"), s("أسماء وألوان من اختيارك", "Names and colours of your choice"), tint = Purple, onClick = { nav(Dest.Cats) })
+            SettingRow(Icons.Filled.Category, s("التصنيفات", "Categories"), null, tint = Purple, onClick = { nav(Dest.Cats) })
             Spacer(Modifier.height(9.dp))
-            SettingRow(Icons.Filled.Backup, s("النسخ الاحتياطي", "Backup"), s("تصدير واستعادة المهام والمذكرات", "Export and restore tasks and notes"), tint = Green, onClick = { nav(Dest.Backup) })
+            SettingRow(Icons.Filled.Backup, s("النسخ الاحتياطي", "Backup"), null, tint = Green, onClick = { nav(Dest.Backup) })
 
             Spacer(Modifier.height(20.dp))
             Text(s("الإشعارات", "Notifications"), fontSize = 11.5.sp, fontWeight = FontWeight.Bold, color = Grey2, modifier = Modifier.padding(start = 6.dp, bottom = 6.dp))
-            SettingRow(Icons.Filled.NotificationsActive, s("إعدادات الإشعارات", "Notification settings"), s("مسح تلقائي واستثناء تطبيقات", "Auto-clear and app exclusions"), tint = Blue, onClick = { nav(Dest.LogSettings) })
+            SettingRow(Icons.Filled.NotificationsActive, s("إعدادات الإشعارات", "Notification settings"), null, tint = Blue, onClick = { nav(Dest.LogSettings) })
             if (!notifAccess) {
                 Spacer(Modifier.height(9.dp))
-                SettingRow(Icons.Filled.Notifications, s("السماح بقراءة الإشعارات", "Allow reading notifications"), s("من إعدادات أندرويد مرة واحدة", "Once, from Android settings"), tint = Amber, onClick = { nav(Dest.NotifAccess) })
+                SettingRow(Icons.Filled.Notifications, s("السماح بقراءة الإشعارات", "Allow reading notifications"), null, tint = Amber, onClick = { nav(Dest.NotifAccess) })
             }
             Spacer(Modifier.height(9.dp))
             WidgetPinRow()
@@ -297,7 +297,7 @@ private fun WidgetPinRow() {
     SettingRow(
         Icons.Filled.Widgets,
         s("الودجت", "Widget"),
-        note,
+        null,
         tint = Blue,
         onClick = { ask() },
         trailing = {
