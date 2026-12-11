@@ -348,7 +348,7 @@ fun TasksTab(db: Db, ver: Int, bump: () -> Unit, nav: (Dest) -> Unit) {
         db.deleteTask(t.id)
         WidgetProvider.refreshAll(ctx)
         delTask = t
-        undoLeft = 5
+        undoLeft = UndoSeconds
         bump()
     }
     Column(Modifier.fillMaxSize()) {
@@ -504,7 +504,7 @@ fun NotesTab(db: Db, ver: Int, nav: (Dest) -> Unit, bump: () -> Unit) {
               val remove = {
                   db.deleteNote(n.id)
                   delNote = n
-                  undoLeft = 5
+                  undoLeft = UndoSeconds
                   bump()
               }
               SwipeToDelete(

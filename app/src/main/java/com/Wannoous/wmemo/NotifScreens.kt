@@ -393,7 +393,7 @@ fun NotifTab(
                         log.logDelete(r.id)
                         Pinned.cancel(ctx, r.id)
                         lastDeleted = r
-                        undoLeft = 5
+                        undoLeft = UndoSeconds
                         bump()
                     }
                 ) {
