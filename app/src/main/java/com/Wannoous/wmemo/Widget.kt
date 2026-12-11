@@ -269,14 +269,16 @@ class WidgetProvider : AppWidgetProvider() {
         fun buildSized(ctx: Context, wDp: Int, hDp: Int): RemoteViews {
             // The wide, short panel is its own arrangement: the add link, غداً, and the tasks of
             // tomorrow. Nothing else of the four sections appears in it.
-            if (hDp < 150 && wDp >= 220) return buildWide(ctx, wDp, hDp)
+            // His own panel is 320x170 on the home screen, so the wide arrangement has to
+            // claim that height too, or the launcher draws the day/time layout instead.
+            if (hDp < 190 && wDp >= 220) return buildWide(ctx, wDp, hDp)
             // Height decides how much fits. A wide, one-cell-high widget used to fall into the
             // one-line branch and draw a single line of ink on its own background, which read as
             // an empty block; now only a genuinely short widget goes there, and it keeps the
             // header and the add link.
             // The wide, short panel he chose shows the section name, the two day buttons and the
             // add link, instead of trying to squeeze rows into a panel that has no room for them.
-            val pillsMode = hDp < 150 && wDp >= 220
+            val pillsMode = hDp < 190 && wDp >= 220
             val rows = when {
                 pillsMode -> 0
                 hDp < 55 -> 0

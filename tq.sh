@@ -40,6 +40,13 @@ for m in re.finditer(r'<node[^>]*>', s):
 PYEOF
 }
 
+taptext() { # taptext <text> — tap the first node carrying it
+  local xy
+  xy=$(nodexy "$1") || return 1
+  [ -z "$xy" ] && { echo "no node for $1"; return 1; }
+  t $xy
+}
+
 dumpall() { # print every node that carries text, with its bounds
   if ! dump_ui; then echo "dumpall: no dump"; return 1; fi
   python3 - <<'PYEOF'
