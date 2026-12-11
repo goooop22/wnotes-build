@@ -202,8 +202,21 @@ fun NotifTab(
         }
     }
     val access = remember(ver) { hasNotifAccess(ctx) }
-    val all = remember(ver) { log.log() }
-    val apps = remember(ver) { orderedApps(log.logApps(), prefs.appOrder) }
+    // Reading the log and normalising every row for the search is the heaviest work
+    // this screen does, and the log only grows, so it runs off the main thread and
+    // the previous list stays on screen until the new one is ready.
+    var all by remember { mutableStateOf<List<Logged>>(emptyList()) }
+    var apps by remember { mutableStateOf<List<Pair<String, String>>>(emptyList()) }
+    var hay by remember { mutableStateOf<List<String>>(emptyList()) }
+    LaunchedEffect(ver) {
+        val loaded = withContext(Dispatchers.IO) {
+            val rows = log.log()
+            Triple(rows, orderedApps(log.logApps(), prefs.appOrder), rows.map { normAr(it.appLabel + " " + it.title + " " + it.text) })
+        }
+        all = loaded.first
+        apps = loaded.second
+        hay = loaded.third
+    }
     var qd by remember { mutableStateOf("") }
     LaunchedEffect(q) {
         if (q.isBlank()) {
@@ -214,15 +227,17 @@ fun NotifTab(
         }
     }
     val tokens = remember(qd) { queryTokens(qd) }
-    val hay = remember(all) { all.map { normAr(it.appLabel + " " + it.title + " " + it.text) } }
-    val filtered = all.filterIndexed { i, r ->
-        (appFilter == null || r.pkg == appFilter) && matchesAll(hay[i], tokens)
+    // Filtering and sorting the whole log on every recomposition (every keystroke)
+    // is what made this screen feel slow; the result is kept until an input changes.
+    val shown = remember(all, hay, appFilter, tokens) {
+        all.filterIndexed { i, r ->
+            (appFilter == null || r.pkg == appFilter) && matchesAll(hay.getOrElse(i) { "" }, tokens)
+        }.sortedWith(
+            compareByDescending<Logged> { it.pinTs > 0 }
+                .thenBy { if (it.pinTs > 0) it.pinTs else 0L }
+                .thenByDescending { it.ts }
+        )
     }
-    val shown = filtered.sortedWith(
-        compareByDescending<Logged> { it.pinTs > 0 }
-            .thenBy { if (it.pinTs > 0) it.pinTs else 0L }
-            .thenByDescending { it.ts }
-    )
     val listState = rememberLazyListState()
     val appName = apps.firstOrNull { it.first == appFilter }?.second ?: s("فلتر التطبيقات", "App filter")
 
@@ -382,7 +397,7 @@ fun NotifTab(
                     )
                 }
             }
-            if (filtered.isEmpty()) {
+            if (shown.isEmpty()) {
                 item { EmptyLine(if (all.isEmpty()) s("لا إشعارات في السجل بعد", "No notifications in the log yet") else s("لا نتائج", "No results")) }
             }
             items(shown, key = { it.id }) { r ->
