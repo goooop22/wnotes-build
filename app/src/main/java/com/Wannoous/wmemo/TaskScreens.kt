@@ -48,6 +48,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.SolidColor
@@ -608,35 +609,37 @@ fun TaskEditScreen(db: Db, id: Long, ver: Int, onBack: () -> Unit, onSaved: () -
 
             // The weekdays sit right under the repeat, in the same chip shape: tick the days
             // the task should come back on.
+            // One strip that scrolls sideways, so the days keep their full names and the
+            // next one is always peeking in at the edge.
             FieldLabel(s("أيام الأسبوع", "Weekdays"))
-            Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(9.dp)) {
-                WEEK_ORDER.chunked(4).forEach { row ->
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(9.dp)) {
-                        row.forEach { d ->
-                            val on = repDays.contains(d)
-                            Box(
-                                Modifier
-                                    .weight(1f)
-                                    .height(44.dp)
-                                    .clip(RoundedCornerShape(14.dp))
-                                    .background(if (on) Blue else Card)
-                                    .clickable {
-                                        repDays = if (on) repDays - d else repDays + d
-                                        repeat = if (repDays.isEmpty()) "weekly" else "days"
-                                    },
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Text(
-                                    weekName(d),
-                                    fontSize = 12.5.sp,
-                                    fontWeight = FontWeight.SemiBold,
-                                    color = if (on) Color.White else ChipInk,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
-                                )
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(9.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                WEEK_ORDER.forEach { d ->
+                    val on = repDays.contains(d)
+                    Box(
+                        Modifier
+                            .height(44.dp)
+                            .clip(RoundedCornerShape(14.dp))
+                            .background(if (on) Blue else Card)
+                            .clickable {
+                                repDays = if (on) repDays - d else repDays + d
+                                repeat = if (repDays.isEmpty()) "weekly" else "days"
                             }
-                        }
-                        repeat(4 - row.size) { Spacer(Modifier.weight(1f)) }
+                            .padding(horizontal = 18.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            weekName(d),
+                            fontSize = 12.5.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = if (on) Color.White else ChipInk,
+                            maxLines = 1
+                        )
                     }
                 }
             }
