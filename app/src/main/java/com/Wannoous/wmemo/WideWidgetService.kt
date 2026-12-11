@@ -65,7 +65,7 @@ class WideWidgetService : RemoteViewsService() {
 
         override fun getLoadingView(): RemoteViews? = null
         override fun getViewTypeCount(): Int = 1
-        override fun getItemId(position: Int): Long = items.getOrNull(position)?.second ?: position.toLong()
+        override fun getItemId(position: Int): Long = items.getOrNull(position)?.id ?: position.toLong()
         override fun hasStableIds(): Boolean = true
     }
 
