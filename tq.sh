@@ -521,16 +521,26 @@ adb shell dumpsys notification --noredact 2>/dev/null | grep -c "com.Wannoous.wm
 adb shell cmd statusbar expand-notifications >/dev/null 2>&1; sleep 3
 shot 21-shade-with-pin
 dumpall
+BEFORE=$(adb shell dumpsys notification --noredact 2>/dev/null | grep -c "com.Wannoous.wmemo")
+echo "wmemo records before the swipe: $BEFORE"
 ROW=$(nodexy "رسالة تثبيت")
+[ -z "$ROW" ] && ROW=$(nodexy "wmemo2")
 echo "pinned row node: $ROW"
 Y=$(echo "$ROW" | awk '{print $2}')
-[ -z "$Y" ] && Y=$((SH * 20 / 100))
-echo "-- one deliberate swipe across that exact row"
-adb shell input swipe $((SW * 90 / 100)) $Y $((SW * 6 / 100)) $Y 300
-sleep 3
-shot 22-after-swipe
-adb shell dumpsys notification --noredact 2>/dev/null | grep -c "com.Wannoous.wmemo" | sed 's/^/wmemo lines after the swipe: /'
-if [ -n "$(nodexy "رسالة تثبيت")" ]; then echo "PIN SURVIVED the swipe"; else echo "PIN WAS SWIPED AWAY"; fi
+if [ -z "$Y" ]; then
+  echo "PIN TEST INVALID: the pinned row was not on screen, so no swipe was made"
+else
+  echo "-- one deliberate swipe across that exact row"
+  adb shell input swipe $((SW * 90 / 100)) $Y $((SW * 6 / 100)) $Y 300
+  sleep 3
+  shot 22-after-swipe
+  AFTER=$(adb shell dumpsys notification --noredact 2>/dev/null | grep -c "com.Wannoous.wmemo")
+  echo "wmemo records after the swipe: $AFTER"
+  NO_CLEAR=$(adb shell dumpsys notification --noredact 2>/dev/null | grep -c "FLAG_NO_CLEAR")
+  echo "records carrying FLAG_NO_CLEAR after the swipe: $NO_CLEAR"
+  if [ "$AFTER" -ge "$BEFORE" ] && [ "$AFTER" -gt 0 ]; then echo "PIN SURVIVED the swipe"
+  else echo "PIN WAS SWIPED AWAY"; fi
+fi
 echo "-- and «مسح الكل»"
 tapfind "Clear all" 0 || tapfind "مسح الكل" 0 || echo "SKIP clear all"
 sleep 3
