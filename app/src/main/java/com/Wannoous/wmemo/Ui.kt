@@ -399,7 +399,7 @@ fun BottomSheet(
 }
 
 // How long the undo bar stays and its «تراجع» keeps working.
-const val UndoSeconds = 10
+const val UndoSeconds = 3
 
 @Composable
 fun UndoBar(text: String, onUndo: () -> Unit) {

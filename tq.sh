@@ -227,17 +227,20 @@ echo "notif row y=$ROWY"
 echo "-- full swipe: must delete at once"
 adb shell input swipe $((SW * 88 / 100)) $ROWY $((SW * 4 / 100)) $ROWY 300
 sleep 3; shot 17-notif-full-swipe
-echo "-- the bar must still be there about 8 seconds after the delete"
-sleep 5; shot 17b-undo-at-8s
-echo "-- and «تراجع» must still bring it back at that point"
+echo "-- «تراجع» must work while the bar is up (it holds 3 seconds)"
 U=$(nodexy "تراجع"); if [ -n "$U" ]; then echo "undo at $U"; t $U; else echo "undo node missing"; fi; sleep 2; shot 17c-undo-restored
+echo "-- and the bar must be gone a few seconds after a delete"
+ROWY3=$(nodexy "رسالة تجريبية" | awk '{print $2}'); if [ -z "$ROWY3" ]; then ROWY3=$ROWY; fi
+adb shell input swipe $((SW * 88 / 100)) $ROWY3 $((SW * 4 / 100)) $ROWY3 300
+sleep 1; shot 17d-bar-after-delete
+sleep 4; shot 17e-bar-gone-after-4s
 echo "-- short swipe: must park the row over the trash"
 ROWY2=$(nodexy "خبر تجريبي" | awk '{print $2}')
 if [ -z "$ROWY2" ]; then ROWY2=$ROWY; fi
 adb shell input swipe $((SW * 88 / 100)) $ROWY2 $((SW * 60 / 100)) $ROWY2 400
 sleep 3; shot 18-notif-short-swipe
-echo "-- tapping the trash still deletes, and the bar must be gone after 12 seconds"
-Z=$(nodexy "مسح الإشعار"); if [ -n "$Z" ]; then echo "trash at $Z"; t $Z; else echo "trash node missing"; fi; sleep 12; shot 18b-undo-gone-after-12s
+echo "-- tapping the trash still deletes"
+Z=$(nodexy "مسح الإشعار"); if [ -n "$Z" ]; then echo "trash at $Z"; t $Z; else echo "trash node missing"; fi; sleep 4; shot 18b-after-trash-tap
 
 echo "== W: the three wide shapes, each on its own"
 for WSTYLE in 1 2 3; do
