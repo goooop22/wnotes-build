@@ -9,6 +9,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -259,27 +260,34 @@ private fun EditSheet(taskId: Long, isNote: Boolean, onClose: () -> Unit) {
                         )
                     }
                 }
-                Row(
+                // The delete box is exactly the size of «حفظ» and «إلغاء»: same height, and
+                // half the row minus the gap, so the three read as one set.
+                BoxWithConstraints(
                     Modifier
                         .fillMaxWidth()
-                        .padding(top = 10.dp),
-                    horizontalArrangement = Arrangement.Center
+                        .padding(top = 10.dp)
                 ) {
-                    Box(
-                        Modifier
-                            .width(150.dp)
-                            .height(42.dp)
-                            .clip(RoundedCornerShape(21.dp))
-                            .border(1.5.dp, RedInk.copy(alpha = 0.55f), RoundedCornerShape(21.dp))
-                            .clickable { del() },
-                        contentAlignment = Alignment.Center
+                    val half = (maxWidth - 8.dp) / 2
+                    Row(
+                        Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.Center
                     ) {
-                        Text(
-                            s("حذف", "Delete"),
-                            fontSize = 13.sp,
-                            fontWeight = FontWeight.SemiBold,
-                            color = RedInk
-                        )
+                        Box(
+                            Modifier
+                                .width(half)
+                                .height(44.dp)
+                                .clip(RoundedCornerShape(22.dp))
+                                .border(1.5.dp, RedInk.copy(alpha = 0.55f), RoundedCornerShape(22.dp))
+                                .clickable { del() },
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(
+                                s("حذف", "Delete"),
+                                fontSize = 13.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                color = RedInk
+                            )
+                        }
                     }
                 }
             }
