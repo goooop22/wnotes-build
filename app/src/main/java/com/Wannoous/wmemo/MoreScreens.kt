@@ -134,7 +134,7 @@ fun SettingsScreen(
         ) {
             Spacer(Modifier.height(16.dp))
             Text(s("المظهر", "Appearance"), fontSize = 11.5.sp, fontWeight = FontWeight.Bold, color = Grey2, modifier = Modifier.padding(start = 6.dp, bottom = 6.dp))
-            SettingRow(Icons.Filled.Palette, s("المظهر", "Appearance"), s("اللون والوضع الداكن والأسود", "Colour, dark and true black"), tint = Purple, onClick = { nav(Dest.Appearance) })
+            SettingRow(Icons.Filled.Palette, s("المظهر", "Appearance"), null, tint = Purple, onClick = { nav(Dest.Appearance) })
 
             Spacer(Modifier.height(9.dp))
             SettingRow(
