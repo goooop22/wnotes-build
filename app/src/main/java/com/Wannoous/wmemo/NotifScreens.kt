@@ -803,14 +803,12 @@ fun AppOrderScreen(prefs: Prefs, onBack: () -> Unit, onChanged: () -> Unit) {
                                     },
                                 contentAlignment = Alignment.Center
                             ) {
-                                {
-                                    Icon(
-                                        Icons.Filled.DragHandle,
-                                        contentDescription = s("مقبض الترتيب", "Reorder handle"),
-                                        tint = if (on) Blue else Grey2,
-                                        modifier = Modifier.size(24.dp)
-                                    )
-                                }
+                                Icon(
+                                    Icons.Filled.DragHandle,
+                                    contentDescription = s("مقبض الترتيب", "Reorder handle"),
+                                    tint = if (on) Blue else Grey2,
+                                    modifier = Modifier.size(24.dp)
+                                )
                             }
                         }
                     }
