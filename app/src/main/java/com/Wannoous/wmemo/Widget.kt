@@ -9,6 +9,7 @@ import android.content.Intent
 import android.graphics.Paint
 import android.view.View
 import android.widget.RemoteViews
+import androidx.compose.ui.graphics.toArgb
 
 class WidgetProvider : AppWidgetProvider() {
 
@@ -157,11 +158,17 @@ class WidgetProvider : AppWidgetProvider() {
                 light -> 0xFF0F1420.toInt()
                 else -> 0xFFE6EDF3.toInt()
             }
-            val accent = when {
-                light -> 0xFF2F5BE0.toInt()
-                black -> 0xFF6C8DFF.toInt()
-                else -> 0xFF5A82FF.toInt()
+            // The colour he picked in «المظهر» reaches the widget too: «إضافة» and anything
+            // else that carries the accent, in the shade that matches the panel's background.
+            val dark = when (prefs.themeMode) {
+                1 -> false
+                2, 3 -> true
+                else -> (ctx.resources.configuration.uiMode and
+                    android.content.res.Configuration.UI_MODE_NIGHT_MASK) ==
+                    android.content.res.Configuration.UI_MODE_NIGHT_YES
             }
+            val pal = palFor(prefs.themeMode, dark).withAccent(prefs.accent, black)
+            val accent = pal.blue.toArgb()
             rv.setInt(
                 R.id.wdroot,
                 "setBackgroundResource",

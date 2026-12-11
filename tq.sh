@@ -298,6 +298,22 @@ adb shell input keyevent 4 >/dev/null 2>&1; sleep 2
 adb shell input keyevent KEYCODE_HOME >/dev/null 2>&1; sleep 4
 shot 08j-widget-home-black
 
+echo "== C5: the colour he picks reaches the placed widget"
+adb shell am start -n $PKG/.MainActivity >/dev/null 2>&1; sleep 5
+tapfind "الإعدادات" 0 || t $GEARX $((SH * 6 / 100)); sleep 3
+tapfind "اللون والوضع" 1 || echo "SKIP appearance row"
+sleep 3
+tapfind "اللون" 1 || echo "SKIP colour section"
+sleep 1
+shot 08k-colour-page
+adb shell input tap $((SW * 50 / 100)) $((SH * 31 / 100))
+sleep 3
+shot 08l-colour-picked
+adb shell input keyevent 4 >/dev/null 2>&1; sleep 1
+adb shell input keyevent 4 >/dev/null 2>&1; sleep 2
+adb shell input keyevent KEYCODE_HOME >/dev/null 2>&1; sleep 4
+shot 08m-widget-colour
+
 echo "== D: the weekday block in three shapes, one pref each"
 for STYLE in 1 2 3; do
   adb root >/dev/null 2>&1; adb wait-for-device; sleep 2

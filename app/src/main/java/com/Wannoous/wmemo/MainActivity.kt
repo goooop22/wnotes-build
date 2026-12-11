@@ -164,6 +164,8 @@ fun AppRoot() {
                     onAccent = { a ->
                         accent = a
                         prefs.accent = a
+                        // A widget already on the home screen takes the new colour at once.
+                        WidgetProvider.refreshAll(ctx)
                     },
                     fontPct = fontPct,
                     onFontPct = { pct ->
