@@ -198,14 +198,6 @@ private fun EditSheet(taskId: Long, isNote: Boolean, onClose: () -> Unit) {
                         .fillMaxWidth()
                         .focusRequester(focus)
                 )
-                if (!isNote && original != null) {
-                    Text(
-                        fmtWhen(original),
-                        fontSize = 12.sp,
-                        color = grey,
-                        modifier = Modifier.padding(top = 8.dp, start = 4.dp, end = 4.dp)
-                    )
-                }
                 // His shape: «إلغاء» outlined and «حفظ» filled side by side, and «حذف» in its
                 // own red box centred under them, on its own.
                 Row(
