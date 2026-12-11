@@ -1,0 +1,21 @@
+screen 1080 x 2400
+install: Unknown option 'r' (see "install --help")
+Performing Streamed Install
+Success
+install rc=0
+== wide shape 1
+/tmp/wnotes_prefs.xml: 1 file pushed, 0 skipped. 3.0 MB/s (292 bytes in 0.000s)
+Starting: Intent { cmp=com.Wannoous.wmemo/.WidgetLabActivity (has extras) }
+shot w1
+-- panel bounds from the lab:
+== wide shape 2
+/tmp/wnotes_prefs.xml: 1 file pushed, 0 skipped. 2.0 MB/s (292 bytes in 0.000s)
+Starting: Intent { cmp=com.Wannoous.wmemo/.WidgetLabActivity (has extras) }
+shot w2
+-- panel bounds from the lab:
+== wide shape 3
+/tmp/wnotes_prefs.xml: 1 file pushed, 0 skipped. 3.6 MB/s (292 bytes in 0.000s)
+Starting: Intent { cmp=com.Wannoous.wmemo/.WidgetLabActivity (has extras) }
+shot w3
+-- panel bounds from the lab:
+== done
