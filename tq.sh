@@ -1,8 +1,7 @@
 #!/bin/bash
-# A short tour: install, force Arabic and dark, take the three tabs, hold a leftward
-# swipe on a note, and open the developer page. It exists because the long tour has
-# never finished inside the emulator step's timeout; this one is meant to finish in
-# a few minutes and prove the screens, then grow again from there.
+# Focused tour: where every «السماح بالإشعارات» control actually lands.
+# Each one must open this app's own notification page (AppNotificationSettingsActivity),
+# never the app's settings screen and never the app-info page.
 mkdir -p shots
 exec > >(tee vlog.txt) 2>&1
 PKG=com.Wannoous.wmemo
@@ -10,33 +9,13 @@ APK=app/build/outputs/apk/release/app-release.apk
 
 shot() { adb exec-out screencap -p > "shots/$1.png"; echo "shot $1"; }
 t() { adb shell input tap $1 $2; sleep 2; }
+top() { echo "TOP[$1]: $(adb shell dumpsys activity activities | grep -m1 -E 'topResumedActivity|mResumedActivity')"; }
 
 dump_ui() {
   adb shell rm -f /sdcard/u.xml >/dev/null 2>&1
   adb shell uiautomator dump /sdcard/u.xml >/dev/null 2>&1
   adb shell cat /sdcard/u.xml > /tmp/u.xml 2>/dev/null
   grep -q "<hierarchy" /tmp/u.xml 2>/dev/null
-}
-
-taptext() { # tap the first view whose text contains $1
-  if ! dump_ui; then echo "SKIP taptext '$1' (no dump)"; return 1; fi
-  local xy
-  xy=$(python3 - "$1" <<'PYEOF'
-import sys, re
-t = sys.argv[1]
-s = open('/tmp/u.xml', encoding='utf-8', errors='ignore').read()
-for m in re.finditer(r'text="([^"]*)"[^>]*bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', s):
-    if t in m.group(1):
-        x = (int(m.group(2)) + int(m.group(4))) // 2
-        y = (int(m.group(3)) + int(m.group(5))) // 2
-        print(x, y)
-        break
-PYEOF
-)
-  if [ -z "$xy" ]; then echo "SKIP taptext '$1' (not on screen)"; return 1; fi
-  echo "taptext '$1' at $xy"
-  adb shell input tap $xy
-  sleep 2
 }
 
 nodexy() { # print "x y" centre of the first node whose text or desc contains $1
@@ -55,6 +34,46 @@ for m in re.finditer(r'<node[^>]*>', s):
             print((int(b.group(1)) + int(b.group(3))) // 2, (int(b.group(2)) + int(b.group(4))) // 2)
             break
 PYEOF
+}
+
+dumpall() { # print every node that carries text, with its bounds
+  if ! dump_ui; then echo "dumpall: no dump"; return 1; fi
+  python3 - <<'PYEOF'
+import re
+s = open('/tmp/u.xml', encoding='utf-8', errors='ignore').read()
+for m in re.finditer(r'<node[^>]*>', s):
+    t = re.search(r'text="([^"]*)"', m.group(0))
+    d = re.search(r'content-desc="([^"]*)"', m.group(0))
+    b = re.search(r'bounds="([^"]*)"', m.group(0))
+    if (t and t.group(1)) or (d and d.group(1)):
+        print('node', repr(t.group(1) if t else ''), repr(d.group(1) if d else ''), b.group(1) if b else '')
+PYEOF
+}
+
+tapfind() { # tapfind <text> [scrolls] — find the text, scrolling down between tries
+  local want="$1" left="${2:-0}" xy
+  while : ; do
+    xy=$(nodexy "$want")
+    if [ -n "$xy" ]; then
+      echo "tapfind '$want' at $xy"
+      adb shell input tap $xy
+      sleep 2
+      return 0
+    fi
+    echo "tapfind '$want' not on screen (scrolls left $left)"
+    [ "$left" -le 0 ] && return 1
+    adb shell input swipe $((SW / 2)) $((SH * 72 / 100)) $((SW / 2)) $((SH * 40 / 100)) 400
+    sleep 1
+    left=$((left - 1))
+  done
+}
+
+restart_revoked() { # permission off, fresh process, on the tasks tab
+  adb shell pm revoke $PKG android.permission.POST_NOTIFICATIONS >/dev/null 2>&1
+  adb shell dumpsys deviceidle whitelist -$PKG >/dev/null 2>&1
+  adb shell am force-stop $PKG >/dev/null 2>&1; sleep 1
+  adb shell am start -n $PKG/.MainActivity >/dev/null 2>&1; sleep 7
+  t $TASKSX $TABY; sleep 1
 }
 
 echo "== commit $(git rev-parse --short HEAD 2>/dev/null || echo unknown)"
@@ -95,136 +114,63 @@ TASKSX=$((SW * 82 / 100))
 NOTIFX=$((SW * 18 / 100))
 GEARX=$((SW * 6 / 100))
 GEARY=$((SH * 9 / 100))
-SWIPE_Y=$((SH * 21 / 100))
-SWIPE_FROM=$((SW * 86 / 100))
-SWIPE_TO=$((SW * 28 / 100))
-echo "tabs y=$TABY tasks=$TASKSX notes=$NOTESX notifs=$NOTIFX gear=$GEARX,$GEARY swipe=$SWIPE_FROM->$SWIPE_TO at y=$SWIPE_Y"
+NEWX=$((SW * 22 / 100)); NEWY=$((SH * 84 / 100))
+SAVEX=$((SW * 13 / 100)); SAVEY=$((SH * 8 / 100))
+BANNERX=$((SW * 7 / 100)); BANNERY=$((SH * 63 / 100))
 
 echo "== launch"
-# The launcher ANR dialog covers the app and swallows every tap; drop it before starting.
 adb shell am force-stop com.google.android.apps.nexuslauncher >/dev/null 2>&1
 adb shell am start -n $PKG/.MainActivity >/dev/null; sleep 8
 shot 01-tasks
 
-echo "== make a note so there is something to swipe"
-t $NOTESX $TABY
-sleep 2
-# uiautomator cannot see Compose text on this emulator, so the buttons are tapped at
-# fractions of the real screen measured from the tour's own screenshots.
-NEWX=$((SW * 22 / 100)); NEWY=$((SH * 84 / 100))
-SAVEX=$((SW * 13 / 100)); SAVEY=$((SH * 8 / 100))
-taptext "مذكرة جديدة" || t $NEWX $NEWY
-sleep 2
-# The title box is the one the save needs; the body alone is refused.
-TITLEX=$((SW * 50 / 100)); TITLEY=$((SH * 15 / 100))
-t $TITLEX $TITLEY
-sleep 1
-adb shell input text "test" >/dev/null 2>&1
-sleep 1
-taptext "حفظ" || t $SAVEX $SAVEY
-sleep 2
-shot 02-notes
+echo "== A: the new-task screen banner, permission off"
+restart_revoked
+t $NEWX $NEWY; sleep 4
+shot 02-newtask-banner
+dumpall
+tapfind "السماح بالإشعارات" 0 || t $BANNERX $BANNERY
+sleep 8
+shot 03-banner-landed
+top "A new-task banner"
+adb shell input keyevent 4 >/dev/null 2>&1; sleep 3
 
-echo "== hold a leftward swipe on the first note"
-adb shell input swipe $SWIPE_FROM $SWIPE_Y $SWIPE_TO $SWIPE_Y 6000 &
-sleep 1.5; shot 03-swipe-a
-sleep 1.5; shot 04-swipe-b
-sleep 1.5; shot 05-swipe-c
-wait
-sleep 2; shot 06-after
-
-echo "== notifications: grant the listener and post two so the log has rows"
-adb shell cmd notification allow_listener $PKG/.NotifListener >/dev/null 2>&1
-sleep 3
-adb shell cmd notification post -t "Messenger" wmemo1 "رسالة تجريبية" >/dev/null 2>&1
-sleep 2
-adb shell cmd notification post -t "اخبار اليوم" wmemo2 "خبر تجريبي" >/dev/null 2>&1
-sleep 3
-t $NOTIFX $TABY; sleep 2; shot 07-notifs
-ROWY=$(nodexy "رسالة تجريبية" | awk '{print $2}')
-if [ -z "$ROWY" ]; then ROWY=$(nodexy "خبر تجريبي" | awk '{print $2}'); fi
-if [ -z "$ROWY" ]; then ROWY=$((SH * 35 / 100)); echo "no row node found, guessing y"; fi
-echo "notif row y=$ROWY"
-adb shell input swipe $((SW * 88 / 100)) $ROWY $((SW * 45 / 100)) $ROWY 700
-sleep 2; shot 11-notif-open
-
-echo "== settings"
-t $NOTESX $TABY; sleep 1
-t $GEARX $GEARY
-sleep 2
-shot 09-settings-top
-echo "== settings text nodes"
-if dump_ui; then python3 - <<'PYEOF'
-import re
-s=open('/tmp/u.xml',encoding='utf-8',errors='ignore').read()
-for m in re.finditer(r'<node[^>]*>', s):
-    t=re.search(r'text="([^"]*)"', m.group(0))
-    d=re.search(r'content-desc="([^"]*)"', m.group(0))
-    b=re.search(r'bounds="([^"]*)"', m.group(0))
-    if (t and t.group(1)) or (d and d.group(1)):
-        print('node', repr(t.group(1) if t else ''), repr(d.group(1) if d else ''), b.group(1) if b else '')
-PYEOF
-fi
-echo "== scroll settings to the bottom"
-for i in 1 2 3; do adb shell input swipe $((SW * 50 / 100)) $((SH * 75 / 100)) $((SW * 50 / 100)) $((SH * 25 / 100)) 300; sleep 1; done
-sleep 1; shot 10-settings-bottom
-taptext "المطور" || taptext "About" || echo "SKIP dev row"
-sleep 2; shot 08-dev
-
-echo "== widget lab: the real RemoteViews, then its own buttons driven for real"
-adb root >/dev/null 2>&1; adb wait-for-device; sleep 2
-adb shell am start -n $PKG/.WidgetLabActivity >/dev/null 2>&1
-sleep 5; shot 12-widget-lab
-taptext "التالي" || echo "SKIP next"
-sleep 3; shot 13-widget-section
-taptext "حذف" || echo "SKIP delete"
-sleep 3; shot 14-widget-undo
-taptext "تراجع" || echo "SKIP undo"
-sleep 3; shot 15-widget-restored
-
-echo "== a pinned row in the shade must survive a swipe"
-taptext "تثبيت" || echo "SKIP pin"
-sleep 4
-adb shell cmd statusbar expand-notifications >/dev/null 2>&1; sleep 4
-shot 16-shade-pinned
-adb shell input swipe $((SW * 50 / 100)) $((SH * 60 / 100)) $((SW * 96 / 100)) $((SH * 60 / 100)) 300
-sleep 3; shot 17-shade-after-swipe
-echo "pinned still in the shade: $(adb shell dumpsys notification --noredact | grep -c 'pin-')"
-adb shell cmd statusbar collapse >/dev/null 2>&1; sleep 1
-
-echo "== the save dialog and where its «السماح» really goes"
-adb shell pm revoke $PKG android.permission.POST_NOTIFICATIONS >/dev/null 2>&1
-adb shell dumpsys deviceidle whitelist -$PKG >/dev/null 2>&1
-adb shell am force-stop $PKG >/dev/null 2>&1; sleep 1
-adb shell am start -n $PKG/.MainActivity >/dev/null 2>&1; sleep 6
-t $TASKSX $TABY; sleep 1
-t $NEWX $NEWY; sleep 3
-adb shell input keyevent 4 >/dev/null 2>&1; sleep 1
-shot 18-banner-present
-t $((SW * 50 / 100)) $((SH * 15 / 100)); sleep 1
-adb shell input text "test" >/dev/null 2>&1; sleep 1
-taptext "حفظ" || echo "SKIP save"
-sleep 3; shot 19-save-dialog
-# the dialog's «السماح» is the left button on the last line of the box
-t $((SW * 21 / 100)) $((SH * 60 / 100))
-sleep 8; shot 20-save-fix-screen
-echo "top activity after allow: $(adb shell dumpsys activity activities | grep -m1 -E 'topResumedActivity|mResumedActivity')"
-echo "app pid after allow: $(adb shell pidof $PKG)"
-echo "--- crash buffer ---"
-adb logcat -d -b crash 2>/dev/null | tail -40
-echo "--- end crash buffer ---"
-adb shell input keyevent 4 >/dev/null 2>&1; sleep 2
-
-echo "== once granted and exempt, the banner is gone"
+echo "== B: make a task, then the task detail link"
 adb shell pm grant $PKG android.permission.POST_NOTIFICATIONS >/dev/null 2>&1
 adb shell dumpsys deviceidle whitelist +$PKG >/dev/null 2>&1
 adb shell am force-stop $PKG >/dev/null 2>&1; sleep 1
-adb shell am start -n $PKG/.MainActivity >/dev/null 2>&1; sleep 6
+adb shell am start -n $PKG/.MainActivity >/dev/null 2>&1; sleep 7
 t $TASKSX $TABY; sleep 1
-t $NEWX $NEWY; sleep 3
-adb shell input keyevent 4 >/dev/null 2>&1; sleep 1
-shot 21-banner-gone
-adb unroot >/dev/null 2>&1
+t $NEWX $NEWY; sleep 4
+adb shell input text "TaskA" >/dev/null 2>&1; sleep 1
+tapfind "حفظ" 0 || t $SAVEX $SAVEY
+sleep 4
+adb shell input keyevent 4 >/dev/null 2>&1; sleep 2
+shot 04-task-list
+dumpall
 
+echo "== B: detail link with the permission off"
+restart_revoked
+tapfind "TaskA" 1 || t $((SW * 50 / 100)) $((SH * 40 / 100))
+sleep 3
+shot 05-task-detail
+dumpall
+tapfind "السماح بالإشعارات" 2 || echo "SKIP detail link"
+sleep 8
+shot 06-detail-landed
+top "B task detail link"
+adb shell input keyevent 4 >/dev/null 2>&1; sleep 3
+
+echo "== C: the settings screen row"
+restart_revoked
+t $GEARX $GEARY; sleep 3
+shot 07-settings-top
+dumpall
+tapfind "السماح بالإشعارات" 4 || echo "SKIP settings row"
+sleep 8
+shot 08-settings-landed
+top "C settings row"
+
+echo "== crash buffer"
+adb logcat -d -b crash 2>/dev/null | tail -30
 echo "== done"
-ls -l shots | tail -5
+ls -l shots | tail -8

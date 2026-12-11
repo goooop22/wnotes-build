@@ -1178,7 +1178,7 @@ fun LogSettingsScreen(prefs: Prefs, onBack: () -> Unit) {
                         modifier = Modifier.weight(1f)
                     )
                     Text(
-                        s("إصلاح", "Fix"),
+                        fixLabel(ready),
                         fontSize = 11.sp,
                         fontWeight = FontWeight.Bold,
                         color = Blue,

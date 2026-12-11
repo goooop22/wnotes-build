@@ -60,6 +60,14 @@ fun readinessText(r: Readiness): String =
     if (r.ok) s("الصلاحيات مكتملة: التنبيه يوصل في وقته حتى لو كان التطبيق مغلقاً.", "All permissions are set: the reminder arrives on time even if the app is closed.")
     else s("التنبيه قد يتأخر أو لا يصل: ", "The reminder may be late or may not arrive: ") + r.issues().joinToString(s("، ", ", ")) + "."
 
+/** The label on the control that opens the first missing permission's own system screen. */
+fun fixLabel(r: Readiness): String =
+    when {
+        !r.notifications -> s("السماح بالإشعارات", "Allow notifications")
+        !r.exact -> s("السماح بالتنبيهات الدقيقة", "Allow exact reminders")
+        else -> s("السماح بالعمل في الخلفية", "Allow background")
+    }
+
 /** Opens the system screen that fixes the first missing permission, never the app's own settings. */
 fun openFix(ctx: Context, r: Readiness) {
     when {

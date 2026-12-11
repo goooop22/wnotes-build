@@ -675,7 +675,7 @@ fun TaskEditScreen(db: Db, id: Long, ver: Int, onBack: () -> Unit, onSaved: () -
                 Row(
                     Modifier
                         .fillMaxWidth()
-                        .clickable { nav(Dest.Settings) }
+                        .clickable { openFix(ctx, ready) }
                         .padding(horizontal = 4.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
@@ -695,7 +695,7 @@ fun TaskEditScreen(db: Db, id: Long, ver: Int, onBack: () -> Unit, onSaved: () -
                     )
                     Spacer(Modifier.width(8.dp))
                     Text(
-                        s("إصلاح", "Fix"),
+                        fixLabel(ready),
                         fontSize = 12.sp,
                         fontWeight = FontWeight.Bold,
                         color = Blue
@@ -1007,13 +1007,13 @@ fun TaskDetailScreen(
             )
             if (!ready.ok) {
                 Text(
-                    s("إصلاح الصلاحيات", "Fix permissions"),
+                    fixLabel(ready),
                     fontSize = 12.sp,
                     fontWeight = FontWeight.Bold,
                     color = Blue,
                     modifier = Modifier
                         .padding(start = 6.dp, top = 4.dp)
-                        .clickable { nav(Dest.Settings) }
+                        .clickable { openFix(ctx, ready) }
                 )
             }
 
