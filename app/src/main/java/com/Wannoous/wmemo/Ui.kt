@@ -99,6 +99,7 @@ sealed interface Dest {
     data object Backup : Dest
     data object Settings : Dest
     data object Appearance : Dest
+    data object Language : Dest
     data class NotifDetail(val id: Long) : Dest
     data object AppOrder : Dest
     data object NotifAccess : Dest

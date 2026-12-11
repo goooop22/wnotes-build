@@ -50,6 +50,7 @@ import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Restore
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Timer
+import androidx.compose.material.icons.filled.Translate
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material.icons.filled.Widgets
 import androidx.compose.material3.AlertDialog
@@ -135,29 +136,18 @@ fun SettingsScreen(
             Text(s("المظهر", "Appearance"), fontSize = 11.5.sp, fontWeight = FontWeight.Bold, color = Grey2, modifier = Modifier.padding(start = 6.dp, bottom = 6.dp))
             SettingRow(Icons.Filled.Palette, s("المظهر", "Appearance"), s("اللون والوضع الداكن والأسود", "Colour, dark and true black"), tint = Purple, onClick = { nav(Dest.Appearance) })
 
-            Spacer(Modifier.height(16.dp))
-            Text(
+            Spacer(Modifier.height(9.dp))
+            SettingRow(
+                Icons.Filled.Translate,
                 s("اللغة", "Language"),
-                fontSize = 11.5.sp,
-                fontWeight = FontWeight.Bold,
-                color = Grey2,
-                modifier = Modifier.padding(start = 6.dp, bottom = 6.dp)
-            )
-            SegRow(listOf(s("تلقائي", "Auto"), "العربية", "English"), langIndex(langMode)) { onLang(it) }
-            Text(
                 when (langMode) {
-                    LANG_AR -> s("التطبيق بالعربية دائمًا.", "The app is always in Arabic.")
-                    LANG_EN -> s("التطبيق بالإنجليزية دائمًا، من اليسار إلى اليمين.", "The app is always in English, left to right.")
-                    else -> s("التطبيق يتبع لغة الهاتف.", "The app follows the phone language.")
+                    LANG_AR -> s("العربية دائمًا", "Always Arabic")
+                    LANG_EN -> s("English دائمًا", "Always English")
+                    else -> s("تتبع لغة الهاتف", "Follows the phone")
                 },
-                fontSize = 11.sp,
-                color = Grey2,
-                modifier = Modifier.padding(start = 6.dp, top = 6.dp)
+                tint = Blue,
+                onClick = { nav(Dest.Language) }
             )
-
-            Spacer(Modifier.height(16.dp))
-            Text(s("حجم الخط", "Text size"), fontSize = 11.5.sp, fontWeight = FontWeight.Bold, color = Grey2, modifier = Modifier.padding(start = 6.dp, bottom = 6.dp))
-            FontSizeBar(fontPct, onFontPct)
 
             Spacer(Modifier.height(16.dp))
             Text(s("إعدادات التطبيق", "App settings"), fontSize = 11.5.sp, fontWeight = FontWeight.Bold, color = Grey2, modifier = Modifier.padding(start = 6.dp, bottom = 6.dp))
@@ -192,6 +182,8 @@ fun AppearanceScreen(
     onTheme: (Int) -> Unit,
     accent: Int,
     onAccent: (Int) -> Unit,
+    fontPct: Int,
+    onFontPct: (Int) -> Unit,
     onBack: () -> Unit
 ) {
     val black = themeMode == 3
@@ -258,6 +250,11 @@ fun AppearanceScreen(
                 color = Grey2,
                 modifier = Modifier.padding(start = 6.dp, top = 6.dp)
             )
+
+            Spacer(Modifier.height(20.dp))
+            Text(s("حجم الخط", "Text size"), fontSize = 11.5.sp, fontWeight = FontWeight.Bold, color = Grey2, modifier = Modifier.padding(start = 6.dp, bottom = 6.dp))
+            FontSizeBar(fontPct, onFontPct)
+
             Spacer(Modifier.height(30.dp))
         }
     }
@@ -970,6 +967,38 @@ fun SearchScreen(db: Db, onBack: () -> Unit, nav: (Dest) -> Unit) {
             if (tokens.isNotEmpty() && tasks.isEmpty() && notes.isEmpty()) {
                 item { EmptyLine(s("لا نتائج", "No results")) }
             }
+        }
+    }
+}
+
+/**
+ * «اللغة»: its own page, reached from a row in settings, the same way «المظهر» is. The choice
+ * applies the moment it is tapped.
+ */
+@Composable
+fun LanguageScreen(langMode: Int, onLang: (Int) -> Unit, onBack: () -> Unit) {
+    Column(Modifier.fillMaxSize()) {
+        TopBackBar(s("اللغة", "Language"), onBack)
+        Column(
+            Modifier
+                .fillMaxSize()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 16.dp)
+        ) {
+            Spacer(Modifier.height(16.dp))
+            Text(s("لغة التطبيق", "App language"), fontSize = 11.5.sp, fontWeight = FontWeight.Bold, color = Grey2, modifier = Modifier.padding(start = 6.dp, bottom = 6.dp))
+            SegRow(listOf(s("تلقائي", "Auto"), "العربية", "English"), langIndex(langMode)) { onLang(it) }
+            Text(
+                when (langMode) {
+                    LANG_AR -> s("التطبيق بالعربية دائمًا.", "The app is always in Arabic.")
+                    LANG_EN -> s("التطبيق بالإنجليزية دائمًا، من اليسار إلى اليمين.", "The app is always in English, left to right.")
+                    else -> s("التطبيق يتبع لغة الهاتف.", "The app follows the phone language.")
+                },
+                fontSize = 11.sp,
+                color = Grey2,
+                modifier = Modifier.padding(start = 6.dp, top = 6.dp)
+            )
+            Spacer(Modifier.height(30.dp))
         }
     }
 }

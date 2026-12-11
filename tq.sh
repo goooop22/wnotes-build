@@ -195,6 +195,12 @@ tapfind "السماح بالإشعارات" 3 || echo "SKIP settings row"
 sleep 8
 shot 08-settings-landed
 top "C settings row"
+echo "-- «اللغة» opens a page of its own instead of sitting bare on the list"
+tapfind "اللغة" 0 || echo "SKIP language row"
+sleep 3
+shot 08-settings-language
+dumpall
+adb shell input keyevent 4 >/dev/null 2>&1; sleep 2
 
 echo "== C2: the widget row at the end of the notifications section"
 restart_revoked

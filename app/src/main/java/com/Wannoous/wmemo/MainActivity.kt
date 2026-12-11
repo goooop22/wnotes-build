@@ -265,7 +265,8 @@ fun AppContent(
         Dest.LogSettings -> LogSettingsScreen(prefs, back)
         Dest.Backup -> BackupScreen(db, prefs, back)
         Dest.Settings -> SettingsScreen(db, prefs, fontPct, onFontPct, langMode, onLang, back, go)
-        Dest.Appearance -> AppearanceScreen(themeMode, onTheme, accent, onAccent, back)
+        Dest.Appearance -> AppearanceScreen(themeMode, onTheme, accent, onAccent, fontPct, onFontPct, back)
+        Dest.Language -> LanguageScreen(langMode, onLang, back)
         Dest.AppOrder -> AppOrderScreen(prefs, back) { bump() }
         is Dest.NotifDetail -> NotifDetailScreen(d.id, back)
         Dest.NotifAccess -> NotifAccessScreen(back)
