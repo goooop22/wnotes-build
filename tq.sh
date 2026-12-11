@@ -566,6 +566,16 @@ else
   if [ "$AFTER" -ge "$BEFORE" ] && [ "$AFTER" -gt 0 ]; then echo "PIN SURVIVED the swipe"
   else echo "PIN WAS SWIPED AWAY"; fi
 fi
+echo "-- unpinning is the only thing that may remove it"
+adb shell input keyevent 4 >/dev/null 2>&1; sleep 2
+t $NOTIFX $TABY; sleep 3
+dumpall
+tapfind "إلغاء التثبيت" 1 || tapfind "إلغاء التثبيت" 0 || echo "SKIP unpin"
+sleep 3
+UNPINNED=$(adb shell dumpsys notification --noredact 2>/dev/null | grep -c "com.Wannoous.wmemo")
+echo "wmemo records after unpinning: $UNPINNED"
+if [ "$UNPINNED" -lt "$BEFORE" ]; then echo "UNPIN REMOVED IT"; else echo "UNPIN LEFT IT IN PLACE"; fi
+shot 27-after-unpin
 echo "-- and «مسح الكل»"
 tapfind "Clear all" 0 || tapfind "مسح الكل" 0 || echo "SKIP clear all"
 sleep 3
