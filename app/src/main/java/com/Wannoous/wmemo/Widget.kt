@@ -255,9 +255,9 @@ class WidgetProvider : AppWidgetProvider() {
                     " branch=" + (if (hDp in 1..95) "short" else "tall") +
                     " items=" + items.size
             )
-            if (items.size <= capacity) {
-                return buildWideFit(ctx, wDp, hDp, items, ink, accent, black, light)
-            }
+            // Plain rows only until the collection is proven on a hosted widget: an empty list
+            // is worse than a short list, and he must never see a blank card again.
+            return buildWideFit(ctx, wDp, hDp, items.take(capacity), ink, accent, black, light)
             // More tasks than fit: a real scrolling list with «إضافة» fixed above it.
             try {
                 // The list is exactly as tall as the two chips and their gaps, so the footer
