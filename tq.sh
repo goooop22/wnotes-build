@@ -293,6 +293,24 @@ for i in 1 2 3 4 5 6 7; do
 done
 sleep 2
 shot 08i3-widget-full
+echo "-- shrink the widget to its smallest size and photograph it"
+adb shell input swipe $((SW / 2)) $((SH * 12 / 100)) $((SW / 2)) $((SH * 12 / 100)) 1200
+sleep 3
+shot 08i4a-widget-resize-mode
+# the handle sits just outside the widget's bottom edge: drag it up to shrink
+adb shell input swipe $((SW / 2)) $((SH * 20 / 100)) $((SW / 2)) $((SH * 9 / 100)) 800
+sleep 3
+adb shell input keyevent 4 >/dev/null 2>&1; sleep 2
+adb shell input keyevent KEYCODE_HOME >/dev/null 2>&1; sleep 3
+shot 08i4b-widget-smallest
+if dump_ui && grep -q 'حدث خطأ عند تحميل التطبيق المصغر' /tmp/u.xml; then
+  echo "FAIL: the launcher drew its error card at the smallest size"
+else
+  echo "ok: no launcher error card at the smallest size"
+fi
+echo "-- what the row adapter was handed"
+adb shell logcat -d -s WMEMO_WIDGET 2>/dev/null | tail -6
+
 echo "-- scroll inside the widget: the lines must move, «إضافة» must stay put"
 adb shell input swipe $((SW / 2)) $((SH * 26 / 100)) $((SW / 2)) $((SH * 14 / 100)) 500
 sleep 3
