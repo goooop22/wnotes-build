@@ -251,7 +251,7 @@ class WidgetProvider : AppWidgetProvider() {
             // ScrollView is not a layout RemoteViews can inflate, so the chips are plain rows
             // here: as many as fit, and no more until the collection is fixed properly.
             val capacity = if (hDp in 1..150) 1 else 2
-            return buildWideFit(ctx, wDp, items.take(capacity), ink, accent, black, light)
+            return buildWideFit(ctx, wDp, hDp, items.take(capacity), ink, accent, black, light)
 
             // More lines than fit: a real scrolling list with «إضافة» pinned under it.
             try {
@@ -381,6 +381,7 @@ class WidgetProvider : AppWidgetProvider() {
         private fun buildWideFit(
             ctx: Context,
             wDp: Int,
+            hDp: Int,
             items: List<WItem>,
             ink: Int,
             accent: Int,
@@ -418,6 +419,36 @@ class WidgetProvider : AppWidgetProvider() {
                     PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
                 )
             )
+            // A short card shrinks itself instead of refusing the size: the button, the chips,
+            // the gap and the padding all come down together so «إضافة» and one whole chip
+            // still fit, with nothing clipped.
+            val tight = hDp in 1..72
+            val d = ctx.resources.displayMetrics.density
+            val btnH = if (tight) 22f else 32f
+            val chipH = if (tight) 24f else 32f
+            val padTop = if (tight) 3f else 6f
+            val padBottom = if (tight) 3f else 4f
+            if (android.os.Build.VERSION.SDK_INT >= 31) {
+                try {
+                    rv.setViewPadding(
+                        R.id.wdroot,
+                        (14 * d).toInt(), (padTop * d).toInt(),
+                        (14 * d).toInt(), (padBottom * d).toInt()
+                    )
+                    rv.setViewLayoutHeight(
+                        R.id.wd_add, btnH, android.util.TypedValue.COMPLEX_UNIT_DIP
+                    )
+                    for (id in intArrayOf(
+                        R.id.wd_r1, R.id.wd_r2, R.id.wd_r3, R.id.wd_r4, R.id.wd_r5, R.id.wd_r6
+                    )) {
+                        rv.setViewLayoutHeight(
+                            id, chipH, android.util.TypedValue.COMPLEX_UNIT_DIP
+                        )
+                    }
+                } catch (e: Exception) {
+                }
+            }
+
             val rowIds = intArrayOf(
                 R.id.wd_r1, R.id.wd_r2, R.id.wd_r3, R.id.wd_r4, R.id.wd_r5, R.id.wd_r6
             )
