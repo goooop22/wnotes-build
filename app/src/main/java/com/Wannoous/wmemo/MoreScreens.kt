@@ -140,11 +140,7 @@ fun SettingsScreen(
             SettingRow(
                 Icons.Filled.Translate,
                 s("اللغة", "Language"),
-                when (langMode) {
-                    LANG_AR -> s("العربية دائمًا", "Always Arabic")
-                    LANG_EN -> s("English دائمًا", "Always English")
-                    else -> s("تتبع لغة الهاتف", "Follows the phone")
-                },
+                null,
                 tint = Blue,
                 onClick = { nav(Dest.Language) }
             )
