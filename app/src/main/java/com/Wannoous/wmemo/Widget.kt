@@ -182,8 +182,12 @@ class WidgetProvider : AppWidgetProvider() {
             }
             val pal = palFor(prefs.themeMode, dark).withAccent(prefs.accent, black)
             val accent = pal.blue.toArgb()
+            // The card carries the colour, never the widget's root: the root stays fully
+            // transparent so the wallpaper runs right up to the card's rounded edge and no
+            // dark ring is drawn around it.
+            rv.setInt(R.id.wdroot, "setBackgroundColor", android.graphics.Color.TRANSPARENT)
             rv.setInt(
-                R.id.wdroot,
+                R.id.wd_card,
                 "setBackgroundResource",
                 when {
                     black -> R.drawable.widget_wide_bg_black
