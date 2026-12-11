@@ -46,6 +46,33 @@ object Alarms {
         return id
     }
 
+    /**
+     * One real notification on the reminder channel, so he can hear the sound he picked.
+     * It is also the only honest way to prove the channel plays what it says it plays.
+     */
+    fun testNotification(ctx: Context) {
+        val ch = ensureChannel(ctx)
+        val open = Intent(ctx, MainActivity::class.java)
+        open.flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
+        val openPi = PendingIntent.getActivity(
+            ctx, 9331, open,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+        val n = NotificationCompat.Builder(ctx, ch)
+            .setSmallIcon(R.drawable.ic_launcher_foreground)
+            .setContentTitle(s("صوت الإشعار", "Notification sound"))
+            .setContentText(s("كذا هيطلع تنبيه المهمة.", "This is how a task reminder will sound."))
+            .setPriority(NotificationCompat.PRIORITY_HIGH)
+            .setCategory(NotificationCompat.CATEGORY_REMINDER)
+            .setAutoCancel(true)
+            .setContentIntent(openPi)
+            .build()
+        try {
+            NotificationManagerCompat.from(ctx).notify(9331, n)
+        } catch (e: SecurityException) {
+        }
+    }
+
     private fun pi(ctx: Context, code: Int, id: Long, pre: Boolean): PendingIntent {
         val i = Intent(ctx, ReminderReceiver::class.java)
         i.putExtra("id", id)

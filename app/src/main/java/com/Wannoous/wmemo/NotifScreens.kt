@@ -1270,6 +1270,23 @@ fun LogSettingsScreen(prefs: Prefs, onBack: () -> Unit) {
                 s("صوت الإشعار", "Notification sound"),
                 soundName,
                 tint = Blue,
+                trailing = {
+                    Box(
+                        modifier = Modifier
+                            .height(32.dp)
+                            .background(Blue, RoundedCornerShape(50))
+                            .clickable { Alarms.testNotification(ctx) }
+                            .padding(horizontal = 15.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            s("تجربة", "Try"),
+                            fontSize = 12.5.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = Color.White
+                        )
+                    }
+                },
                 onClick = {
                     val i = android.content.Intent(android.media.RingtoneManager.ACTION_RINGTONE_PICKER)
                     i.putExtra(android.media.RingtoneManager.EXTRA_RINGTONE_TYPE, android.media.RingtoneManager.TYPE_NOTIFICATION)
