@@ -584,7 +584,7 @@ fun TaskEditScreen(db: Db, id: Long, ver: Int, onBack: () -> Unit, onSaved: () -
             }
 
             FieldLabel(s("التكرار", "Repeat"))
-            ChipSegments(
+            ChipStrip(
                 listOf(
                     s("مرة", "Once"),
                     s("يومياً", "Daily"),

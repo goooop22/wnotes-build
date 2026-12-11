@@ -3,6 +3,7 @@ package com.Wannoous.wmemo
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
@@ -877,6 +878,43 @@ fun ChipSegments(options: List<String>, selected: Int, onSelect: (Int) -> Unit) 
                 }
                 // Keeps the last, shorter row lined up with the rows above it.
                 repeat(3 - row.size) { Spacer(Modifier.weight(1f)) }
+            }
+        }
+    }
+}
+
+
+/**
+ * One strip that scrolls sideways instead of wrapping: the choices keep their full words and
+ * the next one peeks in at the edge, so a long list never crowds the page.
+ */
+@Composable
+fun ChipStrip(options: List<String>, selected: Int, onSelect: (Int) -> Unit) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .horizontalScroll(rememberScrollState()),
+        horizontalArrangement = Arrangement.spacedBy(9.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        options.forEachIndexed { i, label ->
+            val on = i == selected
+            Box(
+                Modifier
+                    .height(44.dp)
+                    .clip(RoundedCornerShape(14.dp))
+                    .background(if (on) Blue else Card)
+                    .clickable { onSelect(i) }
+                    .padding(horizontal = 18.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(
+                    label,
+                    fontSize = 12.5.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = if (on) Color.White else ChipInk,
+                    maxLines = 1
+                )
             }
         }
     }
