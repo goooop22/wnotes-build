@@ -12,7 +12,7 @@ android {
         applicationId = "com.Wannoous.wmemo"
         minSdk = 30
         targetSdk = 34
-        versionCode = 4
+        versionCode = 5
         versionName = "1.0"
         resConfigs("ar", "en")
         if (!project.hasProperty("allAbis")) {

@@ -551,14 +551,24 @@ class WidgetProvider : AppWidgetProvider() {
 
         private fun build(ctx: Context, mgr: AppWidgetManager, id: Int): RemoteViews {
             val opts = try { mgr.getAppWidgetOptions(id) } catch (e: Exception) { null }
-            // The launcher puts the smallest size the widget can be dragged to in the MIN
-            // fields, so a wide panel was being built as if it were one cell high. The middle
-            // of min and max is what the widget actually has.
-            val minW = opts?.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 180) ?: 180
+            // The options bound the size the widget currently has: the MIN fields carry the
+            // current size in portrait and the MAX fields carry it in landscape. Averaging them
+            // described the range it could be dragged to instead of the size it is, so the
+            // panel was always built for a size it never had.
+            val minW = opts?.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 320) ?: 320
             val maxW = opts?.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_WIDTH, minW) ?: minW
-            val minH = opts?.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, 110) ?: 110
+            val minH = opts?.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, 96) ?: 96
             val maxH = opts?.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, minH) ?: minH
-            return buildSized(ctx, (minW + maxW) / 2, (minH + maxH) / 2)
+            val portrait = ctx.resources.configuration.orientation ==
+                android.content.res.Configuration.ORIENTATION_PORTRAIT
+            val wDp = if (portrait) minW else maxW
+            val hDp = if (portrait) minH else maxH
+            android.util.Log.i(
+                "WMEMO_WIDGET",
+                "options min=" + minW + "x" + minH + " max=" + maxW + "x" + maxH +
+                    " portrait=" + portrait + " chosen=" + wDp + "x" + hDp
+            )
+            return buildSized(ctx, wDp, hDp)
         }
 
         // The same builder the launcher gets, but at a size picked by the caller. The
