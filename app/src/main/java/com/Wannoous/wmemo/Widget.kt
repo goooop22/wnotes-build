@@ -226,12 +226,14 @@ class WidgetProvider : AppWidgetProvider() {
 
             // More lines than fit: a real scrolling list with «إضافة» pinned under it.
             try {
-                if (Build.VERSION.SDK_INT >= 31) {
-                    rv.setViewLayoutHeight(
-                        R.id.wd_list,
-                        (capacity * rowPx).toFloat(),
-                        android.util.TypedValue.COMPLEX_UNIT_DIP
-                    )
+                // The panel height is whatever the launcher gives, rarely a multiple of the
+                // row height. The leftover few pixels become bottom padding on the list, so its
+                // content area is exactly a whole number of rows and the last row is never
+                // sliced in half. This works on every Android version.
+                val leftoverDp = (hDp - 6 - 4 - 24) - capacity * rowPx
+                if (leftoverDp > 0) {
+                    val px = (leftoverDp * ctx.resources.displayMetrics.density).toInt()
+                    rv.setViewPadding(R.id.wd_list, 0, 0, 0, px)
                 }
                 rv.setRemoteAdapter(R.id.wd_list, Intent(ctx, WideWidgetService::class.java))
                 rv.setPendingIntentTemplate(
