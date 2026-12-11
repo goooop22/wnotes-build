@@ -55,7 +55,7 @@ class WideWidgetService : RemoteViewsService() {
             rv.setOnClickFillInIntent(R.id.wrow, fill)
             rv.setOnClickFillInIntent(R.id.wrow_dot, fill)
             // Each task is its own chip of a fixed height, so a chip never stretches.
-            rv.setInt(R.id.wrowchip, "setBackgroundResource", Widget.chipRes(Prefs(ctx).themeMode))
+            rv.setInt(R.id.wrowchip, "setBackgroundResource", WidgetProvider.chipRes(Prefs(ctx).themeMode))
             return rv
         }
 
