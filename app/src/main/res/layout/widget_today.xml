@@ -127,6 +127,11 @@
             android:textColor="#8A93A6" />
     </LinearLayout>
 
+    <!-- Says so when the section has nothing in it, instead of leaving a blank block. -->
+    <TextView android:id="@+id/wempty" android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:paddingTop="10dp" android:text="لا مهام هنا" android:textColor="#818B9D" android:textSize="12sp"
+        android:visibility="gone" />
+
     <!-- The undo bar: it takes the place of the rows while a delete can still be taken back. -->
     <LinearLayout android:id="@+id/wundo" android:layout_width="match_parent" android:layout_height="wrap_content"
         android:orientation="horizontal" android:gravity="center_vertical" android:paddingTop="8dp"

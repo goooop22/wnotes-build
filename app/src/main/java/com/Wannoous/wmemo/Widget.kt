@@ -118,7 +118,17 @@ class WidgetProvider : AppWidgetProvider() {
         // How long «تراجع» stays available in the widget.
         const val UNDO_WINDOW = 15000L
 
-        private val SECTION_TITLES = listOf("اليوم", "غداً", "القادم", "لاحقاً")
+        // The widget's own words follow the app's language setting, never the locale of
+        // whatever context happens to render it (the launcher's, in the real world).
+        private fun w(ctx: Context, ar: String, en: String): String =
+            if (Prefs(ctx).lang == 2) en else ar
+
+        private fun sectionTitle(ctx: Context, section: Int): String = when (section) {
+            0 -> w(ctx, "اليوم", "Today")
+            1 -> w(ctx, "غداً", "Tomorrow")
+            2 -> w(ctx, "القادم", "Upcoming")
+            else -> w(ctx, "لاحقاً", "Later")
+        }
 
         fun refreshAll(ctx: Context) {
             try {
@@ -143,10 +153,15 @@ class WidgetProvider : AppWidgetProvider() {
         // The same builder the launcher gets, but at a size picked by the caller. The
         // widget lab screen uses it to show what the launcher would really render.
         fun buildSized(ctx: Context, wDp: Int, hDp: Int): RemoteViews {
-            // Small: the section and its count. Medium: the next two. Large: four and the add link.
+            // Height decides how much fits. A wide, one-cell-high widget used to fall into the
+            // one-line branch and draw a single line of ink on its own background, which read as
+            // an empty block; now only a genuinely short widget goes there, and it keeps the
+            // header and the add link.
             val rows = when {
-                hDp < 80 || wDp < 150 -> 0
-                hDp < 150 -> 2
+                hDp < 55 -> 0
+                hDp < 110 -> 1
+                hDp < 170 -> 2
+                hDp < 230 -> 3
                 else -> 4
             }
             val dark = isDarkNow(ctx)
@@ -177,26 +192,36 @@ class WidgetProvider : AppWidgetProvider() {
 
             val undoLive = prefs.undoTaskId != 0L && now - prefs.undoAt < UNDO_WINDOW
 
+            // Every string the widget draws is set here, in the theme's own ink, so nothing
+            // can come out dark-on-dark at a size that skips the header branch.
+            rv.setTextColor(R.id.wtitle1, inkMain)
+            rv.setTextColor(R.id.wempty, inkTime)
+            rv.setTextViewText(R.id.wadd, w(ctx, "＋ إضافة مهمة", "+ Add task"))
+            rv.setTextViewText(R.id.wempty, w(ctx, "لا مهام هنا", "No tasks here"))
+            rv.setTextViewText(R.id.wtitle1, sectionTitle(ctx, section))
+
             if (rows == 0) {
-                // A one-row widget: the section name and its count, centred, and nothing else.
-                rv.setInt(R.id.wroot, "setGravity", android.view.Gravity.CENTER)
+                // A one-cell-high widget: the section name at the start edge and the add link
+                // at the end edge, on one line, like the header of every other size.
+                rv.setInt(R.id.wroot, "setGravity", android.view.Gravity.CENTER_VERTICAL)
                 rv.setViewVisibility(R.id.wdate, View.GONE)
-                rv.setViewVisibility(R.id.wadd, View.GONE)
+                rv.setViewVisibility(R.id.whead, View.VISIBLE)
+                rv.setViewVisibility(R.id.wtitle, View.VISIBLE)
+                rv.setTextViewText(R.id.wtitle, sectionTitle(ctx, section))
+                rv.setViewVisibility(R.id.wadd, View.VISIBLE)
+                rv.setViewVisibility(R.id.wtitle1, View.GONE)
                 rv.setViewVisibility(R.id.wdots, View.GONE)
                 rv.setViewVisibility(R.id.wundo, View.GONE)
-                rv.setViewVisibility(R.id.whead, View.GONE)
                 rv.setViewVisibility(R.id.wcount, View.GONE)
-                // One row: the section name alone, centred.
-                rv.setViewVisibility(R.id.wtitle1, View.VISIBLE)
-                rv.setTextViewText(R.id.wtitle1, SECTION_TITLES[section])
-                rv.setViewPadding(R.id.wroot, dp(ctx, 10), dp(ctx, 8), dp(ctx, 10), dp(ctx, 8))
+                rv.setViewVisibility(R.id.wempty, View.GONE)
+                rv.setViewPadding(R.id.wroot, dp(ctx, 12), dp(ctx, 4), dp(ctx, 12), dp(ctx, 4))
             } else {
                 rv.setInt(R.id.wroot, "setGravity", android.view.Gravity.TOP)
                 rv.setViewVisibility(R.id.wdate, View.GONE)
                 rv.setViewVisibility(R.id.whead, View.VISIBLE)
                 rv.setViewVisibility(R.id.wtitle1, View.GONE)
                 rv.setViewVisibility(R.id.wtitle, View.VISIBLE)
-                rv.setTextViewText(R.id.wtitle, SECTION_TITLES[section])
+                rv.setTextViewText(R.id.wtitle, sectionTitle(ctx, section))
                 rv.setViewVisibility(R.id.wadd, View.VISIBLE)
                 rv.setViewVisibility(R.id.wdots, View.GONE)
                 // Text only: no count pill. The header shows the section name and the add
@@ -218,6 +243,11 @@ class WidgetProvider : AppWidgetProvider() {
             }
             val shown = inSection.sortedWith(compareBy({ it.done }, { it.dueAt })).take(rows)
             rv.setTextViewText(R.id.wcount, "" + inSection.count { !it.done })
+            // An empty section says so, so the widget never looks broken.
+            rv.setViewVisibility(
+                R.id.wempty,
+                if (rows > 0 && shown.isEmpty() && !undoLive) View.VISIBLE else View.GONE
+            )
 
             val openIntent = Intent(ctx, MainActivity::class.java)
             openIntent.flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
@@ -263,7 +293,10 @@ class WidgetProvider : AppWidgetProvider() {
 
             if (undoLive) {
                 rv.setViewVisibility(R.id.wundo, View.VISIBLE)
-                rv.setTextViewText(R.id.wundotext, "تم حذف «" + prefs.undoTaskTitle + "»")
+                rv.setTextViewText(
+                    R.id.wundotext,
+                    w(ctx, "تم حذف «", "Deleted «") + prefs.undoTaskTitle + "»"
+                )
                 val ui = Intent(ctx, WidgetProvider::class.java)
                 ui.action = ACTION_UNDO
                 rv.setOnClickPendingIntent(

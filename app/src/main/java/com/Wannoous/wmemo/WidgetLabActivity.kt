@@ -23,7 +23,9 @@ import java.util.Calendar
 class WidgetLabActivity : Activity() {
 
     private val holders = ArrayList<FrameLayout>()
-    private val sizes = listOf(250 to 260, 250 to 160, 150 to 160, 150 to 110)
+    // The wide, one-cell-high sizes are the ones his home screen uses, and the ones the
+    // widget used to draw empty.
+    private val sizes = listOf(320 to 60, 320 to 110, 250 to 260, 250 to 160, 150 to 160, 150 to 110)
     private val tick = object : Runnable {
         override fun run() {
             render()
