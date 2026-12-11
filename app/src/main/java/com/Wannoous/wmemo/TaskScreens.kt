@@ -829,7 +829,7 @@ fun TaskDetailScreen(
         Column(
             Modifier
                 .fillMaxSize()
-                .verticalScroll(rememberScrollState())
+                .verticalScroll(rememberedScroll("taskdetail"))
                 .padding(horizontal = 16.dp)
         ) {
             Text(

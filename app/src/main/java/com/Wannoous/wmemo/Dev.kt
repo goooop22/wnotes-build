@@ -70,7 +70,7 @@ fun DevScreen(onBack: () -> Unit) {
         Column(
             Modifier
                 .fillMaxSize()
-                .verticalScroll(rememberScrollState())
+                .verticalScroll(rememberedScroll("dev"))
                 .padding(start = 16.dp, top = 24.dp, end = 16.dp, bottom = 24.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
@@ -100,9 +100,12 @@ fun DevScreen(onBack: () -> Unit) {
                     .background(DevBlue.copy(alpha = 0.13f))
                     .border(1.dp, DevBlue, RoundedCornerShape(22.dp))
                     .clickable { open(ctx, "https://linktr.ee/wannoous") }
-                    .padding(start = 18.dp, top = 10.dp, end = 14.dp, bottom = 10.dp),
+                    .padding(start = 14.dp, top = 10.dp, end = 18.dp, bottom = 10.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
+                // The arrow sits to the right of the handle, the side the pill opens towards.
+                Canvas(Modifier.size(22.dp)) { drawExtLink(DevBlue) }
+                Spacer(Modifier.width(8.dp))
                 // The handle is Latin: it stays left to right inside an Arabic page.
                 CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
                     Text(
@@ -112,8 +115,6 @@ fun DevScreen(onBack: () -> Unit) {
                         textDecoration = TextDecoration.Underline
                     )
                 }
-                Spacer(Modifier.width(8.dp))
-                Canvas(Modifier.size(22.dp)) { drawExtLink(DevBlue) }
             }
             Spacer(Modifier.height(26.dp))
             // 3 x 3 tiles, 78dp tall, 5dp margins, 16dp corners, icon at half the tile

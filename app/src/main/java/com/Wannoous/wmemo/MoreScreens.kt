@@ -129,7 +129,7 @@ fun SettingsScreen(
         Column(
             Modifier
                 .fillMaxSize()
-                .verticalScroll(rememberScrollState())
+                .verticalScroll(rememberedScroll("settings"))
                 .padding(horizontal = 16.dp)
         ) {
             Spacer(Modifier.height(16.dp))
@@ -192,7 +192,7 @@ fun AppearanceScreen(
         Column(
             Modifier
                 .fillMaxSize()
-                .verticalScroll(rememberScrollState())
+                .verticalScroll(rememberedScroll("appearance"))
                 .padding(horizontal = 16.dp)
         ) {
             Spacer(Modifier.height(16.dp))
@@ -403,7 +403,7 @@ fun CatsScreen(db: Db, onBack: () -> Unit, onChange: () -> Unit) {
             Modifier
                 .weight(1f)
                 .fillMaxWidth()
-                .verticalScroll(rememberScrollState())
+                .verticalScroll(rememberedScroll("cats"))
                 .padding(horizontal = 16.dp)
         ) {
             Spacer(Modifier.height(4.dp))
@@ -663,7 +663,7 @@ fun BackupScreen(db: Db, prefs: Prefs, onBack: () -> Unit) {
         Column(
             Modifier
                 .fillMaxSize()
-                .verticalScroll(rememberScrollState())
+                .verticalScroll(rememberedScroll("backup"))
                 .padding(horizontal = 16.dp)
         ) {
             Surface(shape = RoundedCornerShape(20.dp), color = Blue, shadowElevation = 2.dp) {
@@ -982,7 +982,7 @@ fun LanguageScreen(langMode: Int, onLang: (Int) -> Unit, onBack: () -> Unit) {
         Column(
             Modifier
                 .fillMaxSize()
-                .verticalScroll(rememberScrollState())
+                .verticalScroll(rememberedScroll("language"))
                 .padding(horizontal = 16.dp)
         ) {
             Spacer(Modifier.height(16.dp))

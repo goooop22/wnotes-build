@@ -719,7 +719,7 @@ fun AppOrderScreen(prefs: Prefs, onBack: () -> Unit, onChanged: () -> Unit) {
         Column(
             Modifier
                 .fillMaxSize()
-                .verticalScroll(rememberScrollState())
+                .verticalScroll(rememberedScroll("apporder"))
                 .padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 24.dp)
         ) {
             if (order.isEmpty()) {
@@ -947,7 +947,7 @@ fun NotifDetailScreen(id: Long, onBack: () -> Unit) {
             Modifier
                 .weight(1f)
                 .fillMaxWidth()
-                .verticalScroll(rememberScrollState())
+                .verticalScroll(rememberedScroll("notifdetail"))
                 .padding(horizontal = 16.dp)
         ) {
             Surface(
@@ -1214,7 +1214,7 @@ fun LogSettingsScreen(prefs: Prefs, onBack: () -> Unit) {
         Column(
             Modifier
                 .fillMaxSize()
-                .verticalScroll(rememberScrollState())
+                .verticalScroll(rememberedScroll("logsettings"))
                 .padding(horizontal = 16.dp)
         ) {
             SettingRow(
@@ -1339,7 +1339,7 @@ fun NotifAccessScreen(onBack: () -> Unit) {
         Column(
             Modifier
                 .fillMaxSize()
-                .verticalScroll(rememberScrollState())
+                .verticalScroll(rememberedScroll("notifaccess"))
                 .padding(horizontal = 16.dp)
         ) {
             Surface(shape = RoundedCornerShape(20.dp), color = Card, shadowElevation = 1.dp) {
@@ -1409,7 +1409,7 @@ fun BatteryScreen(onBack: () -> Unit) {
         Column(
             Modifier
                 .fillMaxSize()
-                .verticalScroll(rememberScrollState())
+                .verticalScroll(rememberedScroll("battery"))
                 .padding(horizontal = 16.dp)
         ) {
             Surface(shape = RoundedCornerShape(20.dp), color = Card, shadowElevation = 1.dp) {

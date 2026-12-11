@@ -42,6 +42,8 @@ import androidx.compose.material3.Text
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
@@ -815,4 +817,28 @@ private fun TabItem(label: String, icon: ImageVector, on: Boolean, onClick: () -
             modifier = Modifier.padding(top = 2.dp)
         )
     }
+}
+
+/**
+ * A scroll position that outlives the screen. Every page in the app is one composable in a
+ * `when`, so leaving a page throws its scroll state away; this keeps the offset per page and
+ * puts it back when the page returns, so coming back from a sub-page lands where he left off.
+ */
+object ScrollMemo {
+    private val offsets = HashMap<String, Int>()
+    fun get(key: String): Int = offsets[key] ?: 0
+    fun put(key: String, value: Int) { offsets[key] = value }
+}
+
+@Composable
+fun rememberedScroll(key: String): androidx.compose.foundation.ScrollState {
+    val st = remember { androidx.compose.foundation.ScrollState(0) }
+    LaunchedEffect(key) {
+        val saved = ScrollMemo.get(key)
+        if (saved > 0) st.scrollTo(saved)
+    }
+    DisposableEffect(key) {
+        onDispose { ScrollMemo.put(key, st.value) }
+    }
+    return st
 }
