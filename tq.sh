@@ -47,6 +47,13 @@ taptext() { # taptext <text> — tap the first node carrying it
   t $xy
 }
 
+tapfast() { # tap the node carrying this text and come back immediately
+  local xy
+  xy=$(nodexy "$1") || return 1
+  [ -z "$xy" ] && { echo "no node for $1"; return 1; }
+  adb shell input tap $xy
+}
+
 dumpall() { # print every node that carries text, with its bounds
   if ! dump_ui; then echo "dumpall: no dump"; return 1; fi
   python3 - <<'PYEOF'
@@ -300,22 +307,24 @@ dumpall
 echo "-- the box runs in its own task, so nothing of the app sits under it"
 adb shell dumpsys activity activities | grep -iE "EditSheetActivity|mResumedActivity" | head -6
 echo "-- حذف inside the box, then تراجع while the 3 seconds are up"
-taptext "حذف" || echo "SKIP note delete"
-sleep 2; shot 12-note-deleted-undo
+tapfast "حذف" || echo "SKIP note delete"
+sleep 1; shot 12-note-deleted-undo
 dumpall
-taptext "تراجع" || echo "SKIP note undo"
-sleep 2; shot 12b-note-undo
-sleep 4
+tapfast "تراجع" || echo "SKIP note undo"
+sleep 1; shot 12b-note-undo
+sleep 5
 echo "-- tapping a task text opens the same box with its text and its time"
 adb shell am start -n $PKG/.WidgetLabActivity --ez wideonly true >/dev/null 2>&1
 sleep 5
 taptext "TaskT" || echo "SKIP task text"
 sleep 4; shot 13-task-sheet
 dumpall
-taptext "حذف" || echo "SKIP task delete"
-sleep 2; shot 14-task-deleted-undo
+tapfast "حذف" || echo "SKIP task delete"
+sleep 1; shot 14-task-deleted-undo
 dumpall
-sleep 4
+tapfast "تراجع" || echo "SKIP task undo"
+sleep 1; shot 14b-task-undo
+sleep 5
 echo "-- and over the launcher: the home screen stays behind the box"
 adb shell input keyevent KEYCODE_HOME >/dev/null 2>&1; sleep 3
 adb shell am start -n $PKG/.EditSheetActivity --el task 1 >/dev/null 2>&1

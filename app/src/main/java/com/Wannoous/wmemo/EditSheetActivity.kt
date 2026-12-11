@@ -227,22 +227,6 @@ private fun EditSheet(taskId: Long, isNote: Boolean, onClose: () -> Unit) {
                             .weight(1f)
                             .height(66.dp)
                             .clip(RoundedCornerShape(33.dp))
-                            .border(1.5.dp, RedInk.copy(alpha = 0.55f), RoundedCornerShape(33.dp))
-                            .clickable { del() },
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Text(
-                            s("حذف", "Delete"),
-                            fontSize = 14.sp,
-                            fontWeight = FontWeight.SemiBold,
-                            color = RedInk
-                        )
-                    }
-                    Box(
-                        Modifier
-                            .weight(1f)
-                            .height(66.dp)
-                            .clip(RoundedCornerShape(33.dp))
                             .border(1.5.dp, Line, RoundedCornerShape(33.dp))
                             .clickable { onClose() },
                         contentAlignment = Alignment.Center
@@ -252,6 +236,22 @@ private fun EditSheet(taskId: Long, isNote: Boolean, onClose: () -> Unit) {
                             fontSize = 14.sp,
                             fontWeight = FontWeight.SemiBold,
                             color = grey
+                        )
+                    }
+                    Box(
+                        Modifier
+                            .weight(1f)
+                            .height(66.dp)
+                            .clip(RoundedCornerShape(33.dp))
+                            .border(1.5.dp, RedInk.copy(alpha = 0.55f), RoundedCornerShape(33.dp))
+                            .clickable { del() },
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            s("حذف", "Delete"),
+                            fontSize = 14.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = RedInk
                         )
                     }
                 }
