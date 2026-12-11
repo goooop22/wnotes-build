@@ -318,6 +318,17 @@ private fun WidgetPinRow() {
             }
         }
     )
+    // The row has no subtitle now, so the one thing it ever needs to say (that this
+    // launcher cannot add the widget from inside an app) gets its own line when it happens.
+    note?.let { msg ->
+        Text(
+            msg,
+            fontSize = 11.sp,
+            color = WarnIcon,
+            lineHeight = 17.sp,
+            modifier = Modifier.padding(start = 6.dp, top = 6.dp, end = 6.dp)
+        )
+    }
 }
 
 /**
