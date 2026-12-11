@@ -171,6 +171,7 @@ class WidgetProvider : AppWidgetProvider() {
             )
 
             // The note he wrote: the text itself is the button that opens its editor.
+            rv.setTextViewText(R.id.wd_head, "\u200F" + w(ctx, "غداً", "Tomorrow"))
             val note = prefs.pinnedNote.trim()
             if (note.isEmpty()) {
                 rv.setViewVisibility(R.id.wd_note, View.GONE)
