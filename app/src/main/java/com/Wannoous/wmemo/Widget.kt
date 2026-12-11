@@ -145,9 +145,14 @@ class WidgetProvider : AppWidgetProvider() {
 
         private fun build(ctx: Context, mgr: AppWidgetManager, id: Int): RemoteViews {
             val opts = try { mgr.getAppWidgetOptions(id) } catch (e: Exception) { null }
-            val wDp = opts?.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 180) ?: 180
-            val hDp = opts?.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, 110) ?: 110
-            return buildSized(ctx, wDp, hDp)
+            // The launcher puts the smallest size the widget can be dragged to in the MIN
+            // fields, so a wide panel was being built as if it were one cell high. The middle
+            // of min and max is what the widget actually has.
+            val minW = opts?.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 180) ?: 180
+            val maxW = opts?.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_WIDTH, minW) ?: minW
+            val minH = opts?.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, 110) ?: 110
+            val maxH = opts?.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, minH) ?: minH
+            return buildSized(ctx, (minW + maxW) / 2, (minH + maxH) / 2)
         }
 
         // The same builder the launcher gets, but at a size picked by the caller. The
@@ -157,7 +162,11 @@ class WidgetProvider : AppWidgetProvider() {
             // one-line branch and draw a single line of ink on its own background, which read as
             // an empty block; now only a genuinely short widget goes there, and it keeps the
             // header and the add link.
+            // The wide, short panel he chose shows the section name, the two day buttons and the
+            // add link, instead of trying to squeeze rows into a panel that has no room for them.
+            val pillsMode = hDp < 150 && wDp >= 220
             val rows = when {
+                pillsMode -> 0
                 hDp < 55 -> 0
                 hDp < 110 -> 1
                 hDp < 170 -> 2
@@ -200,9 +209,50 @@ class WidgetProvider : AppWidgetProvider() {
             rv.setTextViewText(R.id.wempty, w(ctx, "لا مهام هنا", "No tasks here"))
             rv.setTextViewText(R.id.wtitle1, sectionTitle(ctx, section))
 
-            if (rows == 0) {
-                // A one-cell-high widget: the section name at the start edge and the add link
+            if (rows == 0 && pillsMode) {
+                // His arrangement: the section name at the start edge, «＋ إضافة مهمة» on the same
+                // line at the end edge, and اليوم and غداً as white buttons under the title. Each
+                // button opens the writing field with that day already chosen.
+                rv.setInt(R.id.wroot, "setGravity", android.view.Gravity.TOP or android.view.Gravity.START)
+                rv.setViewVisibility(R.id.wdate, View.GONE)
+                rv.setViewVisibility(R.id.whead, View.VISIBLE)
+                rv.setViewVisibility(R.id.wtitle, View.VISIBLE)
+                rv.setTextViewText(R.id.wtitle, sectionTitle(ctx, section))
+                rv.setViewVisibility(R.id.wadd, View.VISIBLE)
+                rv.setViewVisibility(R.id.wtitle1, View.GONE)
+                rv.setViewVisibility(R.id.wdots, View.GONE)
+                rv.setViewVisibility(R.id.wundo, View.GONE)
+                rv.setViewVisibility(R.id.wcount, View.GONE)
+                rv.setViewVisibility(R.id.wempty, View.GONE)
+                rv.setViewPadding(R.id.wroot, dp(ctx, 14), dp(ctx, 10), dp(ctx, 14), dp(ctx, 10))
+                // Stacked when there is height for two buttons, side by side when there is not,
+                // so neither button is ever cut off.
+                val stacked = hDp >= 95
+                rv.setViewVisibility(R.id.wpills, if (stacked) View.VISIBLE else View.GONE)
+                rv.setViewVisibility(R.id.wpillsrow, if (stacked) View.GONE else View.VISIBLE)
+                val pillIds =
+                    if (stacked) intArrayOf(R.id.wpill1, R.id.wpill2)
+                    else intArrayOf(R.id.wpill3, R.id.wpill4)
+                val dayLabels = arrayOf(w(ctx, "اليوم", "Today"), w(ctx, "غداً", "Tomorrow"))
+                for (i in 0..1) {
+                    rv.setTextViewText(pillIds[i], dayLabels[i])
+                    rv.setTextColor(pillIds[i], 0xFF0F1420.toInt())
+                    val qa = Intent(ctx, QuickAddActivity::class.java)
+                    qa.putExtra("day", i)
+                    qa.flags = Intent.FLAG_ACTIVITY_NEW_TASK
+                    rv.setOnClickPendingIntent(
+                        pillIds[i],
+                        PendingIntent.getActivity(
+                            ctx, 910 + i, qa,
+                            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+                        )
+                    )
+                }
+            } else if (rows == 0) {
+                // A narrow, short widget: the section name at the start edge and the add link
                 // at the end edge, on one line, like the header of every other size.
+                rv.setViewVisibility(R.id.wpills, View.GONE)
+                rv.setViewVisibility(R.id.wpillsrow, View.GONE)
                 rv.setInt(R.id.wroot, "setGravity", android.view.Gravity.CENTER_VERTICAL)
                 rv.setViewVisibility(R.id.wdate, View.GONE)
                 rv.setViewVisibility(R.id.whead, View.VISIBLE)
@@ -216,6 +266,8 @@ class WidgetProvider : AppWidgetProvider() {
                 rv.setViewVisibility(R.id.wempty, View.GONE)
                 rv.setViewPadding(R.id.wroot, dp(ctx, 12), dp(ctx, 4), dp(ctx, 12), dp(ctx, 4))
             } else {
+                rv.setViewVisibility(R.id.wpills, View.GONE)
+                rv.setViewVisibility(R.id.wpillsrow, View.GONE)
                 rv.setInt(R.id.wroot, "setGravity", android.view.Gravity.TOP)
                 rv.setViewVisibility(R.id.wdate, View.GONE)
                 rv.setViewVisibility(R.id.whead, View.VISIBLE)

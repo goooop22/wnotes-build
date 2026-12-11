@@ -38,11 +38,6 @@ class Prefs(ctx: Context) {
         }
         set(v) { sp.edit().putInt("font_pct", v.coerceIn(85, 130)).apply() }
 
-    /** Which shape the weekday picker draws: 1, 2 or 3. 0 keeps the old one. */
-    var wdStyle: Int
-        get() = sp.getInt("wd_style", 0)
-        set(v) { sp.edit().putInt("wd_style", v).apply() }
-
     /** Log ids whose pinned notification is currently posted, as a comma list. */
     var pinPosted: String
         get() = sp.getString("pin_posted", "") ?: ""

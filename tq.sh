@@ -208,16 +208,25 @@ X
   adb shell input keyevent 4 >/dev/null 2>&1; sleep 1
 done
 
-echo "== E: the widget at the sizes his home screen uses"
+echo "== E: the widget at the sizes his home screen uses, and the day buttons"
 adb shell pm grant $PKG android.permission.POST_NOTIFICATIONS >/dev/null 2>&1
 adb shell am start -n $PKG/.WidgetLabActivity >/dev/null 2>&1
 sleep 6; shot 10-widget-lab
 dumpall
+echo "== tapping غداً on the widget must open the writing field for tomorrow"
+taptext "غداً" || echo "SKIP tomorrow pill"
+sleep 4; shot 11-quickadd-tomorrow
+dumpall
+adb shell input text "TaskB" >/dev/null 2>&1; sleep 1
+taptext "حفظ" || echo "SKIP save"
+sleep 3; shot 12-quickadd-saved
+adb shell am start -n $PKG/.WidgetLabActivity >/dev/null 2>&1
+sleep 5
 taptext "التالي" || echo "SKIP next"
-sleep 3; shot 11-widget-section
+sleep 3; shot 13-widget-tomorrow
 taptext "التالي" || echo "SKIP next"
 sleep 2; taptext "التالي" || echo "SKIP next"
-sleep 3; shot 12-widget-empty
+sleep 3; shot 14-widget-later
 
 echo "== crash buffer"
 adb logcat -d -b crash 2>/dev/null | tail -30

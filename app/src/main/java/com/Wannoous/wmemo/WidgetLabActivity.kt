@@ -25,7 +25,8 @@ class WidgetLabActivity : Activity() {
     private val holders = ArrayList<FrameLayout>()
     // The wide, one-cell-high sizes are the ones his home screen uses, and the ones the
     // widget used to draw empty.
-    private val sizes = listOf(320 to 60, 320 to 110, 250 to 260, 250 to 160, 150 to 160, 150 to 110)
+    // His wide panel first, then the neighbouring sizes, then the tall ones.
+    private val sizes = listOf(320 to 170, 320 to 110, 320 to 60, 250 to 260, 150 to 110)
     private val tick = object : Runnable {
         override fun run() {
             render()

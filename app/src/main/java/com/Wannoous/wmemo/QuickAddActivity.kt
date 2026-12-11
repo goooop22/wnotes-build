@@ -52,7 +52,8 @@ class QuickAddActivity : ComponentActivity() {
                     LocalLayoutDirection provides
                         if (resolveLang(prefs.lang) == "en") LayoutDirection.Ltr else LayoutDirection.Rtl
                 ) {
-                    QuickAddCard { finish() }
+                    // The widget's day buttons open this card with the day already chosen.
+                    QuickAddCard(intent?.getIntExtra("day", 0) ?: 0) { finish() }
                 }
             }
         }
@@ -71,7 +72,7 @@ class QuickAddActivity : ComponentActivity() {
 }
 
 @Composable
-private fun QuickAddCard(onClose: () -> Unit) {
+private fun QuickAddCard(dayOffset: Int = 0, onClose: () -> Unit) {
     val ctx = LocalContext.current
     var title by remember { mutableStateOf("") }
     var completed by remember { mutableStateOf(false) }
@@ -89,12 +90,13 @@ private fun QuickAddCard(onClose: () -> Unit) {
                 interactionSource = remember { MutableInteractionSource() },
                 indication = null
             ) { onClose() },
-        contentAlignment = Alignment.Center
+        contentAlignment = Alignment.TopCenter
     ) {
         Column(
             Modifier
                 .fillMaxWidth()
                 .padding(horizontal = 26.dp)
+                .padding(top = 56.dp)
                 .clip(RoundedCornerShape(20.dp))
                 .background(card)
                 .clickable(
@@ -157,7 +159,12 @@ private fun QuickAddCard(onClose: () -> Unit) {
                         .background(Card2)
                         .padding(horizontal = 14.dp, vertical = 8.dp)
                 ) {
-                    Text(s("اليوم", "Today"), fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = ink)
+                    Text(
+                        if (dayOffset == 1) s("غداً", "Tomorrow") else s("اليوم", "Today"),
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = ink
+                    )
                 }
             }
             Spacer(Modifier.height(14.dp))
@@ -184,7 +191,12 @@ private fun QuickAddCard(onClose: () -> Unit) {
                                 err = true
                             } else {
                                 Db(ctx).saveTask(
-                                    Task(title = t, dueAt = System.currentTimeMillis(), done = completed)
+                                    Task(
+                                        title = t,
+                                        dueAt = if (dayOffset == 0) System.currentTimeMillis()
+                                        else addDays(System.currentTimeMillis(), dayOffset),
+                                        done = completed
+                                    )
                                 )
                                 WidgetProvider.refreshAll(ctx)
                                 onClose()

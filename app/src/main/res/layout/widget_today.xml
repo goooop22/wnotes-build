@@ -59,6 +59,35 @@
             android:textStyle="bold" />
     </RelativeLayout>
 
+    <!-- The wide, short size he chose: the section name at the start edge, the other two
+         sections as white buttons under it, and the add link on the top line. Stacked when
+         there is height for it, side by side when there is not, so they are never cut off. -->
+    <LinearLayout android:id="@+id/wpills" android:layout_width="wrap_content" android:layout_height="wrap_content"
+        android:orientation="vertical" android:layout_marginTop="8dp" android:visibility="gone">
+        <TextView android:id="@+id/wpill1" android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:background="@drawable/wpill" android:paddingStart="14dp" android:paddingEnd="14dp"
+            android:paddingTop="5dp" android:paddingBottom="5dp" android:textColor="#0F1420"
+            android:textSize="12.5sp" android:textStyle="bold" android:maxLines="1" />
+        <TextView android:id="@+id/wpill2" android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:layout_marginTop="6dp" android:background="@drawable/wpill"
+            android:paddingStart="14dp" android:paddingEnd="14dp" android:paddingTop="5dp"
+            android:paddingBottom="5dp" android:textColor="#0F1420" android:textSize="12.5sp"
+            android:textStyle="bold" android:maxLines="1" />
+    </LinearLayout>
+
+    <LinearLayout android:id="@+id/wpillsrow" android:layout_width="wrap_content" android:layout_height="wrap_content"
+        android:orientation="horizontal" android:layout_marginTop="6dp" android:visibility="gone">
+        <TextView android:id="@+id/wpill3" android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:background="@drawable/wpill" android:paddingStart="12dp" android:paddingEnd="12dp"
+            android:paddingTop="4dp" android:paddingBottom="4dp" android:textColor="#0F1420"
+            android:textSize="11.5sp" android:textStyle="bold" android:maxLines="1" />
+        <TextView android:id="@+id/wpill4" android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:layout_marginStart="6dp" android:background="@drawable/wpill"
+            android:paddingStart="12dp" android:paddingEnd="12dp" android:paddingTop="4dp"
+            android:paddingBottom="4dp" android:textColor="#0F1420" android:textSize="11.5sp"
+            android:textStyle="bold" android:maxLines="1" />
+    </LinearLayout>
+
     <!-- The one-row size shows the section name on its own, centred. -->
     <TextView
         android:id="@+id/wtitle1"
