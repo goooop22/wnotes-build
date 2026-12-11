@@ -16,7 +16,7 @@ class WideWidgetService : RemoteViewsService() {
         Factory(applicationContext, intent.getIntExtra("hdp", 0))
 
     class Factory(private val ctx: Context, private val panelH: Int) : RemoteViewsFactory {
-        private var items: List<WidgetProvider.WItem> = emptyList()
+        private var items: List<WItem> = emptyList()
 
         override fun onCreate() {}
 
@@ -29,9 +29,9 @@ class WideWidgetService : RemoteViewsService() {
                 val tasks = Db(ctx).tasks()
                     .filter { sameDay(it.dueAt, now) || sameDay(it.dueAt, tomorrow) }
                     .sortedWith(compareBy({ it.done }, { it.dueAt }))
-                val out = ArrayList<WidgetProvider.WItem>()
-                if (note.isNotEmpty()) out.add(WidgetProvider.WItem(note, -1L, 0L))
-                for (t in tasks) out.add(WidgetProvider.WItem(t.title, t.id, t.dueAt))
+                val out = ArrayList<WItem>()
+                if (note.isNotEmpty()) out.add(WItem(note, -1L, 0L))
+                for (t in tasks) out.add(WItem(t.title, t.id, t.dueAt))
                 out
             } catch (e: Exception) {
                 emptyList()

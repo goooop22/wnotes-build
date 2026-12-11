@@ -129,10 +129,6 @@ class WidgetProvider : AppWidgetProvider() {
 
         // The widget's own words follow the app's language setting, never the locale of
         // whatever context happens to render it (the launcher's, in the real world).
-        // One line of the wide panel: what it says, which task it opens, and when it is due
-        // (0 for the note he pinned, which has no time).
-        data class WItem(val title: String, val id: Long, val due: Long)
-
         // The box a task sits in: a shade off the card, in the shade that belongs to the
         // theme he chose, so a chip always reads as a chip.
         fun chipRes(themeMode: Int): Int = when (themeMode) {
@@ -708,3 +704,7 @@ class WidgetProvider : AppWidgetProvider() {
         }
     }
 }
+
+// One line of the wide panel: what it says, which task it opens, and when it is due (0 for
+// the note he pinned, which has no time).
+data class WItem(val title: String, val id: Long, val due: Long)
