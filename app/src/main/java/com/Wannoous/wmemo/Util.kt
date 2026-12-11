@@ -252,6 +252,34 @@ fun repeatLabel(r: String): String = when {
     else -> s("مرة واحدة", "Once")
 }
 
+/**
+ * A task that repeats on chosen weekdays belongs on one of those days, never on a day he did
+ * not pick. This pulls the task onto the first chosen day at or after max(its date, today),
+ * keeping its clock time, so a Sunday-and-Thursday task can never sit on a Friday.
+ */
+fun alignRepeatDays(t: Task): Task {
+    if (!repeatIsDays(t.repeat)) return t
+    val days = parseRepeatDays(t.repeat)
+    if (days.isEmpty()) return t
+    val todayStart = dayStart(System.currentTimeMillis())
+    val floor = maxOf(t.dueAt, todayStart)
+    val src = cal(t.dueAt)
+    val h = src.get(Calendar.HOUR_OF_DAY)
+    val m = src.get(Calendar.MINUTE)
+    for (i in 0..14) {
+        val d = cal(floor)
+        d.add(Calendar.DAY_OF_MONTH, i)
+        d.set(Calendar.HOUR_OF_DAY, h)
+        d.set(Calendar.MINUTE, m)
+        d.set(Calendar.SECOND, 0)
+        d.set(Calendar.MILLISECOND, 0)
+        if (d.timeInMillis < floor) continue
+        if (!days.contains(isoWeekday(d.get(Calendar.DAY_OF_WEEK)))) continue
+        return if (d.timeInMillis == t.dueAt) t else t.copy(dueAt = d.timeInMillis, done = false)
+    }
+    return t
+}
+
 /** Next occurrence at the same time of day on one of the chosen weekdays. */
 fun nextOnChosenDays(dueAt: Long, days: Set<Int>): Long {
     if (days.isEmpty()) return dueAt

@@ -137,7 +137,9 @@ class Db(ctx: Context) : SQLiteOpenHelper(ctx.applicationContext, "wnotes.db", n
     fun task(id: Long): Task? =
         query("SELECT " + taskCols + " FROM tasks WHERE id = ?", arrayOf(id.toString())) { taskOf(it) }.firstOrNull()
 
-    fun saveTask(t: Task): Long {
+    fun saveTask(t0: Task): Long {
+        // A weekday-repeating task is only ever saved on one of its own days.
+        val t = alignRepeatDays(t0)
         val v = ContentValues()
         v.put("title", t.title)
         v.put("due_at", t.dueAt)
@@ -199,7 +201,16 @@ class Db(ctx: Context) : SQLiteOpenHelper(ctx.applicationContext, "wnotes.db", n
         val start = dayStart(System.currentTimeMillis())
         val moved = mutableListOf<Task>()
         for (t in tasks()) {
-            if (!isRepeating(t.repeat) || t.dueAt >= start) continue
+            if (!isRepeating(t.repeat)) continue
+            if (repeatIsDays(t.repeat)) {
+                val aligned = alignRepeatDays(t)
+                if (aligned.dueAt != t.dueAt) {
+                    saveTask(aligned)
+                    moved += aligned
+                }
+                continue
+            }
+            if (t.dueAt >= start) continue
             var cur = t
             var guard = 0
             while (cur.dueAt < start && guard < 400) {

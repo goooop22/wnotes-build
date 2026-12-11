@@ -596,6 +596,31 @@ shot 23-after-clear-all
 adb shell dumpsys notification --noredact 2>/dev/null | grep -c "com.Wannoous.wmemo" | sed 's/^/wmemo lines after clear all: /'
 adb shell cmd statusbar collapse >/dev/null 2>&1; sleep 1
 
+echo "== R: a task that repeats on chosen weekdays is never shown as missed on another day"
+# A Sunday-and-Thursday task dated TODAY at 09:00 - a day it does not repeat on. The app must
+# pull it onto one of its own days and it must not sit under «فات ميعادها».
+adb root >/dev/null 2>&1; adb wait-for-device; sleep 3
+adb shell am force-stop $PKG
+adb shell "sqlite3 /data/data/$PKG/databases/wnotes.db \"delete from tasks where title='WEEKTEST'\"" >/dev/null 2>&1
+adb shell "sqlite3 /data/data/$PKG/databases/wnotes.db \"insert into tasks (title,due_at,repeat,cat_id,pre_min,alarm,done,created_at) values ('WEEKTEST',(strftime('%s','now','start of day','+9 hours')*1000),'days:7,4',0,0,1,0,(strftime('%s','now')*1000))\""
+echo "WEEKTEST as stored: $(adb shell "sqlite3 /data/data/$PKG/databases/wnotes.db \"select due_at,repeat,strftime('%w',due_at/1000) from tasks where title='WEEKTEST'\"" | tr -d '\r')"
+adb unroot >/dev/null 2>&1; adb wait-for-device; sleep 3
+adb shell am start -n $PKG/.MainActivity >/dev/null 2>&1; sleep 9
+shot 09-repeat-day-open
+if dump_ui; then
+  OVY=$(nodexy "فات ميعادها"); UPY=$(nodexy "قادم"); TTY=$(nodexy "WEEKTEST")
+  echo "overdue header y: ${OVY:-none} | upcoming header y: ${UPY:-none} | WEEKTEST y: ${TTY:-none}"
+fi
+adb root >/dev/null 2>&1; adb wait-for-device; sleep 3
+DOW=$(adb shell "sqlite3 /data/data/$PKG/databases/wnotes.db \"select strftime('%w',due_at/1000) from tasks where title='WEEKTEST'\"" | tr -d '\r')
+echo "WEEKTEST weekday after opening the tab: $DOW (0=Sunday, 4=Thursday)"
+case "$DOW" in
+  0|4) echo "ok: the weekday task sits on one of its own days" ;;
+  *) echo "FAIL: the weekday task still sits on a day it does not repeat on" ;;
+esac
+adb shell "sqlite3 /data/data/$PKG/databases/wnotes.db \"delete from tasks where title='WEEKTEST'\"" >/dev/null 2>&1
+adb unroot >/dev/null 2>&1; adb wait-for-device; sleep 2
+
 echo "== crash buffer"
 adb logcat -d -b crash 2>/dev/null | tail -30
 echo "== done"
