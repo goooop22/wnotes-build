@@ -1,6 +1,7 @@
 package com.Wannoous.wmemo
 
 import android.app.PendingIntent
+import android.os.Build
 import android.appwidget.AppWidgetManager
 import android.appwidget.AppWidgetProvider
 import android.content.ComponentName
@@ -213,7 +214,10 @@ class WidgetProvider : AppWidgetProvider() {
             for (t in tasks) items.add(t.title to t.id)
 
             // How many 28dp lines fit above the footer.
-            val capacity = (((hDp - 6 - 4 - 24) / 28).coerceAtLeast(1)).coerceAtMost(6)
+            // Whole rows only: the list is given an exact height that is a multiple of the row
+            // height, so the panel never shows half a row cut off at its bottom edge.
+            val rowPx = 28
+            val capacity = (((hDp - 6 - 4 - 24) / rowPx).coerceAtLeast(1)).coerceAtMost(6)
             if (items.size <= capacity) {
                 // Everything fits: plain rows and «إضافة» right under the last one, so a short
                 // list never leaves a hole above the footer.
@@ -222,6 +226,13 @@ class WidgetProvider : AppWidgetProvider() {
 
             // More lines than fit: a real scrolling list with «إضافة» pinned under it.
             try {
+                if (Build.VERSION.SDK_INT >= 31) {
+                    rv.setViewLayoutHeight(
+                        R.id.wd_list,
+                        (capacity * rowPx).toFloat(),
+                        android.util.TypedValue.COMPLEX_UNIT_DIP
+                    )
+                }
                 rv.setRemoteAdapter(R.id.wd_list, Intent(ctx, WideWidgetService::class.java))
                 rv.setPendingIntentTemplate(
                     R.id.wd_list,
