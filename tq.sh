@@ -522,6 +522,25 @@ sleep 4
 shot 20-pinned-posted
 echo "-- the reminder channel as the system holds it: id, importance, sound"
 adb shell dumpsys notification --noredact 2>/dev/null | grep -iE "reminders_|importance=|sound=" | head -12
+CH=$(adb shell dumpsys notification --noredact 2>/dev/null | grep -o "reminders_[0-9a-f]*" | head -1 | tr -d "\r")
+echo "reminder channel id: $CH"
+if [ -n "$CH" ]; then
+  echo "-- post on that exact channel, then ask the audio service whether it played"
+  adb shell cmd notification post -S bigtext -c "$CH" wmemotest "اختبار الصوت" "اختبار صوت التنبيه" 2>&1 | tail -2
+  sleep 3
+  adb shell dumpsys audio 2>/dev/null | grep -iE "player|ringtone" | head -8
+  shot 24-sound-posted
+fi
+echo "-- the sound picker: open the row, screenshot the system list, then read the row back"
+tapfind "إعدادات الإشعارات" 1 || echo "SKIP notif settings row for sound"
+sleep 3
+tapfind "صوت الإشعار" 0 || echo "SKIP sound row"
+sleep 4
+shot 25-sound-picker
+dumpall
+adb shell input keyevent 4 >/dev/null 2>&1; sleep 2
+adb shell input keyevent 4 >/dev/null 2>&1; sleep 2
+shot 26-sound-row-after
 echo "-- the app's own notification, as the shade sees it"
 adb shell dumpsys notification --noredact 2>/dev/null | grep -c "com.Wannoous.wmemo" | sed 's/^/wmemo lines: /'
 adb shell cmd statusbar expand-notifications >/dev/null 2>&1; sleep 3
