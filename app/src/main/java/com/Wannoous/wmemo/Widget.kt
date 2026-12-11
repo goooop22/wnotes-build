@@ -267,7 +267,10 @@ class WidgetProvider : AppWidgetProvider() {
             // At the small size the card is the button and one task; wider, two. Plain rows
             // carry the tasks, so a placed widget never comes up empty.
             val capacity = if (hDp in 1..150) 1 else 2
-            return buildWideFit(ctx, wDp, items.take(capacity), ink, accent, black, light)
+            if (items.size <= capacity) {
+                return buildWideFit(ctx, wDp, items, ink, accent, black, light)
+            }
+            return buildWideScroll(ctx, wDp, items, ink, accent, black, light, capacity)
 
             // More lines than fit: a real scrolling list with «إضافة» pinned under it.
             try {
@@ -302,6 +305,93 @@ class WidgetProvider : AppWidgetProvider() {
                 rv.setTextViewText(
                     R.id.wd_fallback,
                     "\u200F" + (items.firstOrNull()?.title ?: w(ctx, "لا مهام هنا", "No tasks here"))
+                )
+            }
+            return rv
+        }
+
+        // More tasks than fit: the chips live inside a plain ScrollView, so a third task
+        // scrolls while the button stays where it is. No collection is involved.
+        private fun buildWideScroll(
+            ctx: Context,
+            wDp: Int,
+            items: List<WItem>,
+            ink: Int,
+            accent: Int,
+            black: Boolean,
+            light: Boolean,
+            capacity: Int
+        ): RemoteViews {
+            val rv = RemoteViews(ctx.packageName, R.layout.widget_wide_scroll)
+            rv.setInt(
+                R.id.wd_card,
+                "setBackgroundResource",
+                when {
+                    black -> R.drawable.widget_wide_bg_black
+                    light -> R.drawable.widget_wide_bg_light
+                    else -> R.drawable.widget_wide_bg
+                }
+            )
+            try {
+                rv.setImageViewBitmap(R.id.wd_btn_bg, accentButton(ctx, wDp, accent))
+            } catch (e: Exception) {
+            }
+            // The card shows the whole chips that fit; the rest scroll inside the same box.
+            try {
+                rv.setViewLayoutHeight(
+                    R.id.wd_scroll,
+                    (capacity * 38).toFloat(),
+                    android.util.TypedValue.COMPLEX_UNIT_DIP
+                )
+            } catch (e: Exception) {
+            }
+            val open = Intent(ctx, MainActivity::class.java)
+            open.flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
+            rv.setOnClickPendingIntent(
+                R.id.wdroot,
+                PendingIntent.getActivity(
+                    ctx, 922, open,
+                    PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+                )
+            )
+            val qa = Intent(ctx, QuickAddActivity::class.java)
+            qa.putExtra("day", 1)
+            qa.flags = Intent.FLAG_ACTIVITY_NEW_TASK
+            rv.setOnClickPendingIntent(
+                R.id.wd_add,
+                PendingIntent.getActivity(
+                    ctx, 921, qa,
+                    PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+                )
+            )
+            val rowIds = intArrayOf(R.id.wd_s1, R.id.wd_s2, R.id.wd_s3, R.id.wd_s4, R.id.wd_s5, R.id.wd_s6, R.id.wd_s7, R.id.wd_s8)
+            val dotIds = intArrayOf(R.id.wd_sd1, R.id.wd_sd2, R.id.wd_sd3, R.id.wd_sd4, R.id.wd_sd5, R.id.wd_sd6, R.id.wd_sd7, R.id.wd_sd8)
+            val titleIds = intArrayOf(R.id.wd_st1, R.id.wd_st2, R.id.wd_st3, R.id.wd_st4, R.id.wd_st5, R.id.wd_st6, R.id.wd_st7, R.id.wd_st8)
+            val timeIds = intArrayOf(R.id.wd_sh1, R.id.wd_sh2, R.id.wd_sh3, R.id.wd_sh4, R.id.wd_sh5, R.id.wd_sh6, R.id.wd_sh7, R.id.wd_sh8)
+            val quiet = if (light) 0xFF6B7280.toInt() else 0xFF8B949E.toInt()
+            for (i in rowIds.indices) {
+                val line = items.getOrNull(i)
+                if (line == null) {
+                    rv.setViewVisibility(rowIds[i], View.GONE)
+                    continue
+                }
+                rv.setViewVisibility(rowIds[i], View.VISIBLE)
+                rv.setInt(rowIds[i], "setBackgroundResource", chipRes(Prefs(ctx).themeMode))
+                paintDot(rv, dotIds[i], accent)
+                rv.setTextColor(titleIds[i], ink)
+                rv.setTextViewText(titleIds[i], "\u200F" + line.title)
+                rv.setTextColor(timeIds[i], quiet)
+                rv.setTextViewText(timeIds[i], if (line.due > 0L) fmtClock(line.due) else "")
+                val target = Intent(ctx, EditSheetActivity::class.java)
+                if (line.id < 0L) target.putExtra("note", true) else target.putExtra("task", line.id)
+                target.putExtra("title", line.title)
+                target.flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
+                rv.setOnClickPendingIntent(
+                    rowIds[i],
+                    PendingIntent.getActivity(
+                        ctx, 960 + i, target,
+                        PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+                    )
                 )
             }
             return rv
