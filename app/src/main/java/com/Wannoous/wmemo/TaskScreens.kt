@@ -579,7 +579,7 @@ fun TaskEditScreen(db: Db, id: Long, ver: Int, onBack: () -> Unit, onSaved: () -
             }
 
             FieldLabel(s("التكرار", "Repeat"))
-            SegRow(
+            ChipSegments(
                 listOf(
                     s("مرة", "Once"),
                     s("يومي", "Daily"),
@@ -607,7 +607,7 @@ fun TaskEditScreen(db: Db, id: Long, ver: Int, onBack: () -> Unit, onSaved: () -
             }
 
             FieldLabel(s("تذكير مبكر", "Early reminder"))
-            SegRow(
+            ChipSegments(
                 listOf(s("بدون", "None"), s("قبل 5 دقائق", "5 min before"), s("قبل 30 دقيقة", "30 min before")),
                 when (preMin) {
                     5 -> 1
@@ -637,30 +637,12 @@ fun TaskEditScreen(db: Db, id: Long, ver: Int, onBack: () -> Unit, onSaved: () -
             // The category is the last thing he touches before saving, in the same card as
             // on the task page: equal boxes, one row.
             FieldLabel(s("التصنيف", "Category"))
-            Surface(shape = RoundedCornerShape(16.dp), color = Card, shadowElevation = 1.dp) {
-                Row(Modifier.padding(8.dp), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
-                    cats.forEach { c ->
-                        val on = c.id == catId
-                        Box(
-                            modifier = Modifier
-                                .weight(1f)
-                                .height(32.dp)
-                                .background(if (on) Color(c.color) else Color.Transparent, RoundedCornerShape(10.dp))
-                                .clickable { catId = if (on) 0L else c.id },
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Text(
-                                c.name,
-                                fontSize = 11.5.sp,
-                                fontWeight = FontWeight.SemiBold,
-                                color = if (on) Color.White else ChipInk,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                        }
-                    }
-                }
-            }
+            val catNames = cats.map { it.name }
+            ChipSegments(
+                catNames,
+                cats.indexOfFirst { it.id == catId },
+                { i -> val c = cats[i]; catId = if (c.id == catId) 0L else c.id }
+            )
             // A new category is still one tap away, on its own line under the card.
             Text(
                 s("+ تصنيف جديد", "+ New category"),

@@ -842,3 +842,42 @@ fun rememberedScroll(key: String): androidx.compose.foundation.ScrollState {
     }
     return st
 }
+
+
+/**
+ * A row of separate chips instead of one squeezed track: real gaps, at most three to a row,
+ * so the choices never run into each other. Used where the list can be long.
+ */
+@Composable
+fun ChipSegments(options: List<String>, selected: Int, onSelect: (Int) -> Unit) {
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(9.dp)) {
+        options.chunked(3).forEachIndexed { rowIndex, row ->
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(9.dp)) {
+                row.forEachIndexed { i, label ->
+                    val index = rowIndex * 3 + i
+                    val on = index == selected
+                    Box(
+                        Modifier
+                            .weight(1f)
+                            .height(44.dp)
+                            .clip(RoundedCornerShape(14.dp))
+                            .background(if (on) Blue else Card)
+                            .clickable { onSelect(index) },
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            label,
+                            fontSize = 12.5.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = if (on) Color.White else ChipInk,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                }
+                // Keeps the last, shorter row lined up with the rows above it.
+                repeat(3 - row.size) { Spacer(Modifier.weight(1f)) }
+            }
+        }
+    }
+}
