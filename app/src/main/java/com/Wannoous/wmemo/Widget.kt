@@ -172,6 +172,10 @@ class WidgetProvider : AppWidgetProvider() {
 
             // The note he wrote: the text itself is the button that opens its editor.
             val note = prefs.pinnedNote.trim()
+            // He drags the panel to whatever size suits his home screen, so the rows have to
+            // come from the height he chose instead of being laid out and then cut off.
+            val usable = hDp - 24f - 44f - 8f - (if (note.isEmpty()) 0f else 34f)
+            val maxRows = (usable / 34f).toInt().coerceIn(0, 4)
             if (note.isEmpty()) {
                 rv.setViewVisibility(R.id.wd_note, View.GONE)
             } else {
@@ -191,7 +195,7 @@ class WidgetProvider : AppWidgetProvider() {
 
             val rows = intArrayOf(R.id.wdr_r1, R.id.wdr_r2, R.id.wdr_r3, R.id.wdr_r4)
             for (i in rows.indices) {
-                val t = tasks.getOrNull(i)
+                val t = if (i < maxRows) tasks.getOrNull(i) else null
                 if (t == null) {
                     // Empty means empty: nothing above the button, no hint line.
                     rv.setViewVisibility(rows[i], View.GONE)
