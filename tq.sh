@@ -6,7 +6,8 @@ mkdir -p shots
 exec > >(tee vlog.txt) 2>&1
 PKG=com.Wannoous.wmemo
 # Every adb call gets a hard cap, so one stuck command cannot hang the whole tour.
-adb() { timeout 40 command adb "$@"; }
+ADB_BIN=$(command -v adb)
+adb() { timeout 40 "$ADB_BIN" "$@"; }
 set -x
 APK=app/build/outputs/apk/release/app-release.apk
 
