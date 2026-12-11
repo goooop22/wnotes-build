@@ -319,7 +319,7 @@ echo "== E: the wide widget, its text taps and the small box behind them"
 adb shell pm grant $PKG android.permission.POST_NOTIFICATIONS >/dev/null 2>&1
 echo "-- a task for tomorrow, written through the app's own quick add"
 adb shell am start -n $PKG/.QuickAddActivity --ei day 1 >/dev/null 2>&1
-sleep 5; dumpall
+sleep 5; shot 10-quickadd-card; dumpall
 taptext "عنوان المهمة" || echo "field hint not found, typing anyway"
 sleep 1
 adb shell input text "TaskT" >/dev/null 2>&1; sleep 2
