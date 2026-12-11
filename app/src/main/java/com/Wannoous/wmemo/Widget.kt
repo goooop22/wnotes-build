@@ -172,10 +172,6 @@ class WidgetProvider : AppWidgetProvider() {
 
             // The note he wrote: the text itself is the button that opens its editor.
             val note = prefs.pinnedNote.trim()
-            // He drags the panel to whatever size suits his home screen, so the rows have to
-            // come from the height he chose instead of being laid out and then cut off.
-            val usable = hDp - 24f - 44f - 8f - (if (note.isEmpty()) 0f else 34f)
-            val maxRows = (usable / 34f).toInt().coerceIn(0, 4)
             if (note.isEmpty()) {
                 rv.setViewVisibility(R.id.wd_note, View.GONE)
             } else {
@@ -193,27 +189,42 @@ class WidgetProvider : AppWidgetProvider() {
                 )
             }
 
-            val rows = intArrayOf(R.id.wdr_r1, R.id.wdr_r2, R.id.wdr_r3, R.id.wdr_r4)
-            for (i in rows.indices) {
-                val t = if (i < maxRows) tasks.getOrNull(i) else null
-                if (t == null) {
-                    // Empty means empty: nothing above the button, no hint line.
-                    rv.setViewVisibility(rows[i], View.GONE)
-                } else {
-                    rv.setViewVisibility(rows[i], View.VISIBLE)
-                    rv.setTextViewText(rows[i], t.title)
-                    // Tapping the text opens that task's own screen, where he edits or
-                    // deletes it; the widget itself only shows the words.
-                    val openTask = Intent(ctx, EditSheetActivity::class.java)
-                    openTask.putExtra("task", t.id)
-                    openTask.flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
-                    rv.setOnClickPendingIntent(
-                        rows[i],
-                        PendingIntent.getActivity(
-                            ctx, 940 + i, openTask,
-                            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+            // He keeps the size he dragged the panel to, and the tasks keep coming under each
+            // other inside it, so the lines live in a scrolling list instead of being cut off.
+            try {
+                rv.setRemoteAdapter(R.id.wd_list, Intent(ctx, WideWidgetService::class.java))
+                val tpl = PendingIntent.getActivity(
+                    ctx,
+                    950,
+                    Intent(ctx, EditSheetActivity::class.java).apply {
+                        flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
+                    },
+                    PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+                )
+                rv.setPendingIntentTemplate(R.id.wd_list, tpl)
+            } catch (e: Exception) {
+                // If a launcher refuses the collection, two plain lines still draw, so the
+                // panel is never blank.
+                rv.setViewVisibility(R.id.wd_list, View.GONE)
+                val rows = intArrayOf(R.id.wdr_r1, R.id.wdr_r2)
+                for (i in rows.indices) {
+                    val t = tasks.getOrNull(i)
+                    if (t == null) {
+                        rv.setViewVisibility(rows[i], View.GONE)
+                    } else {
+                        rv.setViewVisibility(rows[i], View.VISIBLE)
+                        rv.setTextViewText(rows[i], t.title)
+                        val openTask = Intent(ctx, EditSheetActivity::class.java)
+                        openTask.putExtra("task", t.id)
+                        openTask.flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
+                        rv.setOnClickPendingIntent(
+                            rows[i],
+                            PendingIntent.getActivity(
+                                ctx, 940 + i, openTask,
+                                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+                            )
                         )
-                    )
+                    }
                 }
             }
             return rv
@@ -248,7 +259,13 @@ class WidgetProvider : AppWidgetProvider() {
                 val mgr = AppWidgetManager.getInstance(ctx)
                 val cn = ComponentName(ctx, WidgetProvider::class.java)
                 val ids = mgr.getAppWidgetIds(cn)
-                for (id in ids) mgr.updateAppWidget(id, build(ctx, mgr, id))
+                for (id in ids) {
+                    mgr.updateAppWidget(id, build(ctx, mgr, id))
+                    try {
+                        mgr.notifyAppWidgetViewDataChanged(id, R.id.wd_list)
+                    } catch (e: Exception) {
+                    }
+                }
             } catch (e: Exception) {
             }
         }

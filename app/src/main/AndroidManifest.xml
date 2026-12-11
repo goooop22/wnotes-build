@@ -50,6 +50,16 @@
             android:theme="@style/Theme.WNotes.Sheet"
             android:windowSoftInputMode="stateVisible|adjustResize" />
 
+        <!-- The task lines of the wide widget, served to the launcher as a scrolling list. -->
+        <service
+            android:name=".WideWidgetService"
+            android:exported="false"
+            android:permission="android.permission.BIND_REMOTEVIEWS">
+            <intent-filter>
+                <action android:name="android.widget.RemoteViewsService" />
+            </intent-filter>
+        </service>
+
         <service
             android:name=".NotifListener"
             android:exported="true"

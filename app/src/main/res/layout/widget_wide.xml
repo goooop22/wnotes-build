@@ -16,21 +16,20 @@
         android:paddingTop="10dp" android:paddingBottom="8dp" android:maxLines="1" android:ellipsize="end"
         android:gravity="right" android:textDirection="rtl" android:textColor="#E6EDF3" android:textSize="15sp" android:visibility="gone" />
 
+    <!-- The tasks, scrolling inside the size he chose; more tasks go under the ones there. -->
+    <ListView android:id="@+id/wd_list"
+        android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1"
+        android:layout_marginTop="4dp"
+        android:divider="@null" android:dividerHeight="0dp" android:scrollbars="none" />
+
+    <!-- Fallback rows, used only if the scrolling list cannot be attached. -->
     <TextView android:id="@+id/wdr_r1" android:layout_width="match_parent" android:layout_height="wrap_content"
-        android:paddingTop="10dp" android:paddingBottom="8dp" android:maxLines="1" android:ellipsize="end"
-        android:gravity="right" android:textDirection="rtl" android:textColor="#E6EDF3" android:textSize="15sp" />
+        android:paddingTop="8dp" android:paddingBottom="8dp" android:maxLines="1" android:ellipsize="end"
+        android:gravity="right" android:textDirection="rtl" android:textColor="#E6EDF3" android:textSize="15sp" android:visibility="gone" />
 
     <TextView android:id="@+id/wdr_r2" android:layout_width="match_parent" android:layout_height="wrap_content"
         android:paddingTop="8dp" android:paddingBottom="8dp" android:maxLines="1" android:ellipsize="end"
-        android:gravity="right" android:textDirection="rtl" android:textColor="#E6EDF3" android:textSize="15sp" />
-
-    <TextView android:id="@+id/wdr_r3" android:layout_width="match_parent" android:layout_height="wrap_content"
-        android:paddingTop="8dp" android:paddingBottom="8dp" android:maxLines="1" android:ellipsize="end"
-        android:gravity="right" android:textDirection="rtl" android:textColor="#E6EDF3" android:textSize="15sp" />
-
-    <TextView android:id="@+id/wdr_r4" android:layout_width="match_parent" android:layout_height="wrap_content"
-        android:paddingTop="8dp" android:paddingBottom="8dp" android:maxLines="1" android:ellipsize="end"
-        android:gravity="right" android:textDirection="rtl" android:textColor="#E6EDF3" android:textSize="15sp" />
+        android:gravity="right" android:textDirection="rtl" android:textColor="#E6EDF3" android:textSize="15sp" android:visibility="gone" />
 
     <TextView android:id="@+id/wd_add" android:layout_width="match_parent" android:layout_height="wrap_content"
         android:layout_marginTop="8dp" android:background="@drawable/wbtn" android:gravity="center"

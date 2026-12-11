@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- One task line inside the wide widget's scrolling list. -->
+<TextView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/wrow"
+    android:layout_width="match_parent"
+    android:layout_height="34dp"
+    android:gravity="right|center_vertical"
+    android:textDirection="rtl"
+    android:textColor="#E6EDF3"
+    android:textSize="15sp"
+    android:maxLines="1"
+    android:ellipsize="end"
+    android:paddingLeft="2dp"
+    android:paddingRight="2dp" />
