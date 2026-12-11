@@ -448,6 +448,37 @@ sleep 3
 shot 19-app-order
 dumpall
 
+echo "== H: can a pinned notification be swiped away on Android 14"
+adb shell cmd notification allow_listener $PKG/.NotifListener >/dev/null 2>&1
+adb shell cmd notification post -t "Messenger" wmemoP "رسالة تثبيت" >/dev/null 2>&1
+sleep 3
+adb shell am start -n $PKG/.MainActivity >/dev/null 2>&1; sleep 6
+t $NOTIFX $TABY; sleep 3
+tapfind "تثبيت" 1 || echo "SKIP pin control"
+sleep 4
+shot 20-pinned-posted
+echo "-- the app's own notification, as the shade sees it"
+adb shell dumpsys notification --noredact 2>/dev/null | grep -c "com.Wannoous.wmemo" | sed 's/^/wmemo lines: /'
+adb shell cmd statusbar expand-notifications >/dev/null 2>&1; sleep 3
+shot 21-shade-with-pin
+dumpall
+ROW=$(nodexy "رسالة تثبيت")
+echo "pinned row node: $ROW"
+Y=$(echo "$ROW" | awk '{print $2}')
+[ -z "$Y" ] && Y=$((SH * 20 / 100))
+echo "-- one deliberate swipe across that exact row"
+adb shell input swipe $((SW * 90 / 100)) $Y $((SW * 6 / 100)) $Y 300
+sleep 3
+shot 22-after-swipe
+adb shell dumpsys notification --noredact 2>/dev/null | grep -c "com.Wannoous.wmemo" | sed 's/^/wmemo lines after the swipe: /'
+if [ -n "$(nodexy "رسالة تثبيت")" ]; then echo "PIN SURVIVED the swipe"; else echo "PIN WAS SWIPED AWAY"; fi
+echo "-- and «مسح الكل»"
+tapfind "Clear all" 0 || tapfind "مسح الكل" 0 || echo "SKIP clear all"
+sleep 3
+shot 23-after-clear-all
+adb shell dumpsys notification --noredact 2>/dev/null | grep -c "com.Wannoous.wmemo" | sed 's/^/wmemo lines after clear all: /'
+adb shell cmd statusbar collapse >/dev/null 2>&1; sleep 1
+
 echo "== crash buffer"
 adb logcat -d -b crash 2>/dev/null | tail -30
 echo "== done"
