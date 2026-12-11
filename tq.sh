@@ -521,16 +521,16 @@ tapfind "تثبيت" 1 || echo "SKIP pin control"
 sleep 4
 shot 20-pinned-posted
 echo "-- the reminder channel as the system holds it: id, importance, sound"
-adb shell dumpsys notification --noredact 2>/dev/null | grep -iE "reminders_|importance=|sound=" | head -12
-CH=$(adb shell dumpsys notification --noredact 2>/dev/null | grep -o "reminders_[0-9a-f]*" | head -1 | tr -d "\r")
+CH=$(adb shell dumpsys notification --noredact 2>/dev/null | grep -o "reminders_[a-z0-9]*" | head -1 | tr -d "\r")
 echo "reminder channel id: $CH"
-if [ -n "$CH" ]; then
-  echo "-- post on that exact channel, then ask the audio service whether it played"
-  adb shell cmd notification post -S bigtext -c "$CH" wmemotest "اختبار الصوت" "اختبار صوت التنبيه" 2>&1 | tail -2
-  sleep 3
-  adb shell dumpsys audio 2>/dev/null | grep -iE "player|ringtone" | head -8
-  shot 24-sound-posted
-fi
+echo "-- press «تجربة» in the app: that posts on the app's own channel, then ask audio"
+tapfind "صوت الإشعار" 0 || echo "SKIP sound row for try"
+sleep 3
+tapfind "تجربة" 0 || echo "SKIP try button"
+sleep 4
+shot 24-sound-posted
+adb shell dumpsys audio 2>/dev/null | grep -A2 "players:" | head -6
+adb shell dumpsys notification --noredact 2>/dev/null | grep -o "channel=[a-z_0-9]*" | sort | uniq -c | head -6
 echo "-- the sound picker: open the row, screenshot the system list, then read the row back"
 tapfind "إعدادات الإشعارات" 1 || echo "SKIP notif settings row for sound"
 sleep 3
@@ -570,6 +570,7 @@ echo "-- unpinning is the only thing that may remove it"
 adb shell input keyevent 4 >/dev/null 2>&1; sleep 2
 t $NOTIFX $TABY; sleep 3
 dumpall
+if [ -n "$(nodexy "إلغاء التثبيت")" ]; then echo "unpin control is on screen"; else echo "NO unpin control on screen"; fi
 tapfind "إلغاء التثبيت" 1 || tapfind "إلغاء التثبيت" 0 || echo "SKIP unpin"
 sleep 3
 UNPINNED=$(adb shell dumpsys notification --noredact 2>/dev/null | grep -c "com.Wannoous.wmemo")
