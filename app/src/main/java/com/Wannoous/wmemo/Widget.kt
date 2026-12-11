@@ -144,9 +144,13 @@ class WidgetProvider : AppWidgetProvider() {
         private fun buildWide(ctx: Context, wDp: Int, hDp: Int): RemoteViews {
             val rv = RemoteViews(ctx.packageName, R.layout.widget_wide)
             val prefs = Prefs(ctx)
-            val tomorrow = addDays(System.currentTimeMillis(), 1)
+            val now = System.currentTimeMillis()
+            val today = now
+            val tomorrow = addDays(now, 1)
+            // Today's tasks and tomorrow's, in time order, so a task he wrote for today is
+            // never hidden from the panel.
             val tasks = Db(ctx).tasks()
-                .filter { sameDay(it.dueAt, tomorrow) }
+                .filter { sameDay(it.dueAt, today) || sameDay(it.dueAt, tomorrow) }
                 .sortedWith(compareBy({ it.done }, { it.dueAt }))
 
             // The panel follows the app's own theme: true black on the black theme, white on

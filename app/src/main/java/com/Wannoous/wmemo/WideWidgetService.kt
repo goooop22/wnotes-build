@@ -22,9 +22,11 @@ class WideWidgetService : RemoteViewsService() {
         override fun onDataSetChanged() {
             items = try {
                 val note = Prefs(ctx).pinnedNote.trim()
-                val tomorrow = addDays(System.currentTimeMillis(), 1)
+                val now = System.currentTimeMillis()
+                val tomorrow = addDays(now, 1)
+                // Today and tomorrow, in time order, matching the panel's own list.
                 val tasks = Db(ctx).tasks()
-                    .filter { sameDay(it.dueAt, tomorrow) }
+                    .filter { sameDay(it.dueAt, now) || sameDay(it.dueAt, tomorrow) }
                     .sortedWith(compareBy({ it.done }, { it.dueAt }))
                 val out = ArrayList<Pair<String, Long>>()
                 if (note.isNotEmpty()) out.add(note to -1L)
