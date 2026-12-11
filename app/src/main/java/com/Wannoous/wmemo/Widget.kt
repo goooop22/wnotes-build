@@ -203,6 +203,7 @@ class WidgetProvider : AppWidgetProvider() {
             )
 
             // What the panel has to show: the note he wrote first, then tomorrow's tasks.
+            val note = prefs.pinnedNote.trim()
             val items = ArrayList<Pair<String, Long>>()
             if (note.isNotEmpty()) items.add(note to -1L)
             for (t in tasks) items.add(t.title to t.id)
