@@ -159,7 +159,7 @@ class WidgetLabActivity : Activity() {
     private fun seed() {
         try {
             val db = Db(this)
-            if (db.tasks().isNotEmpty()) return
+            if (db.tasks().size >= 3) return
             val at = { h: Int, plusDays: Int ->
                 val c = Calendar.getInstance()
                 c.add(Calendar.DAY_OF_YEAR, plusDays)

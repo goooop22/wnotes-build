@@ -208,6 +208,17 @@ X
   adb shell input keyevent 4 >/dev/null 2>&1; sleep 1
 done
 
+echo "== E: the widget at the sizes his home screen uses"
+adb shell pm grant $PKG android.permission.POST_NOTIFICATIONS >/dev/null 2>&1
+adb shell am start -n $PKG/.WidgetLabActivity >/dev/null 2>&1
+sleep 6; shot 10-widget-lab
+dumpall
+taptext "التالي" || echo "SKIP next"
+sleep 3; shot 11-widget-section
+taptext "التالي" || echo "SKIP next"
+sleep 2; taptext "التالي" || echo "SKIP next"
+sleep 3; shot 12-widget-empty
+
 echo "== crash buffer"
 adb logcat -d -b crash 2>/dev/null | tail -30
 echo "== done"
