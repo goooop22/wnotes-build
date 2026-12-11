@@ -147,7 +147,7 @@ class WidgetProvider : AppWidgetProvider() {
             val tasks = Db(ctx).tasks()
                 .filter { sameDay(it.dueAt, tomorrow) }
                 .sortedWith(compareBy({ it.done }, { it.dueAt }))
-                .take(3)
+                .take(4)
 
             val open = Intent(ctx, MainActivity::class.java)
             open.flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
@@ -189,7 +189,7 @@ class WidgetProvider : AppWidgetProvider() {
                 )
             }
 
-            val rows = intArrayOf(R.id.wdr_r1, R.id.wdr_r2, R.id.wdr_r3)
+            val rows = intArrayOf(R.id.wdr_r1, R.id.wdr_r2, R.id.wdr_r3, R.id.wdr_r4)
             for (i in rows.indices) {
                 val t = tasks.getOrNull(i)
                 if (t == null) {
