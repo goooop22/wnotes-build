@@ -526,16 +526,32 @@ fun TaskEditScreen(db: Db, id: Long, ver: Int, onBack: () -> Unit, onSaved: () -
 
             // The same page as «المهمة»: a label, then the control, in the same order, so
             // editing a task and reading it look like one app instead of two designs.
-            FieldLabel(s("التاريخ", "Date"))
-            DatePickButton(fmtDate(due), Icons.Filled.Event) {
-                val c = cal(due)
-                DatePickerDialog(
-                    ctx,
-                    { _, y, m, d -> due = setDate(due, y, m, d) },
-                    c.get(Calendar.YEAR),
-                    c.get(Calendar.MONTH),
-                    c.get(Calendar.DAY_OF_MONTH)
-                ).show()
+            // The date and the time belong together, so they share one card.
+            FieldLabel(s("التاريخ والوقت", "Date and time"))
+            Surface(shape = RoundedCornerShape(16.dp), color = Card, shadowElevation = 1.dp, modifier = Modifier.fillMaxWidth()) {
+                Column {
+                    TaskPickRow(Icons.Filled.Event, fmtDate(due)) {
+                        val c = cal(due)
+                        DatePickerDialog(
+                            ctx,
+                            { _, y, m, d -> due = setDate(due, y, m, d) },
+                            c.get(Calendar.YEAR),
+                            c.get(Calendar.MONTH),
+                            c.get(Calendar.DAY_OF_MONTH)
+                        ).show()
+                    }
+                    TaskDivider()
+                    TaskPickRow(Icons.Filled.Schedule, fmtTime(due)) {
+                        val c = cal(due)
+                        TimePickerDialog(
+                            ctx,
+                            { _, h, m -> due = setTime(due, h, m) },
+                            c.get(Calendar.HOUR_OF_DAY),
+                            c.get(Calendar.MINUTE),
+                            false
+                        ).show()
+                    }
+                }
             }
 
             FieldLabel(s("تغيير سريع للتاريخ", "Quick date change"))
@@ -565,18 +581,6 @@ fun TaskEditScreen(db: Db, id: Long, ver: Int, onBack: () -> Unit, onSaved: () -
                         c.get(Calendar.DAY_OF_MONTH)
                     ).show()
                 }
-            }
-
-            FieldLabel(s("الوقت", "Time"))
-            DatePickButton(fmtTime(due), Icons.Filled.Schedule) {
-                val c = cal(due)
-                TimePickerDialog(
-                    ctx,
-                    { _, h, m -> due = setTime(due, h, m) },
-                    c.get(Calendar.HOUR_OF_DAY),
-                    c.get(Calendar.MINUTE),
-                    false
-                ).show()
             }
 
             FieldLabel(s("التكرار", "Repeat"))
