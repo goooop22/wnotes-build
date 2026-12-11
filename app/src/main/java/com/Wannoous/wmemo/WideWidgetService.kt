@@ -37,9 +37,10 @@ class WideWidgetService : RemoteViewsService() {
         override fun getViewAt(position: Int): RemoteViews? {
             val t = items.getOrNull(position) ?: return null
             val rv = RemoteViews(ctx.packageName, R.layout.widget_row)
-            rv.setTextViewText(R.id.wrow, t.title)
+            rv.setTextViewText(R.id.wrow, "\u200F" + t.title)
             val fill = Intent()
             fill.putExtra("task", t.id)
+            fill.putExtra("title", t.title)
             rv.setOnClickFillInIntent(R.id.wrow, fill)
             return rv
         }

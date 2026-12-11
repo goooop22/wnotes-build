@@ -59,7 +59,7 @@ class EditSheetActivity : ComponentActivity() {
                     LocalLayoutDirection provides
                         if (isEn()) LayoutDirection.Ltr else LayoutDirection.Rtl
                 ) {
-                    EditSheet(taskId, isNote) { finish() }
+                    EditSheet(taskId, isNote, intent?.getStringExtra("title")) { finish() }
                 }
             }
         }
@@ -67,13 +67,18 @@ class EditSheetActivity : ComponentActivity() {
 }
 
 @Composable
-private fun EditSheet(taskId: Long, isNote: Boolean, onClose: () -> Unit) {
+private fun EditSheet(taskId: Long, isNote: Boolean, seedTitle: String?, onClose: () -> Unit) {
     val ctx = LocalContext.current
     val db = remember { Db(ctx) }
     val prefs = remember { Prefs(ctx) }
     val original = remember { if (isNote) null else db.task(taskId) }
+    // The word he tapped always comes up in the field, even if the row hands over only its
+    // text and not a live task id.
     var text by remember {
-        mutableStateOf(if (isNote) prefs.pinnedNote.trim() else original?.title ?: "")
+        mutableStateOf(
+            if (isNote) prefs.pinnedNote.trim()
+            else original?.title ?: seedTitle ?: ""
+        )
     }
     var gone by remember { mutableStateOf(false) }
     var left by remember { mutableStateOf(UndoSeconds) }

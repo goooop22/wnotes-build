@@ -176,7 +176,7 @@ class WidgetProvider : AppWidgetProvider() {
                 rv.setViewVisibility(R.id.wd_note, View.GONE)
             } else {
                 rv.setViewVisibility(R.id.wd_note, View.VISIBLE)
-                rv.setTextViewText(R.id.wd_note, note)
+                rv.setTextViewText(R.id.wd_note, "\u200F" + note)
                 val edit = Intent(ctx, EditSheetActivity::class.java)
                 edit.putExtra("note", true)
                 edit.flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
@@ -199,7 +199,7 @@ class WidgetProvider : AppWidgetProvider() {
                     Intent(ctx, EditSheetActivity::class.java).apply {
                         flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
                     },
-                    PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+                    PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_MUTABLE
                 )
                 rv.setPendingIntentTemplate(R.id.wd_list, tpl)
             } catch (e: Exception) {
@@ -213,7 +213,7 @@ class WidgetProvider : AppWidgetProvider() {
                         rv.setViewVisibility(rows[i], View.GONE)
                     } else {
                         rv.setViewVisibility(rows[i], View.VISIBLE)
-                        rv.setTextViewText(rows[i], t.title)
+                        rv.setTextViewText(rows[i], "\u200F" + t.title)
                         val openTask = Intent(ctx, EditSheetActivity::class.java)
                         openTask.putExtra("task", t.id)
                         openTask.flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
