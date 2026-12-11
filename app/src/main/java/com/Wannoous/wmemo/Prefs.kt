@@ -23,6 +23,11 @@ class Prefs(ctx: Context) {
         get() = sp.getInt("theme_mode", 0).coerceIn(0, 3)
         set(v) { sp.edit().putInt("theme_mode", v.coerceIn(0, 3)).apply() }
 
+    /** The notification sound he picked, as a uri. Empty means the phone's default. */
+    var notifSound: String
+        get() = sp.getString("notifSound", "") ?: ""
+        set(v) { sp.edit().putString("notifSound", v).apply() }
+
     /** Which accent colour he picked: 0 is the app's own blue. */
     var accent: Int
         get() = sp.getInt("accent", 0).coerceIn(0, 4)

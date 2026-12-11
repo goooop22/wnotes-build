@@ -1208,6 +1208,39 @@ fun LogSettingsScreen(prefs: Prefs, onBack: () -> Unit) {
         onDispose { lifeOwner.lifecycle.removeObserver(obs) }
     }
     val ready = remember(readyTick) { readiness(ctx) }
+    // The sound he picks is played straight away, so he hears it before he leaves the page.
+    val pickSound = androidx.activity.compose.rememberLauncherForActivityResult(
+        androidx.activity.result.contract.ActivityResultContracts.StartActivityForResult()
+    ) { res ->
+        if (res.resultCode == android.app.Activity.RESULT_OK) {
+            val picked: android.net.Uri? = if (android.os.Build.VERSION.SDK_INT >= 33) {
+                res.data?.getParcelableExtra(
+                    android.media.RingtoneManager.EXTRA_RINGTONE_PICKED_URI,
+                    android.net.Uri::class.java
+                )
+            } else {
+                res.data?.getParcelableExtra(android.media.RingtoneManager.EXTRA_RINGTONE_PICKED_URI)
+            }
+            prefs.notifSound = picked?.toString() ?: ""
+            try {
+                val uri = picked ?: android.media.RingtoneManager.getDefaultUri(android.media.RingtoneManager.TYPE_NOTIFICATION)
+                android.media.RingtoneManager.getRingtone(ctx, uri)?.play()
+            } catch (e: Exception) {
+            }
+            // A channel's sound cannot change, so the new choice gets a channel of its own.
+            Alarms.ensureChannel(ctx)
+        }
+    }
+    val soundName = remember(readyTick) {
+        val cur = prefs.notifSound
+        if (cur.isEmpty()) s("صوت الهاتف الافتراضي", "The phone default")
+        else try {
+            val r = android.media.RingtoneManager.getRingtone(ctx, android.net.Uri.parse(cur))
+            r?.getTitle(ctx) ?: s("صوت مختار", "A chosen sound")
+        } catch (e: Exception) {
+            s("صوت مختار", "A chosen sound")
+        }
+    }
 
     Column(Modifier.fillMaxSize()) {
         TopBackBar(s("إعدادات الإشعارات", "Notification settings"), onBack)
@@ -1231,6 +1264,26 @@ fun LogSettingsScreen(prefs: Prefs, onBack: () -> Unit) {
                 tint = Purple,
                 onClick = { showExcl = true }
             )
+            Spacer(Modifier.height(9.dp))
+            SettingRow(
+                Icons.Filled.Notifications,
+                s("صوت الإشعار", "Notification sound"),
+                soundName,
+                tint = Blue,
+                onClick = {
+                    val i = android.content.Intent(android.media.RingtoneManager.ACTION_RINGTONE_PICKER)
+                    i.putExtra(android.media.RingtoneManager.EXTRA_RINGTONE_TYPE, android.media.RingtoneManager.TYPE_NOTIFICATION)
+                    i.putExtra(android.media.RingtoneManager.EXTRA_RINGTONE_SHOW_DEFAULT, true)
+                    i.putExtra(android.media.RingtoneManager.EXTRA_RINGTONE_SHOW_SILENT, false)
+                    i.putExtra(android.media.RingtoneManager.EXTRA_RINGTONE_TITLE, s("صوت الإشعار", "Notification sound"))
+                    val cur = prefs.notifSound
+                    if (cur.isNotEmpty()) {
+                        i.putExtra(android.media.RingtoneManager.EXTRA_RINGTONE_EXISTING_URI, android.net.Uri.parse(cur))
+                    }
+                    pickSound.launch(i)
+                }
+            )
+
             if (!ready.ok) {
                 Row(
                     Modifier

@@ -12,16 +12,38 @@ import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 
 object Alarms {
-    const val CH = "reminders"
+    // Android freezes a channel's sound the moment it is created, so the channel id carries
+    // the chosen sound: pick a new sound and a fresh channel is created that really plays it.
+    fun channelId(ctx: Context): String {
+        val sound = Prefs(ctx).notifSound
+        val tag = if (sound.isEmpty()) "default" else Integer.toHexString(sound.hashCode())
+        return "reminders_$tag"
+    }
 
-    fun ensureChannel(ctx: Context) {
-        val nm = ctx.getSystemService(NotificationManager::class.java) ?: return
-        if (nm.getNotificationChannel(CH) == null) {
-            val c = NotificationChannel(CH, s("تذكير المهام", "Task reminders"), NotificationManager.IMPORTANCE_HIGH)
+    fun ensureChannel(ctx: Context): String {
+        val nm = ctx.getSystemService(NotificationManager::class.java) ?: return channelId(ctx)
+        val id = channelId(ctx)
+        if (nm.getNotificationChannel(id) == null) {
+            val c = NotificationChannel(id, s("تذكير المهام", "Task reminders"), NotificationManager.IMPORTANCE_HIGH)
             c.description = s("تنبيه المهمة في وقتها", "Task reminder at its time")
             c.enableVibration(true)
+            val chosen = Prefs(ctx).notifSound
+            val uri = if (chosen.isEmpty()) {
+                android.media.RingtoneManager.getDefaultUri(android.media.RingtoneManager.TYPE_NOTIFICATION)
+            } else {
+                android.net.Uri.parse(chosen)
+            }
+            c.setSound(uri, null)
+            c.enableVibration(true)
             nm.createNotificationChannel(c)
+            // The old channels made no sound; they go as soon as the new one exists.
+            for (old in nm.notificationChannels) {
+                if (old.id != id && (old.id == "reminders" || old.id.startsWith("reminders_"))) {
+                    nm.deleteNotificationChannel(old.id)
+                }
+            }
         }
+        return id
     }
 
     private fun pi(ctx: Context, code: Int, id: Long, pre: Boolean): PendingIntent {
@@ -104,7 +126,7 @@ class ReminderReceiver : BroadcastReceiver() {
     }
 
     private fun show(ctx: Context, t: Task, pre: Boolean) {
-        Alarms.ensureChannel(ctx)
+        val ch = Alarms.ensureChannel(ctx)
         val open = Intent(ctx, MainActivity::class.java)
         open.putExtra("task_id", t.id)
         open.flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
@@ -123,7 +145,7 @@ class ReminderReceiver : BroadcastReceiver() {
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
         val body = if (pre) s("بعد ", "in ") + t.preMin + s(" دقائق · ", " min · ") + fmtClock(t.dueAt) else fmtTime(t.dueAt)
-        val n = NotificationCompat.Builder(ctx, Alarms.CH)
+        val n = NotificationCompat.Builder(ctx, ch)
             .setSmallIcon(R.drawable.ic_launcher_foreground)
             .setContentTitle(t.title)
             .setContentText(body)
