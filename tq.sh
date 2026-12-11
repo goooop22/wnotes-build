@@ -243,6 +243,14 @@ tapfind "Add to home screen" 0 || tapfind "إضافة إلى الشاشة الر
 sleep 5
 adb shell input keyevent KEYCODE_HOME >/dev/null 2>&1; sleep 3
 shot 08i-widget-home
+echo "-- one task due today, so the panel must show today and tomorrow together"
+adb shell am start -n $PKG/.QuickAddActivity --ei day 0 >/dev/null 2>&1
+sleep 7
+adb shell input text "Today1" >/dev/null 2>&1
+sleep 2
+taptext "حفظ" || echo "SKIP save today"
+sleep 3
+shot 08i2-widget-today
 echo "-- fill tomorrow with more tasks than the panel can hold"
 for i in 1 2 3 4 5 6; do
   adb shell am start -n $PKG/.QuickAddActivity --ei day 1 >/dev/null 2>&1
