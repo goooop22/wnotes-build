@@ -248,11 +248,10 @@ class WidgetProvider : AppWidgetProvider() {
             // card is sized to its content, so any height the launcher adds is transparent.
             // At the small size the card is the button and one task; wider, two. Plain rows
             // carry the tasks, so a placed widget never comes up empty.
+            // ScrollView is not a layout RemoteViews can inflate, so the chips are plain rows
+            // here: as many as fit, and no more until the collection is fixed properly.
             val capacity = if (hDp in 1..150) 1 else 2
-            if (items.size <= capacity) {
-                return buildWideFit(ctx, wDp, items, ink, accent, black, light)
-            }
-            return buildWideScroll(ctx, wDp, items, ink, accent, black, light, capacity)
+            return buildWideFit(ctx, wDp, items.take(capacity), ink, accent, black, light)
 
             // More lines than fit: a real scrolling list with «إضافة» pinned under it.
             try {
