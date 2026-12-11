@@ -520,6 +520,8 @@ t $NOTIFX $TABY; sleep 3
 tapfind "تثبيت" 1 || echo "SKIP pin control"
 sleep 4
 shot 20-pinned-posted
+echo "-- the reminder channel as the system holds it: id, importance, sound"
+adb shell dumpsys notification --noredact 2>/dev/null | grep -iE "reminders_|importance=|sound=" | head -12
 echo "-- the app's own notification, as the shade sees it"
 adb shell dumpsys notification --noredact 2>/dev/null | grep -c "com.Wannoous.wmemo" | sed 's/^/wmemo lines: /'
 adb shell cmd statusbar expand-notifications >/dev/null 2>&1; sleep 3
