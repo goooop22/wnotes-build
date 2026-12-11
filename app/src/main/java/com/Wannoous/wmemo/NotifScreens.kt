@@ -71,6 +71,10 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.ui.platform.LocalLifecycleOwner
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -1192,6 +1196,18 @@ fun LogSettingsScreen(prefs: Prefs, onBack: () -> Unit) {
     var showDays by remember { mutableStateOf(false) }
     var showExcl by remember { mutableStateOf(false) }
     var excluded by remember { mutableStateOf(prefs.excluded()) }
+    // The banner is a live claim about the phone, so it is re-checked every time he comes
+    // back to this screen instead of freezing at whatever was true when it opened.
+    var readyTick by remember { mutableIntStateOf(0) }
+    val lifeOwner = LocalLifecycleOwner.current
+    DisposableEffect(lifeOwner) {
+        val obs = LifecycleEventObserver { _, e ->
+            if (e == Lifecycle.Event.ON_RESUME) readyTick++
+        }
+        lifeOwner.lifecycle.addObserver(obs)
+        onDispose { lifeOwner.lifecycle.removeObserver(obs) }
+    }
+    val ready = remember(readyTick) { readiness(ctx) }
 
     Column(Modifier.fillMaxSize()) {
         TopBackBar(s("إعدادات الإشعارات", "Notification settings"), onBack)
@@ -1215,7 +1231,6 @@ fun LogSettingsScreen(prefs: Prefs, onBack: () -> Unit) {
                 tint = Purple,
                 onClick = { showExcl = true }
             )
-            val ready = readiness(ctx)
             if (!ready.ok) {
                 Row(
                     Modifier

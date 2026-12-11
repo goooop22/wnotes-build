@@ -193,6 +193,14 @@ shot 07b-notif-settings
 dumpall
 tapfind "السماح بالإشعارات" 3 || echo "SKIP settings row"
 sleep 8
+# The banner is a claim about the phone, so it has to clear itself the moment both
+# permissions are actually granted, without a restart.
+adb shell cmd deviceidle whitelist +$PKG >/dev/null 2>&1
+sleep 2
+adb shell input keyevent 4 >/dev/null 2>&1; sleep 3
+shot 07c-notif-settings-clear
+dumpall
+adb shell input keyevent 4 >/dev/null 2>&1; sleep 2
 shot 08-settings-landed
 top "C settings row"
 echo "-- «اللغة» opens a page of its own instead of sitting bare on the list"
