@@ -297,31 +297,6 @@ sleep 3; shot 18-notif-short-swipe
 echo "-- tapping the trash still deletes"
 Z=$(nodexy "مسح الإشعار"); if [ -n "$Z" ]; then echo "trash at $Z"; t $Z; else echo "trash node missing"; fi; sleep 4; shot 18b-after-trash-tap
 
-echo "== W: the three wide shapes, each on its own"
-for WSTYLE in 1 2 3; do
-  adb root >/dev/null 2>&1; adb wait-for-device; sleep 2
-  adb shell am force-stop $PKG >/dev/null 2>&1
-  cat > /tmp/wnotes_prefs.xml <<X
-<?xml version='1.0' encoding='utf-8' standalone='yes' ?>
-<map>
-    <boolean name="onboarded" value="true" />
-    <int name="lang" value="1" />
-    <int name="theme_mode" value="2" />
-    <int name="wide_style" value="$WSTYLE" />
-</map>
-X
-  adb push /tmp/wnotes_prefs.xml /data/local/tmp/wnotes_prefs.xml >/dev/null
-  adb shell "cp /data/local/tmp/wnotes_prefs.xml /data/data/$PKG/shared_prefs/wnotes.xml"
-  adb shell "chown \$(stat -c %u:%g /data/data/$PKG) /data/data/$PKG/shared_prefs/wnotes.xml"
-  adb shell "chmod 660 /data/data/$PKG/shared_prefs/wnotes.xml"
-  adb shell "restorecon -R /data/data/$PKG/shared_prefs" >/dev/null 2>&1
-  adb unroot >/dev/null 2>&1; adb wait-for-device; sleep 2
-  adb shell am start -n $PKG/.WidgetLabActivity --ez wideonly true >/dev/null 2>&1
-  sleep 6
-  shot "15-wide$WSTYLE"
-  dumpall
-done
-
 echo "== E: the wide widget, its text taps and the editors behind them"
 adb shell pm grant $PKG android.permission.POST_NOTIFICATIONS >/dev/null 2>&1
 echo "-- a task for tomorrow, written through the app's own quick add"
