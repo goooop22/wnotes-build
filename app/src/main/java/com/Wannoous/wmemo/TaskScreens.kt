@@ -1062,7 +1062,7 @@ fun TaskDetailScreen(
                         WidgetProvider.refreshAll(ctx)
                         UndoBus.task = task
                         UndoBus.stamp = UndoBus.stamp + 1
-                        onSaved()
+                        onChange()
                         onBack()
                     },
                 contentAlignment = Alignment.Center
