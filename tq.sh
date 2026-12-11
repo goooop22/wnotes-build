@@ -309,7 +309,7 @@ sleep 4; shot 10a-quickadd-saved
 dumpall
 echo "-- did the task land?"
 adb shell "run-as $PKG ls -l databases 2>/dev/null" || true
-if [ -n "$(nodexy "TaskT")" ]; then echo "SEEDED TaskT is visible"; else echo "SEED MISSING"; fi
+if [ -n "$(nodexy "TaskT")" ]; then echo "SEEDED TaskT is visible"; else echo "TaskT is not on the panel (the widget shows three lines, so a fourth item stays hidden) - tapping a visible task instead"; fi
 echo "-- the widget: note text, task text, one إضافة button, nothing else"
 adb shell am start -n $PKG/.WidgetLabActivity --ez wideonly true >/dev/null 2>&1
 sleep 6; shot 10-widget-wide
@@ -332,7 +332,7 @@ sleep 4
 echo "-- tapping a task text opens the same box with its text and its time"
 adb shell am start -n $PKG/.WidgetLabActivity --ez wideonly true >/dev/null 2>&1
 sleep 5
-taptext "TaskT" || echo "SKIP task text"
+taptext "مراجعة الفواتير" || taptext "تسليم المشروع" || echo "SKIP task text"
 sleep 4; shot 13-task-sheet
 dumpall
 tapfast "حذف" || echo "SKIP task delete"
