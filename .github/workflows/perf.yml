@@ -1,0 +1,59 @@
+name: perf
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+jobs:
+  p:
+    if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[perf]')
+    timeout-minutes: 60
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+      - name: build new
+        run: set -o pipefail && gradle --no-daemon :app:assembleRelease -PallAbis=true 2>&1 | tail -5
+      - name: old build (what he has installed)
+        run: curl -fsSL -o /tmp/old.apk https://github.com/goooop22/wmemo-updates/releases/download/v1.1/W-Memo.1.0.apk && ls -l /tmp/old.apk
+      - name: free disk
+        run: |
+          rm -rf ~/.gradle/caches ~/.gradle/wrapper 2>/dev/null || true
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android/sdk/ndk /opt/ghc /usr/local/share/boost 2>/dev/null || true
+          df -h /home/runner | tail -1
+      - name: kvm
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: emulator perf
+        timeout-minutes: 50
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          disable-animations: true
+          ram-size: 2048M
+          cores: 4
+          emulator-boot-timeout: 900
+          emulator-options: -no-window -no-snapshot -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          script: timeout 2400 bash perf.sh || echo "PERF stopped rc=$?"
+      - name: out
+        if: always()
+        run: |
+          git config user.name ci
+          git config user.email ci@example.invalid
+          git checkout -q -B perfout
+          rm -rf p && mkdir -p p
+          cp vlog.txt p/ 2>/dev/null || true
+          for f in shots/*.png; do [ -f "$f" ] && base64 -w0 "$f" | split -b 300000 -d -a 2 - "p/s-$(basename "$f" .png)-"; done
+          git add -f p
+          git commit -qm "perf $GITHUB_SHA" || true
+          git push -f origin perfout
