@@ -7,24 +7,13 @@
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:orientation="vertical"
-    android:background="@android:color/transparent"
+    android:background="@drawable/widget_wide_bg"
     android:layoutDirection="rtl"
     android:gravity="top"
     android:paddingLeft="14dp"
     android:paddingRight="14dp"
     android:paddingTop="6dp"
     android:paddingBottom="4dp">
-
-    <LinearLayout
-        android:id="@+id/wd_card"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:orientation="vertical"
-        android:background="@drawable/widget_wide_bg"
-        android:paddingLeft="14dp"
-        android:paddingRight="14dp"
-        android:paddingTop="8dp"
-        android:paddingBottom="8dp">
 
     <!-- «إضافة» is plain accent text on top of the card, no box and no fill. -->
     <TextView
@@ -310,5 +299,4 @@
             android:textSize="11sp"
             android:maxLines="1" />
     </LinearLayout>
-</LinearLayout>
 </LinearLayout>
