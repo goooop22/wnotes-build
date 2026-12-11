@@ -132,7 +132,7 @@ NOTESX=$((SW * 50 / 100))
 TASKSX=$((SW * 82 / 100))
 NOTIFX=$((SW * 18 / 100))
 GEARX=$((SW * 6 / 100))
-GEARY=$((SH * 9 / 100))
+GEARY=$((SH * 6 / 100))
 NEWX=$((SW * 22 / 100)); NEWY=$((SH * 84 / 100))
 SAVEX=$((SW * 13 / 100)); SAVEY=$((SH * 8 / 100))
 BANNERX=$((SW * 7 / 100)); BANNERY=$((SH * 63 / 100))
@@ -183,7 +183,7 @@ adb shell input keyevent 4 >/dev/null 2>&1; sleep 3
 
 echo "== C: the settings screen row"
 restart_revoked
-t $GEARX $GEARY; sleep 3
+tapfind "الإعدادات" 0 || t $GEARX $((SH * 6 / 100)); sleep 3
 shot 07-settings-top
 dumpall
 # the fix row lives inside «إعدادات الإشعارات», one screen further in
@@ -198,7 +198,7 @@ top "C settings row"
 
 echo "== C2: the widget row at the end of the notifications section"
 restart_revoked
-t $GEARX $GEARY; sleep 3
+tapfind "الإعدادات" 0 || t $GEARX $((SH * 6 / 100)); sleep 3
 adb shell input swipe $((SW / 2)) $((SH * 78 / 100)) $((SW / 2)) $((SH * 30 / 100)) 400
 sleep 2
 shot 08b-widget-row
