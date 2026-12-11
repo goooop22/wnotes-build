@@ -177,6 +177,37 @@ sleep 8
 shot 08-settings-landed
 top "C settings row"
 
+echo "== D: the weekday block in three shapes, one pref each"
+for STYLE in 1 2 3; do
+  adb root >/dev/null 2>&1; adb wait-for-device; sleep 2
+  adb shell am force-stop $PKG >/dev/null 2>&1
+  cat > /tmp/wnotes_prefs.xml <<X
+<?xml version='1.0' encoding='utf-8' standalone='yes' ?>
+<map>
+    <boolean name="onboarded" value="true" />
+    <int name="lang" value="1" />
+    <int name="theme_mode" value="2" />
+    <int name="wd_style" value="$STYLE" />
+</map>
+X
+  adb push /tmp/wnotes_prefs.xml /data/local/tmp/wnotes_prefs.xml >/dev/null
+  adb shell "cp /data/local/tmp/wnotes_prefs.xml /data/data/$PKG/shared_prefs/wnotes.xml"
+  adb shell "chown \$(stat -c %u:%g /data/data/$PKG) /data/data/$PKG/shared_prefs/wnotes.xml"
+  adb shell "chmod 660 /data/data/$PKG/shared_prefs/wnotes.xml"
+  adb shell "restorecon -R /data/data/$PKG/shared_prefs" >/dev/null 2>&1
+  adb unroot >/dev/null 2>&1; adb wait-for-device; sleep 2
+  adb shell pm grant $PKG android.permission.POST_NOTIFICATIONS >/dev/null 2>&1
+  adb shell am start -n $PKG/.MainActivity >/dev/null 2>&1; sleep 7
+  t $TASKSX $TABY; sleep 1
+  t $NEWX $NEWY; sleep 4
+  adb shell input keyevent 4 >/dev/null 2>&1; sleep 2
+  tapfind "أسبوعي" 1 || echo "SKIP weekly pill"
+  sleep 3
+  shot "09-days-style$STYLE"
+  dumpall
+  adb shell input keyevent 4 >/dev/null 2>&1; sleep 1
+done
+
 echo "== crash buffer"
 adb logcat -d -b crash 2>/dev/null | tail -30
 echo "== done"

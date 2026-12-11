@@ -331,6 +331,7 @@ fun BottomSheet(
     title: String,
     onDismiss: () -> Unit,
     onDone: () -> Unit,
+    footer: (@Composable () -> Unit)? = null,
     content: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit
 ) {
     androidx.compose.ui.window.Popup(
@@ -355,6 +356,9 @@ fun BottomSheet(
                 modifier = Modifier.padding(bottom = 12.dp)
             )
             content()
+            if (footer != null) {
+                footer()
+            } else {
             Row(
                 Modifier
                     .fillMaxWidth()
@@ -381,6 +385,7 @@ fun BottomSheet(
                         .clickable { onDone() }
                         .padding(horizontal = 12.dp, vertical = 8.dp)
                 )
+            }
             }
         }
     }

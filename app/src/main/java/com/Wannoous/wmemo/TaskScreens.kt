@@ -6,6 +6,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -44,6 +45,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -294,44 +296,267 @@ fun TaskEditScreen(db: Db, id: Long, ver: Int, onBack: () -> Unit, onSaved: () -
     // أسبوعي opens a bar at the bottom: he ticks the weekdays and the row above reads them back
     // as he picks, then the bar closes.
     if (daysOpen) {
-        BottomSheet(
-            title = s("أيام الأسبوع", "Weekdays"),
-            onDismiss = { daysOpen = false },
-            onDone = {
-                repeat = if (repDays.isEmpty()) "weekly" else "days"
-                daysOpen = false
-            }
-        ) {
-            WEEK_ORDER.chunked(4).forEach { rowDays ->
-                Row(
-                    Modifier
-                        .fillMaxWidth()
-                        .padding(bottom = 8.dp),
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)
-                ) {
-                    rowDays.forEach { d ->
-                        val on = repDays.contains(d)
-                        Box(
+        // Three shapes of the same picker, so he can choose the one he wants before any of it
+        // is final. The chosen shape becomes the only one in the next build.
+        val wdStyle = remember { Prefs(ctx).wdStyle }
+        val toggleDay: (Int) -> Unit = { d ->
+            repDays = if (repDays.contains(d)) repDays - d else repDays + d
+            repeat = if (repDays.isEmpty()) "weekly" else "days"
+        }
+        val closeDays: () -> Unit = {
+            repeat = if (repDays.isEmpty()) "weekly" else "days"
+            daysOpen = false
+        }
+        val chosen = if (repDays.isEmpty()) s("لم تختر يومًا بعد", "No day picked yet") else repDaysLabel
+        when (wdStyle) {
+            1 -> BottomSheet(
+                title = s("أيام الأسبوع", "Weekdays"),
+                onDismiss = { daysOpen = false },
+                onDone = closeDays,
+                footer = {
+                    Row(
+                        Modifier
+                            .fillMaxWidth()
+                            .padding(top = 12.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            s("إلغاء", "Cancel"),
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = Grey,
                             modifier = Modifier
-                                .weight(1f)
-                                .height(38.dp)
-                                .background(if (on) Blue else Card2, RoundedCornerShape(50))
-                                .clickable {
-                                    repDays = if (on) repDays - d else repDays + d
-                                    repeat = if (repDays.isEmpty()) "weekly" else "days"
-                                },
+                                .clickable { daysOpen = false }
+                                .padding(horizontal = 8.dp, vertical = 10.dp)
+                        )
+                        Spacer(Modifier.weight(1f))
+                        Box(
+                            Modifier
+                                .width(160.dp)
+                                .height(44.dp)
+                                .background(Blue, RoundedCornerShape(14.dp))
+                                .clickable { closeDays() },
                             contentAlignment = Alignment.Center
                         ) {
-                            Text(
-                                weekName(d),
-                                fontSize = 11.5.sp,
-                                fontWeight = FontWeight.SemiBold,
-                                color = if (on) Color.White else ChipInk,
-                                maxLines = 1
-                            )
+                            Text(s("تم", "Done"), color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Bold)
                         }
                     }
-                    repeat(4 - rowDays.size) { Spacer(Modifier.weight(1f)) }
+                }
+            ) {
+                Text(
+                    chosen,
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = if (repDays.isEmpty()) Grey2 else Blue,
+                    modifier = Modifier.padding(bottom = 10.dp)
+                )
+                WEEK_ORDER.chunked(4).forEach { rowDays ->
+                    Row(
+                        Modifier
+                            .fillMaxWidth()
+                            .padding(bottom = 8.dp),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        rowDays.forEach { d ->
+                            val on = repDays.contains(d)
+                            Row(
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .height(36.dp)
+                                    .background(if (on) Blue else Card2, RoundedCornerShape(50))
+                                    .clickable { toggleDay(d) },
+                                horizontalArrangement = Arrangement.Center,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                if (on) {
+                                    Icon(
+                                        Icons.Filled.Check,
+                                        contentDescription = null,
+                                        tint = Color.White,
+                                        modifier = Modifier.size(13.dp)
+                                    )
+                                    Spacer(Modifier.width(3.dp))
+                                }
+                                Text(
+                                    weekName(d),
+                                    fontSize = 11.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = if (on) Color.White else ChipInk,
+                                    maxLines = 1
+                                )
+                            }
+                        }
+                        repeat(4 - rowDays.size) { Spacer(Modifier.weight(1f)) }
+                    }
+                }
+            }
+            2 -> BottomSheet(
+                title = s("أيام الأسبوع", "Weekdays"),
+                onDismiss = { daysOpen = false },
+                onDone = closeDays,
+                footer = {
+                    Column(
+                        Modifier
+                            .fillMaxWidth()
+                            .padding(top = 12.dp)
+                    ) {
+                        Box(
+                            Modifier
+                                .fillMaxWidth()
+                                .height(46.dp)
+                                .background(Blue, RoundedCornerShape(14.dp))
+                                .clickable { closeDays() },
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(s("تم", "Done"), color = Color.White, fontSize = 14.5.sp, fontWeight = FontWeight.Bold)
+                        }
+                        Text(
+                            s("إلغاء", "Cancel"),
+                            fontSize = 13.sp,
+                            color = Grey,
+                            textAlign = TextAlign.Center,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable { daysOpen = false }
+                                .padding(vertical = 10.dp)
+                        )
+                    }
+                }
+            ) {
+                Text(
+                    chosen,
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = if (repDays.isEmpty()) Grey2 else Blue,
+                    modifier = Modifier.padding(bottom = 8.dp)
+                )
+                WEEK_ORDER.forEach { d ->
+                    val on = repDays.contains(d)
+                    Row(
+                        Modifier
+                            .fillMaxWidth()
+                            .padding(bottom = 6.dp)
+                            .background(
+                                if (on) Blue.copy(alpha = 0.16f) else Color.Transparent,
+                                RoundedCornerShape(12.dp)
+                            )
+                            .clickable { toggleDay(d) }
+                            .padding(horizontal = 12.dp, vertical = 9.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            weekName(d),
+                            fontSize = 13.sp,
+                            color = if (on) Ink else ChipInk,
+                            fontWeight = if (on) FontWeight.Bold else FontWeight.Normal,
+                            modifier = Modifier.weight(1f)
+                        )
+                        if (on) Icon(
+                            Icons.Filled.Check,
+                            contentDescription = null,
+                            tint = Blue,
+                            modifier = Modifier.size(18.dp)
+                        )
+                    }
+                }
+            }
+            3 -> BottomSheet(
+                title = s("أيام الأسبوع", "Weekdays"),
+                onDismiss = { daysOpen = false },
+                onDone = closeDays,
+                footer = {
+                    Row(
+                        Modifier
+                            .fillMaxWidth()
+                            .padding(top = 12.dp),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        Box(
+                            Modifier
+                                .weight(1f)
+                                .height(44.dp)
+                                .border(1.dp, Blue.copy(alpha = 0.55f), RoundedCornerShape(14.dp))
+                                .clickable { daysOpen = false },
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(s("إلغاء", "Cancel"), color = Blue, fontSize = 13.5.sp, fontWeight = FontWeight.SemiBold)
+                        }
+                        Box(
+                            Modifier
+                                .weight(1f)
+                                .height(44.dp)
+                                .background(Blue, RoundedCornerShape(14.dp))
+                                .clickable { closeDays() },
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(s("تم", "Done"), color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                        }
+                    }
+                }
+            ) {
+                WEEK_ORDER.chunked(4).forEach { rowDays ->
+                    Row(
+                        Modifier
+                            .fillMaxWidth()
+                            .padding(bottom = 8.dp),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        rowDays.forEach { d ->
+                            val on = repDays.contains(d)
+                            Box(
+                                Modifier
+                                    .weight(1f)
+                                    .height(46.dp)
+                                    .background(if (on) Blue else Card2, RoundedCornerShape(14.dp))
+                                    .clickable { toggleDay(d) },
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Text(
+                                    weekName(d),
+                                    fontSize = 11.5.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = if (on) Color.White else ChipInk,
+                                    maxLines = 1
+                                )
+                            }
+                        }
+                        repeat(4 - rowDays.size) { Spacer(Modifier.weight(1f)) }
+                    }
+                }
+            }
+            else -> BottomSheet(
+                title = s("أيام الأسبوع", "Weekdays"),
+                onDismiss = { daysOpen = false },
+                onDone = closeDays
+            ) {
+                WEEK_ORDER.chunked(4).forEach { rowDays ->
+                    Row(
+                        Modifier
+                            .fillMaxWidth()
+                            .padding(bottom = 8.dp),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        rowDays.forEach { d ->
+                            val on = repDays.contains(d)
+                            Box(
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .height(38.dp)
+                                    .background(if (on) Blue else Card2, RoundedCornerShape(50))
+                                    .clickable { toggleDay(d) },
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Text(
+                                    weekName(d),
+                                    fontSize = 11.5.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = if (on) Color.White else ChipInk,
+                                    maxLines = 1
+                                )
+                            }
+                        }
+                        repeat(4 - rowDays.size) { Spacer(Modifier.weight(1f)) }
+                    }
                 }
             }
         }
