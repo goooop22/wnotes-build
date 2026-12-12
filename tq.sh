@@ -293,6 +293,12 @@ for i in 1 2 3 4 5 6 7; do
 done
 sleep 2
 shot 08i3-widget-full
+echo "-- the boxes must carry the tasks, and the add row must be gone"
+if adb shell logcat -d -s WMEMO_WIDGET 2>/dev/null | grep -q "slots=2 filled="; then
+  echo "ok: two boxes in the panel, filled from the tasks"
+else
+  echo "FAIL: the panel did not report two boxes"
+fi
 echo "-- the plain chips must carry tasks even when the list renders nothing"
 if dump_ui && grep -q 'Task' /tmp/u.xml; then
   echo "ok: plain chips carry tasks in the panel"

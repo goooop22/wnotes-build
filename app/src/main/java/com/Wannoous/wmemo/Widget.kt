@@ -255,13 +255,12 @@ class WidgetProvider : AppWidgetProvider() {
                     " branch=" + (if (hDp in 1..95) "short" else "tall") +
                     " items=" + items.size
             )
-            // The first chips are plain rows that always render; only what does not fit goes in
-            // the list under them. A launcher that refuses the collection still shows tasks.
-            val overflowFrom =
-                if (capacity > 1 && items.size > capacity) capacity - 1 else -1
-            val shown = if (overflowFrom >= 0) items else items.take(capacity)
+            // The boxes themselves are the buttons: an empty one reads «إضافة», a filled one is
+            // the task. Only what does not fit in the boxes goes in the list under them, so a
+            // launcher that refuses the collection still shows tasks in the boxes.
+            val overflowFrom = if (items.size > capacity) capacity else -1
             return buildWideFit(
-                ctx, wDp, hDp, shown, ink, accent, black, light, overflowFrom
+                ctx, wDp, hDp, items, ink, accent, black, light, overflowFrom, capacity
             )
             // More tasks than fit: a real scrolling list with «إضافة» fixed above it.
             try {
@@ -398,7 +397,8 @@ class WidgetProvider : AppWidgetProvider() {
             accent: Int,
             black: Boolean,
             light: Boolean,
-            overflowFrom: Int = -1
+            overflowFrom: Int = -1,
+            slots: Int = 6
         ): RemoteViews {
             val rv = RemoteViews(ctx.packageName, R.layout.widget_wide_fit)
             rv.setInt(
@@ -410,8 +410,6 @@ class WidgetProvider : AppWidgetProvider() {
                     else -> R.drawable.widget_wide_bg
                 }
             )
-            // «إضافة» is plain accent text on top of the card; every dot carries the accent too.
-            rv.setTextColor(R.id.wd_add, accent)
             val open = Intent(ctx, MainActivity::class.java)
             open.flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
             rv.setOnClickPendingIntent(
@@ -421,19 +419,8 @@ class WidgetProvider : AppWidgetProvider() {
                     PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
                 )
             )
-            val qa = Intent(ctx, QuickAddActivity::class.java)
-            qa.putExtra("day", 1)
-            qa.flags = Intent.FLAG_ACTIVITY_NEW_TASK
-            rv.setOnClickPendingIntent(
-                R.id.wd_add,
-                PendingIntent.getActivity(
-                    ctx, 921, qa,
-                    PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-                )
-            )
-            // A short card shrinks itself instead of refusing the size: the button, the chips,
-            // the gap and the padding all come down together so «إضافة» and one whole chip
-            // still fit, with nothing clipped.
+            // A short card shrinks itself instead of refusing the size: the boxes, the gap and
+            // the padding all come down together so one whole box still fits, nothing clipped.
             val tight = hDp in 1..95
             val d = ctx.resources.displayMetrics.density
             val btnH = if (tight) 22f else 32f
@@ -446,10 +433,6 @@ class WidgetProvider : AppWidgetProvider() {
                         R.id.wdroot,
                         (14 * d).toInt(), (padTop * d).toInt(),
                         (14 * d).toInt(), (padBottom * d).toInt()
-                    )
-                    // «إضافة» is its own word plus 3dp above and below, not a 32dp box.
-                    rv.setViewPadding(
-                        R.id.wd_add, 0, (3 * d).toInt(), 0, (3 * d).toInt()
                     )
                     for (id in intArrayOf(
                         R.id.wd_r1, R.id.wd_r2, R.id.wd_r3, R.id.wd_r4, R.id.wd_r5, R.id.wd_r6
@@ -479,8 +462,10 @@ class WidgetProvider : AppWidgetProvider() {
             fun paintRow(i: Int, line: WItem) {
                 rv.setViewVisibility(rowIds[i], View.VISIBLE)
                 rv.setInt(rowIds[i], "setBackgroundResource", chipRes(Prefs(ctx).themeMode))
+                // A filled box carries its red dot, the way he said it should look.
                 rv.setViewVisibility(dotIds[i], View.VISIBLE)
-                paintDot(rv, dotIds[i], accent)
+                rv.setInt(textIds[i], "setGravity", android.view.Gravity.RIGHT or
+                    android.view.Gravity.CENTER_VERTICAL)
                 rv.setTextColor(textIds[i], ink)
                 rv.setTextViewText(textIds[i], "\u200F" + line.title)
                 rv.setTextColor(timeIds[i], quiet)
@@ -499,21 +484,35 @@ class WidgetProvider : AppWidgetProvider() {
             }
             // When there are more tasks than chips, the chips above the list carry the first
             // ones and only the rest goes in the list.
+            // An empty box is the add button: «إضافة» centred in the accent colour, no dot and
+            // no time. It opens the add screen the moment he taps it.
+            fun paintEmptySlot(i: Int) {
+                rv.setViewVisibility(rowIds[i], View.VISIBLE)
+                rv.setInt(rowIds[i], "setBackgroundResource", chipRes(Prefs(ctx).themeMode))
+                rv.setViewVisibility(dotIds[i], View.GONE)
+                rv.setInt(textIds[i], "setGravity", android.view.Gravity.CENTER)
+                rv.setTextColor(textIds[i], accent)
+                rv.setTextViewText(textIds[i], w(ctx, "إضافة", "Add"))
+                rv.setTextViewText(timeIds[i], "")
+                val qa = Intent(ctx, QuickAddActivity::class.java)
+                qa.putExtra("day", 1)
+                qa.flags = Intent.FLAG_ACTIVITY_NEW_TASK
+                rv.setOnClickPendingIntent(
+                    rowIds[i],
+                    PendingIntent.getActivity(
+                        ctx, 921 + i, qa,
+                        PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+                    )
+                )
+            }
             val plain = if (overflowFrom >= 0) items.take(overflowFrom) else items
             for (i in rowIds.indices) {
-                val line = plain.getOrNull(i)
-                if (line == null) {
+                if (i >= slots) {
                     rv.setViewVisibility(rowIds[i], View.GONE)
                     continue
                 }
-                paintRow(i, line)
-            }
-            if (items.isEmpty()) {
-                rv.setViewVisibility(rowIds[0], View.VISIBLE)
-                rv.setViewVisibility(dotIds[0], View.GONE)
-                rv.setTextColor(textIds[0], ink)
-                rv.setTextViewText(textIds[0], "\u200F" + w(ctx, "لا مهام هنا", "No tasks here"))
-                rv.setTextViewText(timeIds[0], "")
+                val line = plain.getOrNull(i)
+                if (line == null) paintEmptySlot(i) else paintRow(i, line)
             }
             // The overflow scrolls in a one-row list under the plain chips. The chips above it
             // are already filled, so a launcher that refuses the collection shows tasks, never
@@ -545,7 +544,8 @@ class WidgetProvider : AppWidgetProvider() {
                     )
                     android.util.Log.i(
                         "WMEMO_WIDGET",
-                        "hybrid plain=" + overflowFrom + " list from=" + overflowFrom +
+                        "slots=" + slots + " filled=" + plain.size +
+                            " list from=" + overflowFrom +
                             " rest=" + (items.size - overflowFrom)
                     )
                 } catch (e: Exception) {

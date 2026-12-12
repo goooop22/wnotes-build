@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- The wide widget when everything fits: the blue «إضافة» button on top of the card, then
-     one chip per task under it. When the lines do not fit, widget_wide (the scrolling one) is
-     used instead, with the same button above the chips. Same look in both. -->
+<!-- The wide widget as he drew it: the boxes themselves are the buttons. An empty box reads
+     «إضافة» in the accent colour with no dot; a filled box is the task, title on the right,
+     time on the left and its red dot. Tapping an empty box opens the add screen. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/wdroot"
     android:layout_width="match_parent"
@@ -14,22 +14,6 @@
     android:paddingRight="14dp"
     android:paddingTop="6dp"
     android:paddingBottom="4dp">
-
-    <!-- «إضافة» is plain accent text on top of the card, no box and no fill. -->
-    <TextView
-        android:id="@+id/wd_add"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_gravity="center_horizontal"
-        android:layout_marginBottom="4dp"
-        android:paddingTop="3dp"
-        android:paddingBottom="3dp"
-        android:gravity="center"
-        android:textDirection="rtl"
-        android:text="إضافة"
-        android:textColor="#5A82FF"
-        android:textSize="15sp"
-        android:textStyle="bold" />
 
     <LinearLayout
         android:id="@+id/wd_r1"
