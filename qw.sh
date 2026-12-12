@@ -187,6 +187,11 @@ else
   echo "FAIL: the widget does not show the task"
 fi
 
+echo "== the recording: the widget, the tap, the delete, and what appears in its place"
+adb shell rm -f /sdcard/wm.mp4 >/dev/null 2>&1
+( adb shell screenrecord --time-limit 90 --bit-rate 6000000 /sdcard/wm.mp4 >/dev/null 2>&1 & )
+sleep 3
+
 echo "== 2: tapping the task row opens its own box, with the delete in it"
 xy_task=$(nodexy "TaskA")
 echo "task row at $xy_task"
@@ -204,6 +209,9 @@ fi
 echo "== 3: «حذف» must leave the undo row on the widget"
 adb shell logcat -c >/dev/null 2>&1
 tapfast "حذف" || echo "FAIL: no «حذف» to tap"
+sleep 4
+shot 03b-after-four-seconds
+dumpall
 found=""
 for i in $(seq 1 10); do
   if dump_ui && grep -q 'تراجع' /tmp/u.xml; then found="$i"; break; fi
@@ -242,5 +250,11 @@ else
   echo "FAIL: the task did not come back to the widget"
 fi
 wlog
+
+echo "== stop the recording and take it out of the emulator"
+adb shell pkill -2 screenrecord >/dev/null 2>&1
+sleep 3
+adb pull /sdcard/wm.mp4 /tmp/wm.mp4 >/dev/null 2>&1
+ls -la /tmp/wm.mp4
 
 echo "== done"
