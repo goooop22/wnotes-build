@@ -164,8 +164,12 @@ class WideWidgetService : RemoteViewsService() {
             // The text travels with the intent, so the box opens with the word he tapped in it
             // even if the id does not resolve.
             fill.putExtra("title", item.title)
+            // Every view the add row puts its own fill-in intent on is set again here: the host
+            // recycles rows, and a leftover add intent made a task row open the add sheet.
             rv.setOnClickFillInIntent(R.id.wrow, fill)
             rv.setOnClickFillInIntent(R.id.wrow_dot, fill)
+            rv.setOnClickFillInIntent(R.id.wrow_time, fill)
+            rv.setOnClickFillInIntent(R.id.wrowchip, fill)
             // Each task is its own chip of a fixed height, so a chip never stretches. The
             // height comes from the panel, so the list row and the boxes above it match.
             rv.setViewLayoutHeight(
