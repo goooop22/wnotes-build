@@ -61,7 +61,7 @@ class EditSheetActivity : ComponentActivity() {
                 Db(this).task(back)?.let { Alarms.schedule(this, it) }
             }
             Undo.clear(this)
-            WidgetProvider.refreshAll(this)
+            WidgetProvider.rowsChanged(this)
             finish()
             return
         }
@@ -151,7 +151,7 @@ private fun EditSheet(taskId: Long, isNote: Boolean, seedTitle: String?, onClose
             db.deleteTask(taskId)
             Alarms.cancel(ctx, taskId)
             if (o != null) Undo.put(ctx, o)
-            WidgetProvider.refreshAll(ctx)
+            WidgetProvider.rowsChanged(ctx)
             WidgetProvider.pulseUndo(ctx)
             onClose()
         }

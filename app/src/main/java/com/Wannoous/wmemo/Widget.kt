@@ -703,6 +703,19 @@ class WidgetProvider : AppWidgetProvider() {
                 .putBoolean("fallback_gone", true).apply()
         }
 
+        // Only the rows change: asking for them again keeps the launcher's adapter bound, so
+        // the widget never drops back to «جارى التحميل...».
+        fun rowsChanged(ctx: Context) {
+            try {
+                val mgr = AppWidgetManager.getInstance(ctx)
+                val cn = ComponentName(ctx, WidgetProvider::class.java)
+                for (id in mgr.getAppWidgetIds(cn)) {
+                    mgr.notifyAppWidgetViewDataChanged(id, R.id.wd_list)
+                }
+            } catch (e: Exception) {
+            }
+        }
+
         // The undo row's thin line shortens once a second, so the widget is redrawn a few
         // times while the window is open and once more when it closes.
         fun pulseUndo(ctx: Context) {
