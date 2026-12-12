@@ -255,7 +255,20 @@ adb shell input keyevent KEYCODE_HOME >/dev/null 2>&1; sleep 2
 adb shell rm -f /sdcard/wm2.mp4 >/dev/null 2>&1
 ( adb shell screenrecord --time-limit 45 --bit-rate 6000000 /sdcard/wm2.mp4 >/dev/null 2>&1 & )
 sleep 3
-taptext "أشتري الدوا" || echo "FAIL: could not tap the note row"
+xy_note=""
+for k in 1 2 3 4; do
+  xy_note=$(nodexy "أشتري الدوا")
+  [ -n "$xy_note" ] && break
+  echo "retry: the note row is not in the dump yet (try $k)"
+  sleep 3
+done
+if [ -z "$xy_note" ]; then
+  echo "FAIL: could not find the note row on the home screen"
+  dumpall
+else
+  echo "note row at $xy_note"
+  adb shell input tap $xy_note
+fi
 sleep 3
 dumpall
 base=$(fieldtext)
