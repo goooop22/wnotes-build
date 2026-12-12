@@ -1,0 +1,414 @@
++ APK=app/build/outputs/apk/release/app-release.apk
+++ git rev-parse --short HEAD
++ echo '== commit a87e8f9'
+== commit a87e8f9
++ echo '== quiet the system dialogs'
+== quiet the system dialogs
++ adb shell settings put global hide_error_dialogs 1
++ timeout 40 /usr/local/lib/android/sdk/platform-tools/adb shell settings put global hide_error_dialogs 1
++ adb shell settings put global window_animation_scale 0
++ timeout 40 /usr/local/lib/android/sdk/platform-tools/adb shell settings put global window_animation_scale 0
++ adb shell settings put global transition_animation_scale 0
++ timeout 40 /usr/local/lib/android/sdk/platform-tools/adb shell settings put global transition_animation_scale 0
++ adb shell settings put global animator_duration_scale 0
++ timeout 40 /usr/local/lib/android/sdk/platform-tools/adb shell settings put global animator_duration_scale 0
++ echo '== install'
+== install
++ adb install -r -g app/build/outputs/apk/release/app-release.apk
++ timeout 40 /usr/local/lib/android/sdk/platform-tools/adb install -r -g app/build/outputs/apk/release/app-release.apk
+Performing Streamed Install
+Success
++ echo '== root once, for the prefs and for the quick-add screen'
+== root once, for the prefs and for the quick-add screen
++ adb root
++ adb wait-for-device
++ timeout 40 /usr/local/lib/android/sdk/platform-tools/adb wait-for-device
++ sleep 2
++ echo '== prefs: onboarded, Arabic, dark, one pinned note'
+== prefs: onboarded, Arabic, dark, one pinned note
++ cat
++ adb push /tmp/wnotes_prefs.xml /data/local/tmp/wnotes_prefs.xml
++ timeout 40 /usr/local/lib/android/sdk/platform-tools/adb push /tmp/wnotes_prefs.xml /data/local/tmp/wnotes_prefs.xml
+/tmp/wnotes_prefs.xml: 1 file pushed, 0 skipped. 2.3 MB/s (252 bytes in 0.000s)
++ adb shell 'mkdir -p /data/data/com.Wannoous.wmemo/shared_prefs'
++ timeout 40 /usr/local/lib/android/sdk/platform-tools/adb shell 'mkdir -p /data/data/com.Wannoous.wmemo/shared_prefs'
++ adb shell 'cp /data/local/tmp/wnotes_prefs.xml /data/data/com.Wannoous.wmemo/shared_prefs/wnotes.xml'
++ timeout 40 /usr/local/lib/android/sdk/platform-tools/adb shell 'cp /data/local/tmp/wnotes_prefs.xml /data/data/com.Wannoous.wmemo/shared_prefs/wnotes.xml'
++ adb shell 'chown $(stat -c %u:%g /data/data/com.Wannoous.wmemo) /data/data/com.Wannoous.wmemo/shared_prefs/wnotes.xml'
++ timeout 40 /usr/local/lib/android/sdk/platform-tools/adb shell 'chown $(stat -c %u:%g /data/data/com.Wannoous.wmemo) /data/data/com.Wannoous.wmemo/shared_prefs/wnotes.xml'
++ adb shell 'chmod 660 /data/data/com.Wannoous.wmemo/shared_prefs/wnotes.xml'
++ timeout 40 /usr/local/lib/android/sdk/platform-tools/adb shell 'chmod 660 /data/data/com.Wannoous.wmemo/shared_prefs/wnotes.xml'
++ adb shell 'restorecon -R /data/data/com.Wannoous.wmemo/shared_prefs'
++ echo '== screen size'
+== screen size
++ read SW SH
+++ adb shell wm size
+++ timeout 40 /usr/local/lib/android/sdk/platform-tools/adb shell wm size
+++ tr -d '\r'
+++ awk '-F[: x]+' '{print $(NF-1), $NF}'
++ echo 'screen 1080 x 2400'
+screen 1080 x 2400
++ echo '== a task due today, written the way he writes one'
+== a task due today, written the way he writes one
++ new_task TaskA
++ local title=TaskA
++ adb shell am start -n com.Wannoous.wmemo/.QuickAddActivity --ei day 0 --es auto_title TaskA
++ timeout 40 /usr/local/lib/android/sdk/platform-tools/adb shell am start -n com.Wannoous.wmemo/.QuickAddActivity --ei day 0 --es auto_title TaskA
+Starting: Intent { cmp=com.Wannoous.wmemo/.QuickAddActivity (has extras) }
++ sleep 5
++ adb shell input keyevent 4
++ sleep 1
++ adb shell am start -n com.Wannoous.wmemo/.MainActivity
++ sleep 5
++ dump_ui
++ adb shell rm -f /sdcard/u.xml
++ adb shell uiautomator dump /sdcard/u.xml
++ adb shell cat /sdcard/u.xml
++ grep -q '<hierarchy' /tmp/u.xml
++ grep -q TaskA /tmp/u.xml
++ echo 'ok: task [TaskA] is in the list'
+ok: task [TaskA] is in the list
++ return 0
++ echo '== 1: the widget on the home screen, with the task in it'
+== 1: the widget on the home screen, with the task in it
++ place_widget
++ local i
++ for i in 1 2
++ adb shell am start -n com.Wannoous.wmemo/.MainActivity
++ sleep 5
++ tapfind الإعدادات 0
++ local want=الإعدادات left=0 xy
++ :
+++ nodexy الإعدادات
+++ dump_ui
+++ adb shell rm -f /sdcard/u.xml
+++ adb shell uiautomator dump /sdcard/u.xml
+++ adb shell cat /sdcard/u.xml
+++ grep -q '<hierarchy' /tmp/u.xml
+++ python3 - الإعدادات
++ xy='68 196'
++ '[' -n '68 196' ']'
++ adb shell input tap 68 196
++ timeout 40 /usr/local/lib/android/sdk/platform-tools/adb shell input tap 68 196
++ sleep 2
++ return 0
++ sleep 2
++ adb shell input swipe 540 1872 540 720 400
++ timeout 40 /usr/local/lib/android/sdk/platform-tools/adb shell input swipe 540 1872 540 720 400
++ sleep 1
++ tapfind إضافة 1
++ local want=إضافة left=1 xy
++ :
+++ nodexy إضافة
+++ dump_ui
+++ adb shell rm -f /sdcard/u.xml
+++ adb shell uiautomator dump /sdcard/u.xml
+++ adb shell cat /sdcard/u.xml
+++ grep -q '<hierarchy' /tmp/u.xml
+++ python3 - إضافة
++ xy='160 1748'
++ '[' -n '160 1748' ']'
++ adb shell input tap 160 1748
++ timeout 40 /usr/local/lib/android/sdk/platform-tools/adb shell input tap 160 1748
++ sleep 2
++ return 0
++ sleep 4
++ tapfind 'Add to home screen' 0
++ local 'want=Add to home screen' left=0 xy
++ :
+++ nodexy 'Add to home screen'
+++ dump_ui
+++ adb shell rm -f /sdcard/u.xml
+++ adb shell uiautomator dump /sdcard/u.xml
+++ adb shell cat /sdcard/u.xml
+++ grep -q '<hierarchy' /tmp/u.xml
+++ python3 - 'Add to home screen'
++ xy='831 2253'
++ '[' -n '831 2253' ']'
++ adb shell input tap 831 2253
++ timeout 40 /usr/local/lib/android/sdk/platform-tools/adb shell input tap 831 2253
++ sleep 2
++ return 0
++ sleep 3
++ adb shell input keyevent KEYCODE_HOME
++ sleep 3
++ dump_ui
++ adb shell rm -f /sdcard/u.xml
++ adb shell uiautomator dump /sdcard/u.xml
++ adb shell cat /sdcard/u.xml
++ grep -q '<hierarchy' /tmp/u.xml
++ grep -q TaskA /tmp/u.xml
++ echo 'ok: the widget is on the home screen'
+ok: the widget is on the home screen
++ return 0
++ shot 01-widget-home
++ adb exec-out screencap -p
++ timeout 40 /usr/local/lib/android/sdk/platform-tools/adb exec-out screencap -p
++ echo 'shot 01-widget-home'
+shot 01-widget-home
++ dump_ui
++ adb shell rm -f /sdcard/u.xml
++ adb shell uiautomator dump /sdcard/u.xml
++ adb shell cat /sdcard/u.xml
++ grep -q '<hierarchy' /tmp/u.xml
++ grep -q 'جارى التحميل' /tmp/u.xml
++ echo 'ok: no loading placeholder on the widget'
+ok: no loading placeholder on the widget
++ dump_ui
++ adb shell rm -f /sdcard/u.xml
++ adb shell uiautomator dump /sdcard/u.xml
++ adb shell cat /sdcard/u.xml
++ grep -q '<hierarchy' /tmp/u.xml
++ grep -q TaskA /tmp/u.xml
++ echo 'ok: the widget shows the task'
+ok: the widget shows the task
++ echo '== the delete, recorded from the home screen with the widget up'
+== the delete, recorded from the home screen with the widget up
++ adb shell rm -f /sdcard/wm.mp4
++ adb shell screenrecord --time-limit 40 --bit-rate 6000000 /sdcard/wm.mp4
++ sleep 3
++ echo '== 2: tapping the task row opens its own box, with the delete in it'
+== 2: tapping the task row opens its own box, with the delete in it
++ taptext TaskA
++ local xy
+++ nodexy TaskA
+++ dump_ui
+++ adb shell rm -f /sdcard/u.xml
+++ adb shell uiautomator dump /sdcard/u.xml
+++ adb shell cat /sdcard/u.xml
+++ grep -q '<hierarchy' /tmp/u.xml
+++ python3 - TaskA
++ xy='559 551'
++ '[' -z '559 551' ']'
++ adb shell input tap 559 551
++ timeout 40 /usr/local/lib/android/sdk/platform-tools/adb shell input tap 559 551
++ sleep 2
++ sleep 3
++ shot 02-widget-task-box
++ adb exec-out screencap -p
++ timeout 40 /usr/local/lib/android/sdk/platform-tools/adb exec-out screencap -p
++ echo 'shot 02-widget-task-box'
+shot 02-widget-task-box
++ dump_ui
++ adb shell rm -f /sdcard/u.xml
++ adb shell uiautomator dump /sdcard/u.xml
++ adb shell cat /sdcard/u.xml
++ grep -q '<hierarchy' /tmp/u.xml
++ grep -q حذف /tmp/u.xml
++ echo 'ok: the box carries the delete'
+ok: the box carries the delete
++ echo '== 3: the delete takes the task away at once, with no undo and no loading'
+== 3: the delete takes the task away at once, with no undo and no loading
++ adb shell logcat -c
++ tapfast حذف
++ local xy
+++ nodexy حذف
+++ dump_ui
+++ adb shell rm -f /sdcard/u.xml
+++ adb shell uiautomator dump /sdcard/u.xml
+++ adb shell cat /sdcard/u.xml
+++ grep -q '<hierarchy' /tmp/u.xml
+++ python3 - حذف
++ xy='313 1026'
++ '[' -z '313 1026' ']'
++ adb shell input tap 313 1026
++ timeout 40 /usr/local/lib/android/sdk/platform-tools/adb shell input tap 313 1026
++ sleep 3
++ shot 03a-after-delete
++ adb exec-out screencap -p
++ timeout 40 /usr/local/lib/android/sdk/platform-tools/adb exec-out screencap -p
++ echo 'shot 03a-after-delete'
+shot 03a-after-delete
++ dumpall
++ dump_ui
++ adb shell rm -f /sdcard/u.xml
++ adb shell uiautomator dump /sdcard/u.xml
++ adb shell cat /sdcard/u.xml
++ grep -q '<hierarchy' /tmp/u.xml
++ python3 -
+node '' "Today's tasks" [57,223][1023,809]
+node '\u200fأشتري الدوا' '' [126,436][922,489]
+node 'إضافة' '' [126,525][922,578]
+node '' 'Home' [0,128][1080,2337]
+node 'Phone' 'Phone' [76,1873][249,2068]
+node 'Messages' 'Messages' [328,1873][501,2068]
+node 'Chrome' 'Chrome' [580,1873][753,2068]
+node 'W Memo' 'Predicted app: W Memo' [832,1873][1004,2068]
+node '' 'Search' [75,2125][1004,2290]
+node '' 'Google app' [86,2144][212,2270]
+node '' 'Voice search' [741,2125][867,2290]
+node '' 'Google Lens' [867,2125][993,2290]
++ dump_ui
++ adb shell rm -f /sdcard/u.xml
++ adb shell uiautomator dump /sdcard/u.xml
++ adb shell cat /sdcard/u.xml
++ grep -q '<hierarchy' /tmp/u.xml
++ grep -q TaskA /tmp/u.xml
++ echo 'ok: the task is gone from the widget'
+ok: the task is gone from the widget
++ dump_ui
++ adb shell rm -f /sdcard/u.xml
++ adb shell uiautomator dump /sdcard/u.xml
++ adb shell cat /sdcard/u.xml
++ grep -q '<hierarchy' /tmp/u.xml
++ grep -q 'جارى التحميل' /tmp/u.xml
++ echo 'ok: no loading placeholder after the delete'
+ok: no loading placeholder after the delete
++ dump_ui
++ adb shell rm -f /sdcard/u.xml
++ adb shell uiautomator dump /sdcard/u.xml
++ adb shell cat /sdcard/u.xml
++ grep -q '<hierarchy' /tmp/u.xml
++ grep -q تراجع /tmp/u.xml
++ echo 'ok: no undo row anywhere after the delete'
+ok: no undo row anywhere after the delete
++ dump_ui
++ adb shell rm -f /sdcard/u.xml
++ adb shell uiautomator dump /sdcard/u.xml
++ adb shell cat /sdcard/u.xml
++ grep -q '<hierarchy' /tmp/u.xml
++ grep -q 'أشتري الدوا' /tmp/u.xml
++ echo 'ok: the widget still draws its other row'
+ok: the widget still draws its other row
++ adb shell logcat -d -s WMEMO_WIDGET
++ timeout 40 /usr/local/lib/android/sdk/platform-tools/adb shell logcat -d -s WMEMO_WIDGET
++ grep -E 'adapter (items|rows)='
++ tail -4
+12-12 13:46:22.337  3880  3931 I WMEMO_WIDGET: adapter items=2
+12-12 13:46:22.337  3880  3931 I WMEMO_WIDGET: adapter rows=-1:أشتري الدوا|-2:إضافة
++ echo '== the deleted task must not remind him afterwards'
+== the deleted task must not remind him afterwards
++ adb shell dumpsys alarm
+++ grep -c com.Wannoous.wmemo /tmp/alarms.txt
++ echo 'alarm lines for this app: 0'
+alarm lines for this app: 0
++ grep -A2 com.Wannoous.wmemo /tmp/alarms.txt
++ head -8
++ echo '== take the delete video out of the emulator now'
+== take the delete video out of the emulator now
++ adb shell pkill -2 screenrecord
++ sleep 3
++ adb pull /sdcard/wm.mp4 /tmp/wm.mp4
++ ls -la /tmp/wm.mp4
+-rw-r--r-- 1 runner runner 2788299 Dec 12 13:46 /tmp/wm.mp4
++ echo '== 4: the field — a number typed and erased for real'
+== 4: the field — a number typed and erased for real
++ adb shell am start -n com.Wannoous.wmemo/.MainActivity
++ sleep 5
++ adb shell rm -f /sdcard/wm2.mp4
++ adb shell screenrecord --time-limit 40 --bit-rate 6000000 /sdcard/wm2.mp4
++ sleep 3
++ t 237 2016
++ adb shell input tap 237 2016
++ timeout 40 /usr/local/lib/android/sdk/platform-tools/adb shell input tap 237 2016
++ sleep 1
++ sleep 3
++ dumpall
++ dump_ui
++ adb shell rm -f /sdcard/u.xml
++ adb shell uiautomator dump /sdcard/u.xml
++ adb shell cat /sdcard/u.xml
++ grep -q '<hierarchy' /tmp/u.xml
++ python3 -
+node '' 'رجوع' [989,164][1044,219]
+node 'عن المطور' '' [782,155][964,228]
+node '' 'شعار Wannoous' [354,318][727,691]
+node '@Wannoous' '' [376,774][635,863]
+++ fieldtext
+++ python3 -
++ base=
++ echo 'field when it opens: []'
+field when it opens: []
++ adb shell input text 1
++ sleep 2
++ dump_ui
++ adb shell rm -f /sdcard/u.xml
++ adb shell uiautomator dump /sdcard/u.xml
++ adb shell cat /sdcard/u.xml
++ grep -q '<hierarchy' /tmp/u.xml
+++ fieldtext
+++ python3 -
++ typed=
++ echo 'field after typing 1: []'
+field after typing 1: []
++ shot 04a-typed-one
++ adb exec-out screencap -p
++ timeout 40 /usr/local/lib/android/sdk/platform-tools/adb exec-out screencap -p
++ echo 'shot 04a-typed-one'
+shot 04a-typed-one
++ adb shell input keyevent 67
++ sleep 2
++ dump_ui
++ adb shell rm -f /sdcard/u.xml
++ adb shell uiautomator dump /sdcard/u.xml
++ adb shell cat /sdcard/u.xml
++ grep -q '<hierarchy' /tmp/u.xml
+++ fieldtext
+++ python3 -
++ erased=
++ echo 'field after backspace: []'
+field after backspace: []
++ shot 04b-erased-one
++ adb exec-out screencap -p
++ timeout 40 /usr/local/lib/android/sdk/platform-tools/adb exec-out screencap -p
++ echo 'shot 04b-erased-one'
+shot 04b-erased-one
++ '[' -z '' ']'
++ '[' '' = 1 ']'
++ echo 'FAIL: the number did not erase (base=[] typed=[] erased=[])'
+FAIL: the number did not erase (base=[] typed=[] erased=[])
++ echo '-- two digits, erased one at a time'
+-- two digits, erased one at a time
++ adb shell input text 12
++ sleep 2
++ dump_ui
++ adb shell rm -f /sdcard/u.xml
++ adb shell uiautomator dump /sdcard/u.xml
++ adb shell cat /sdcard/u.xml
++ grep -q '<hierarchy' /tmp/u.xml
+++ fieldtext
+++ python3 -
++ two=
++ echo 'field after typing 12: []'
+field after typing 12: []
++ adb shell input keyevent 67
++ sleep 1
++ dump_ui
++ adb shell rm -f /sdcard/u.xml
++ adb shell uiautomator dump /sdcard/u.xml
++ adb shell cat /sdcard/u.xml
++ grep -q '<hierarchy' /tmp/u.xml
+++ fieldtext
+++ python3 -
++ one=
++ echo 'field after one backspace: []'
+field after one backspace: []
++ adb shell input keyevent 67
++ sleep 1
++ dump_ui
++ adb shell rm -f /sdcard/u.xml
++ adb shell uiautomator dump /sdcard/u.xml
++ adb shell cat /sdcard/u.xml
++ grep -q '<hierarchy' /tmp/u.xml
+++ fieldtext
+++ python3 -
++ none=
++ echo 'field after the second backspace: []'
+field after the second backspace: []
++ shot 04c-two-digits-erased
++ adb exec-out screencap -p
++ timeout 40 /usr/local/lib/android/sdk/platform-tools/adb exec-out screencap -p
++ echo 'shot 04c-two-digits-erased'
+shot 04c-two-digits-erased
++ '[' '' = 12 ']'
++ echo 'FAIL: two digits did not erase one at a time (two=[] one=[] none=[])'
+FAIL: two digits did not erase one at a time (two=[] one=[] none=[])
++ adb shell input keyevent 4
++ sleep 1
++ adb shell pkill -2 screenrecord
++ sleep 3
++ adb pull /sdcard/wm2.mp4 /tmp/wm2.mp4
++ ls -la /tmp/wm2.mp4
+-rw-r--r-- 1 runner runner 281394 Dec 12 13:47 /tmp/wm2.mp4
++ echo '== done'
+== done
