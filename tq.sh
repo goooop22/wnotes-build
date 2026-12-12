@@ -40,6 +40,14 @@ for m in re.finditer(r'<node[^>]*>', s):
 PYEOF
 }
 
+longpress() { # longpress <text> — hold the first node carrying it
+  local xy
+  xy=$(nodexy "$1") || return 1
+  [ -z "$xy" ] && { echo "no node for $1"; return 1; }
+  adb shell input swipe $xy $xy 900
+  sleep 2
+}
+
 taptext() { # taptext <text> — tap the first node carrying it
   local xy
   xy=$(nodexy "$1") || return 1
@@ -741,7 +749,12 @@ sleep 3; shot 08i7e-list-scrolled
 dumpall
 
 echo "== X: a task row on the launcher's widget must open that task's editor, not the add screen"
-adb shell input keyevent KEYCODE_HOME >/dev/null 2>&1; sleep 3
+adb shell input keyevent KEYCODE_HOME >/dev/null 2>&1; sleep 2
+# the widget lives on the first page, so page back to it before looking for a row
+adb shell input swipe $((SW * 20 / 100)) $((SH * 45 / 100)) $((SW * 95 / 100)) $((SH * 45 / 100)) 300
+sleep 1
+adb shell input swipe $((SW * 20 / 100)) $((SH * 45 / 100)) $((SW * 95 / 100)) $((SH * 45 / 100)) 300
+sleep 3
 adb shell logcat -c >/dev/null 2>&1
 taptext "Task1" || taptext "Task2" || taptext "أشتري الدوا" || echo "SKIP launcher widget tap"
 sleep 5; shot 16-launcher-tap
@@ -776,11 +789,13 @@ if dump_ui && grep -q 'تم إنجاز المهمة' /tmp/u.xml; then
 else
   echo "FAIL: the task row did not open the task page"
 fi
-echo "-- the edit page carries the delete"
-taptext "تعديل" || echo "SKIP edit tap"
-sleep 4; shot 15a-task-edit
+echo "-- the row's own menu carries the delete"
+adb shell am start -n $PKG/.MainActivity >/dev/null 2>&1
+sleep 6
+longpress "Task1" || longpress "Task2" || echo "SKIP row long press"
+sleep 2; shot 15a-task-menu
 dumpall
-tapfast "حذف المهمة" || tapfast "حذف" || echo "SKIP delete tap"
+tapfast "حذف" || echo "SKIP delete tap"
 sleep 2
 adb shell input keyevent 4 >/dev/null 2>&1; sleep 2
 adb shell input keyevent 4 >/dev/null 2>&1; sleep 3
