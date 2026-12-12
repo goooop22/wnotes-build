@@ -249,12 +249,13 @@ adb pull /sdcard/wm.mp4 /tmp/wm.mp4 >/dev/null 2>&1
 ls -la /tmp/wm.mp4
 
 echo "== 4: the box's field — Arabic text, then a number typed and erased for real"
-new_task "مراجعة الفواتير" || exit 1
-adb shell input keyevent KEYCODE_HOME >/dev/null 2>&1; sleep 3
+# The note row is the one row that already carries Arabic, and its box is the same field the
+# task rows open, so the number is typed straight after real Arabic text.
+adb shell input keyevent KEYCODE_HOME >/dev/null 2>&1; sleep 2
 adb shell rm -f /sdcard/wm2.mp4 >/dev/null 2>&1
 ( adb shell screenrecord --time-limit 45 --bit-rate 6000000 /sdcard/wm2.mp4 >/dev/null 2>&1 & )
 sleep 3
-taptext "مراجعة الفواتير" || echo "FAIL: could not tap the task row"
+taptext "أشتري الدوا" || echo "FAIL: could not tap the note row"
 sleep 3
 dumpall
 base=$(fieldtext)
