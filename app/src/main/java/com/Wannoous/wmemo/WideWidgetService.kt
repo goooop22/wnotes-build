@@ -67,7 +67,14 @@ class WideWidgetService : RemoteViewsService() {
             // the list scrolls.
             if (!WidgetProvider.fallbackGone(ctx)) {
                 WidgetProvider.setFallbackGone(ctx)
-                WidgetProvider.refreshAll(ctx)
+                // Outside this callback, never inside it: updating the widget from here makes
+                // the launcher re-bind the adapter while it is still filling it.
+                android.os.Handler(android.os.Looper.getMainLooper()).postDelayed({
+                    try {
+                        WidgetProvider.refreshAll(ctx)
+                    } catch (e: Exception) {
+                    }
+                }, 500L)
                 android.util.Log.i("WMEMO_WIDGET", "fallback hidden: the collection drew")
             }
         }

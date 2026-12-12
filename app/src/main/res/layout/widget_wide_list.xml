@@ -10,6 +10,8 @@
     android:orientation="vertical"
     android:background="@drawable/widget_wide_bg"
     android:layoutDirection="rtl"
+    android:clipChildren="true"
+    android:clipToPadding="true"
     android:paddingLeft="14dp"
     android:paddingRight="14dp"
     android:paddingTop="6dp"
@@ -18,7 +20,9 @@
     <FrameLayout
         android:layout_width="match_parent"
         android:layout_height="0dp"
-        android:layout_weight="1">
+        android:layout_weight="1"
+        android:clipChildren="true"
+        android:clipToPadding="true">
 
         <!-- The fallback: two rows, drawn under the list. -->
         <LinearLayout

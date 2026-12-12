@@ -420,7 +420,7 @@ class WidgetProvider : AppWidgetProvider() {
                 )
             )
             // Two rows in view: the row height is the card's usable height split in two.
-            val rowH = ((hDp - 10) / 2).coerceIn(28, 56)
+            val rowH = (((hDp - 10) / 2) - 1).coerceIn(26, 54)
             if (fallbackGone(ctx)) {
                 // The collection draws here, so nothing sits behind it.
                 rv.setViewVisibility(R.id.wd_plain, View.GONE)
@@ -706,12 +706,18 @@ class WidgetProvider : AppWidgetProvider() {
         // The undo row's thin line shortens once a second, so the widget is redrawn a few
         // times while the window is open and once more when it closes.
         fun pulseUndo(ctx: Context) {
+            // The rows are asked for again, never re-bound: replacing the whole RemoteViews
+            // makes the launcher drop its adapter and sit on «جارى التحميل...».
             try {
                 val h = android.os.Handler(android.os.Looper.getMainLooper())
                 for (i in 1..(UndoSeconds + 1)) {
                     h.postDelayed({
                         try {
-                            refreshAll(ctx)
+                            val mgr = AppWidgetManager.getInstance(ctx)
+                            val cn = ComponentName(ctx, WidgetProvider::class.java)
+                            for (id in mgr.getAppWidgetIds(cn)) {
+                                mgr.notifyAppWidgetViewDataChanged(id, R.id.wd_list)
+                            }
                         } catch (e: Exception) {
                         }
                     }, i * 1000L)
