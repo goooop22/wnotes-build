@@ -61,7 +61,7 @@ class EditSheetActivity : ComponentActivity() {
                 Db(this).task(back)?.let { Alarms.schedule(this, it) }
             }
             Undo.clear(this)
-            WidgetProvider.rowsChanged(this)
+            WidgetProvider.refreshAll(this)
             finish()
             return
         }
@@ -152,7 +152,10 @@ private fun EditSheet(taskId: Long, isNote: Boolean, seedTitle: String?, onClose
             db.deleteTask(taskId)
             Alarms.cancel(ctx, taskId)
             if (o != null) Undo.put(ctx, o)
-            WidgetProvider.rowsChanged(ctx)
+            // A full redraw, not just new rows: asking for rows alone left his launcher sitting
+            // on its loading placeholder. The redraw hands it a fresh RemoteViews with the undo
+            // row already in it.
+            WidgetProvider.refreshAll(ctx)
             WidgetProvider.pulseUndo(ctx)
             onClose()
         }

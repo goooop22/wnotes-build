@@ -384,7 +384,7 @@ fun TasksTab(db: Db, ver: Int, bump: () -> Unit, nav: (Dest) -> Unit) {
             Alarms.schedule(ctx, d.copy(id = back))
         }
         Undo.clear(ctx)
-        WidgetProvider.rowsChanged(ctx)
+        WidgetProvider.refreshAll(ctx)
         delTask = null
         undoLeft = 0
         bump()
@@ -393,7 +393,7 @@ fun TasksTab(db: Db, ver: Int, bump: () -> Unit, nav: (Dest) -> Unit) {
         Alarms.cancel(ctx, t.id)
         db.deleteTask(t.id)
         Undo.put(ctx, t)
-        WidgetProvider.rowsChanged(ctx)
+        WidgetProvider.refreshAll(ctx)
         WidgetProvider.pulseUndo(ctx)
         delTask = t
         undoLeft = UndoSeconds
