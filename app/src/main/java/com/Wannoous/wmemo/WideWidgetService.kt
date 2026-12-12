@@ -55,7 +55,9 @@ class WideWidgetService : RemoteViewsService() {
                 // The list ends with as many accent «إضافة» rows as it takes to fill the two
                 // visible slots and leave one below: two when there is nothing or one task,
                 // one once two tasks are showing.
-                val addCount = if (out.size >= 2) 1 else 2
+                // Two «إضافة» rows only when there is nothing else to show; otherwise one,
+                // under the task or tasks.
+                val addCount = if (out.isEmpty()) 2 else 1
                 for (i in 1..addCount) out.add(WItem(s("إضافة", "Add"), -2L, 0L))
                 if (start > 0) ArrayList(out.drop(start)) else out
             } catch (e: Exception) {
