@@ -158,14 +158,9 @@ class WideWidgetService : RemoteViewsService() {
             // The time sits on the far side of the box, small and grey.
             val quiet = if (Prefs(ctx).themeMode == 1) 0xFF6B7280.toInt() else 0xFF8B949E.toInt()
             rv.setTextColor(R.id.wrow_time, quiet)
-            // A task always has a time; the pinned note never does, so its row says what it is
-            // instead of leaving that space empty.
-            rv.setTextViewText(
-                R.id.wrow_time,
-                if (item.due > 0L) fmtClock(item.due)
-                else if (item.id < 0L) s("ملاحظة", "Note")
-                else ""
-            )
+            // A task always has a time; the pinned note never does, and he wants that space
+            // left empty rather than labelled.
+            rv.setTextViewText(R.id.wrow_time, if (item.due > 0L) fmtClock(item.due) else "")
             val fill = Intent()
             if (item.id < 0L) fill.putExtra("note", true) else fill.putExtra("task", item.id)
             // The text travels with the intent, so the box opens with the word he tapped in it
