@@ -85,8 +85,15 @@ private fun highlight(text: String, q: String, active: Int, hl: Color, hlActive:
 @Composable
 fun NoteEditScreen(db: Db, id: Long, onBack: () -> Unit, onSaved: () -> Unit) {
     val existing = remember(id) { if (id == 0L) null else db.note(id) }
-    var title by remember { mutableStateOf(existing?.title ?: "") }
-    var body by remember { mutableStateOf(existing?.body ?: "") }
+    // The fields own their text, caret and the keyboard's composing region.
+    var titleV by remember {
+        mutableStateOf(androidx.compose.ui.text.input.TextFieldValue(existing?.title ?: ""))
+    }
+    var bodyV by remember {
+        mutableStateOf(androidx.compose.ui.text.input.TextFieldValue(existing?.body ?: ""))
+    }
+    val title = titleV.text
+    val body = bodyV.text
     var pinned by remember { mutableStateOf(existing?.pinned ?: false) }
     var showDelete by remember { mutableStateOf(false) }
     var titleError by remember { mutableStateOf(false) }
@@ -203,8 +210,12 @@ fun NoteEditScreen(db: Db, id: Long, onBack: () -> Unit, onSaved: () -> Unit) {
                     .padding(horizontal = 16.dp)
             ) {
                 OutlinedTextField(
-                    value = title,
-                    onValueChange = { title = it; if (it.isNotBlank()) titleError = false },
+                    value = titleV,
+                    onValueChange = { titleV = it; if (it.text.isNotBlank()) titleError = false },
+                    textStyle = androidx.compose.material3.LocalTextStyle.current.copy(
+                        textDirection = if (isEn()) androidx.compose.ui.text.TextDirection.Ltr
+                        else androidx.compose.ui.text.TextDirection.Rtl
+                    ),
                     placeholder = {
                         Text(
                             s("عنوان المذكرة", "Note title"),
@@ -229,8 +240,12 @@ fun NoteEditScreen(db: Db, id: Long, onBack: () -> Unit, onSaved: () -> Unit) {
                     )
                 }
                 OutlinedTextField(
-                    value = body,
-                    onValueChange = { body = it },
+                    value = bodyV,
+                    onValueChange = { bodyV = it },
+                    textStyle = androidx.compose.material3.LocalTextStyle.current.copy(
+                        textDirection = if (isEn()) androidx.compose.ui.text.TextDirection.Ltr
+                        else androidx.compose.ui.text.TextDirection.Rtl
+                    ),
                     placeholder = { Text(s("اكتب هنا...", "Write here..."), color = Grey2, fontSize = 14.sp) },
                     shape = RoundedCornerShape(16.dp),
                     // A fixed box, the height he approved with the keyboard open. It does not

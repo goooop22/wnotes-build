@@ -385,7 +385,11 @@ fun CatsScreen(db: Db, onBack: () -> Unit, onChange: () -> Unit) {
     var order by remember(ver) { mutableStateOf(db.cats()) }
     var editing by remember { mutableStateOf<Cat?>(null) }
     var adding by remember { mutableStateOf(false) }
-    var name by remember { mutableStateOf("") }
+    // Owned as a text field value, so the caret and the keyboard's composition survive.
+    var nameV by remember {
+        mutableStateOf(androidx.compose.ui.text.input.TextFieldValue(""))
+    }
+    val name = nameV.text
     var color by remember { mutableStateOf(swatches[0]) }
 
     var dragId by remember { mutableLongStateOf(0L) }
@@ -428,7 +432,7 @@ fun CatsScreen(db: Db, onBack: () -> Unit, onChange: () -> Unit) {
                             .graphicsLayer { translationY = if (dragged) dragY else 0f }
                             .zIndex(if (dragged) 1f else 0f)
                             .clickable {
-                                name = c.name
+                                nameV = androidx.compose.ui.text.input.TextFieldValue(c.name)
                                 color = c.color
                                 editing = c
                             }
@@ -515,7 +519,7 @@ fun CatsScreen(db: Db, onBack: () -> Unit, onChange: () -> Unit) {
                     .height(48.dp)
                     .background(Card2, RoundedCornerShape(16.dp))
                     .clickable {
-                        name = ""
+                        nameV = androidx.compose.ui.text.input.TextFieldValue("")
                         color = swatches[0]
                         adding = true
                     },
@@ -580,8 +584,12 @@ fun CatsScreen(db: Db, onBack: () -> Unit, onChange: () -> Unit) {
             text = {
                 Column {
                     OutlinedTextField(
-                        value = name,
-                        onValueChange = { name = it },
+                        value = nameV,
+                        onValueChange = { nameV = it },
+                        textStyle = androidx.compose.material3.LocalTextStyle.current.copy(
+                            textDirection = if (isEn()) androidx.compose.ui.text.TextDirection.Ltr
+                            else androidx.compose.ui.text.TextDirection.Rtl
+                        ),
                         placeholder = { Text(s("اسم التصنيف", "Category name"), fontSize = 13.sp, color = Grey2) },
                         singleLine = true,
                         shape = RoundedCornerShape(14.dp),

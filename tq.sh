@@ -54,6 +54,20 @@ tapfast() { # tap the node carrying this text and come back immediately
   adb shell input tap $xy
 }
 
+fieldtext() { # the text inside the edit field
+  python3 - <<'PYEOF'
+import re
+s = open('/tmp/u.xml', encoding='utf-8', errors='ignore').read()
+for m in re.finditer(r'<node[^>]*>', s):
+    n = m.group(0)
+    if 'EditText' in n:
+        t = re.search(r'text="([^"]*)"', n)
+        print(t.group(1) if t else '')
+        break
+PYEOF
+}
+
+
 dumpall() { # print every node that carries text, with its bounds
   if ! dump_ui; then echo "dumpall: no dump"; return 1; fi
   python3 - <<'PYEOF'
@@ -526,6 +540,26 @@ adb shell input keyevent KEYCODE_HOME >/dev/null 2>&1; sleep 3
 adb shell am start -n $PKG/.EditSheetActivity --el task 1 >/dev/null 2>&1
 sleep 4; shot 14b-sheet-over-home
 adb shell dumpsys activity activities | grep -iE "EditSheetActivity|mResumedActivity" | head -6
+
+echo "-- the edit field must delete where the caret is, not only at the end"
+adb shell input text "abc" >/dev/null 2>&1
+sleep 2
+if dump_ui; then fieldtext > /tmp/ft_before.txt; else : > /tmp/ft_before.txt; fi
+# two steps back inside the typed word, then one delete: the last letter must survive
+adb shell input keyevent 21 >/dev/null 2>&1; sleep 1
+adb shell input keyevent 21 >/dev/null 2>&1; sleep 1
+adb shell input keyevent 67 >/dev/null 2>&1; sleep 2
+if dump_ui; then fieldtext > /tmp/ft_after.txt; else : > /tmp/ft_after.txt; fi
+before=$(cat /tmp/ft_before.txt); after=$(cat /tmp/ft_after.txt)
+echo "field before=[$before] after=[$after]"
+if [ "$before" = "$after" ]; then
+  echo "FAIL: nothing was deleted from the field"
+elif [ "${before%abc}" != "$before" ] && [ "${after%bc}" != "$after" ]; then
+  echo "ok: the field deleted at the caret, not only at the end"
+else
+  echo "FAIL: the field ignored the caret move"
+fi
+shot 14c-field-caret
 
 echo "== G: the app-order screen must open with the reorder handles already out"
 adb shell cmd notification allow_listener $PKG/.NotifListener >/dev/null 2>&1

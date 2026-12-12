@@ -91,7 +91,12 @@ class QuickAddActivity : ComponentActivity() {
 @Composable
 private fun QuickAddCard(dayOffset: Int = 0, onClose: () -> Unit) {
     val ctx = LocalContext.current
-    var title by remember { mutableStateOf("") }
+    // A text field owns its own value, caret and composing region: a plain String threw
+    // the Arabic keyboard's composition away and backspace stopped deleting.
+    var titleV by remember {
+        mutableStateOf(androidx.compose.ui.text.input.TextFieldValue(""))
+    }
+    val title = titleV.text
     var err by remember { mutableStateOf(false) }
     val focus = remember { FocusRequester() }
     val card = Card
@@ -128,8 +133,12 @@ private fun QuickAddCard(dayOffset: Int = 0, onClose: () -> Unit) {
                 color = ink
             )
             OutlinedTextField(
-                value = title,
-                onValueChange = { title = it; if (it.isNotBlank()) err = false },
+                value = titleV,
+                onValueChange = { titleV = it; if (it.text.isNotBlank()) err = false },
+                textStyle = androidx.compose.material3.LocalTextStyle.current.copy(
+                    textDirection = if (isEn()) androidx.compose.ui.text.TextDirection.Ltr
+                        else androidx.compose.ui.text.TextDirection.Rtl
+                ),
                 placeholder = { Text(s("عنوان المهمة", "Task title"), fontSize = 14.sp, color = grey) },
                 singleLine = true,
                 isError = err,

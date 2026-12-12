@@ -74,12 +74,18 @@ private fun EditSheet(taskId: Long, isNote: Boolean, seedTitle: String?, onClose
     val original = remember { if (isNote) null else db.task(taskId) }
     // The word he tapped always comes up in the field, even if the row hands over only its
     // text and not a live task id.
-    var text by remember {
+    // The field owns its text, its caret and the keyboard's composing region. A plain
+    // String here let the Arabic keyboard's word composition be thrown away on every
+    // keystroke, so backspace looked like it did nothing.
+    var textV by remember {
         mutableStateOf(
-            if (isNote) prefs.pinnedNote.trim()
-            else original?.title ?: seedTitle ?: ""
+            androidx.compose.ui.text.input.TextFieldValue(
+                if (isNote) prefs.pinnedNote.trim()
+                else original?.title ?: seedTitle ?: ""
+            )
         )
     }
+    val text = textV.text
     var gone by remember { mutableStateOf(false) }
     var left by remember { mutableStateOf(UndoSeconds) }
     val focus = remember { FocusRequester() }
@@ -208,12 +214,17 @@ private fun EditSheet(taskId: Long, isNote: Boolean, seedTitle: String?, onClose
                     }
                 } else {
                     OutlinedTextField(
-                        value = text,
-                        onValueChange = { text = it },
+                        value = textV,
+                        onValueChange = { textV = it },
                         singleLine = !isNote,
                         maxLines = if (isNote) 4 else 1,
                         shape = RoundedCornerShape(fieldR),
-                        textStyle = LocalTextStyle.current.copy(fontSize = fField, color = ink),
+                        textStyle = LocalTextStyle.current.copy(
+                            fontSize = fField,
+                            color = ink,
+                            textDirection = if (isEn()) androidx.compose.ui.text.TextDirection.Ltr
+                            else androidx.compose.ui.text.TextDirection.Rtl
+                        ),
                         modifier = Modifier
                             .fillMaxWidth()
                             .focusRequester(focus)

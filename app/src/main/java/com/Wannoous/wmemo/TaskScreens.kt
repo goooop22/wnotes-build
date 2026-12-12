@@ -128,7 +128,11 @@ fun TaskEditScreen(db: Db, id: Long, ver: Int, onBack: () -> Unit, onSaved: () -
     }
     var titleError by remember { mutableStateOf(false) }
     var newCat by remember { mutableStateOf(false) }
-    var catName by remember { mutableStateOf("") }
+    // Owned as a text field value, so the caret and the keyboard's composition survive.
+    var catNameV by remember {
+        mutableStateOf(androidx.compose.ui.text.input.TextFieldValue(""))
+    }
+    val catName = catNameV.text
     var catColor by remember { mutableIntStateOf(swatches[0]) }
     var askPerm by remember { mutableStateOf(false) }
     // Re-checked on every resume, so the banner goes the moment he grants the permission
@@ -228,8 +232,12 @@ fun TaskEditScreen(db: Db, id: Long, ver: Int, onBack: () -> Unit, onSaved: () -
             text = {
                 Column {
                     OutlinedTextField(
-                        value = catName,
-                        onValueChange = { catName = it },
+                        value = catNameV,
+                        onValueChange = { catNameV = it },
+                        textStyle = androidx.compose.material3.LocalTextStyle.current.copy(
+                            textDirection = if (isEn()) androidx.compose.ui.text.TextDirection.Ltr
+                            else androidx.compose.ui.text.TextDirection.Rtl
+                        ),
                         placeholder = { Text(s("اسم التصنيف", "Category name"), fontSize = 13.sp, color = Grey2) },
                         singleLine = true,
                         shape = RoundedCornerShape(14.dp),
@@ -715,7 +723,7 @@ fun TaskEditScreen(db: Db, id: Long, ver: Int, onBack: () -> Unit, onSaved: () -
                         .background(Color.Transparent)
                         .border(1.dp, Blue, RoundedCornerShape(14.dp))
                         .clickable {
-                            catName = ""
+                            catNameV = androidx.compose.ui.text.input.TextFieldValue("")
                             catColor = swatches[0]
                             newCat = true
                         }

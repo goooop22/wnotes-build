@@ -185,10 +185,14 @@ fun NotifTab(
     var confirm by remember { mutableStateOf(false) }
     var pinned by remember { mutableStateOf(prefs.pinnedNote) }
     var editPin by remember { mutableStateOf(false) }
-    var pinDraft by remember { mutableStateOf("") }
+    // Owned as a text field value, so the caret and the keyboard's composition survive.
+    var pinDraftV by remember {
+        mutableStateOf(androidx.compose.ui.text.input.TextFieldValue(""))
+    }
+    val pinDraft = pinDraftV.text
     LaunchedEffect(addPin) {
         if (addPin) {
-            pinDraft = prefs.pinnedNote
+            pinDraftV = androidx.compose.ui.text.input.TextFieldValue(prefs.pinnedNote)
             editPin = true
             onPinHandled()
         }
@@ -196,7 +200,7 @@ fun NotifTab(
     // The widget's pencil lands here: the note editor opens with the note in it.
     LaunchedEffect(NavBus.editPin) {
         if (NavBus.editPin) {
-            pinDraft = prefs.pinnedNote
+            pinDraftV = androidx.compose.ui.text.input.TextFieldValue(prefs.pinnedNote)
             editPin = true
             NavBus.editPin = false
         }
@@ -403,7 +407,10 @@ fun NotifTab(
                 item {
                     PinnedCard(
                         pinned,
-                        onEdit = { pinDraft = pinned; editPin = true },
+                        onEdit = {
+                            pinDraftV = androidx.compose.ui.text.input.TextFieldValue(pinned)
+                            editPin = true
+                        },
                         onDelete = {
                             prefs.pinnedNote = ""
                             pinned = ""
@@ -547,8 +554,12 @@ fun NotifTab(
             },
             text = {
                 OutlinedTextField(
-                    value = pinDraft,
-                    onValueChange = { pinDraft = it },
+                    value = pinDraftV,
+                    onValueChange = { pinDraftV = it },
+                    textStyle = androidx.compose.material3.LocalTextStyle.current.copy(
+                        textDirection = if (isEn()) androidx.compose.ui.text.TextDirection.Ltr
+                        else androidx.compose.ui.text.TextDirection.Rtl
+                    ),
                     placeholder = { Text(s("اكتب الملاحظة", "Write the note"), fontSize = 13.sp, color = Grey2) },
                     minLines = 3,
                     maxLines = 6,
@@ -569,7 +580,7 @@ fun NotifTab(
                                 noteUndoLeft = UndoSeconds
                                 prefs.pinnedNote = ""
                                 pinned = ""
-                                pinDraft = ""
+                                pinDraftV = androidx.compose.ui.text.input.TextFieldValue("")
                                 editPin = false
                                 bump()
                             },
