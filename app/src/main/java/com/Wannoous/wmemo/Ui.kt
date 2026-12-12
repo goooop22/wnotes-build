@@ -411,7 +411,11 @@ object UndoBus {
 }
 
 // How long the undo bar stays and its «تراجع» keeps working.
-const val UndoSeconds = 3
+// How long the undo stays tappable. Three seconds looked right on paper and was not: a
+// launcher rebuilds its widget a moment after the delete, so on a real phone the row could
+// be gone before it was ever drawn. Eight seconds leaves room for that rebuild and still
+// ends on its own.
+const val UndoSeconds = 8
 
 @Composable
 fun UndoBar(text: String, onUndo: () -> Unit) {

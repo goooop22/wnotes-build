@@ -204,46 +204,34 @@ fi
 echo "== 3: «حذف» must leave the undo row on the widget"
 adb shell logcat -c >/dev/null 2>&1
 tapfast "حذف" || echo "FAIL: no «حذف» to tap"
-sleep 1
+found=""
+for i in $(seq 1 10); do
+  if dump_ui && grep -q 'تراجع' /tmp/u.xml; then found="$i"; break; fi
+  sleep 1
+done
 shot 03a-undo-on-widget
-dumpall
+if [ -n "$found" ]; then
+  echo "ok: the undo row is drawn on the widget (seen on check $found)"
+else
+  echo "FAIL: no «تراجع» drawn on the widget"
+  dumpall
+fi
 if adb shell logcat -d -s WMEMO_WIDGET | grep -q 'adapter rows=[^ ]*:-3:'; then
   echo "ok: the widget was handed the undo row"
 else
   echo "FAIL: the widget was never handed the undo row"
 fi
-if dump_ui && grep -q 'تراجع' /tmp/u.xml; then
-  echo "ok: the undo row is drawn on the widget"
-else
-  echo "FAIL: no «تراجع» drawn on the widget"
-fi
 
-echo "== 4: «تراجع» puts the task back on the widget"
-adb shell am start -n $PKG/.QuickAddActivity --es auto_title "TaskB" >/dev/null 2>&1
-sleep 6
-adb shell input keyevent 4 >/dev/null 2>&1; sleep 2
-adb shell input keyevent KEYCODE_HOME >/dev/null 2>&1; sleep 4
-shot 04a-taskB-on-widget
-dumpall
-xy_b=$(nodexy "TaskB")
-echo "TaskB row at $xy_b"
-if [ -z "$xy_b" ]; then echo "FAIL: TaskB never reached the widget"; fi
-adb shell logcat -c >/dev/null 2>&1
-taptext "TaskB" || echo "FAIL: could not tap TaskB"
-sleep 4
-tapfast "حذف" || echo "FAIL: no «حذف» for TaskB"
-# The undo lives three seconds: tap the row it left in the same slot straight away.
-sleep 1
-[ -n "$xy_b" ] && adb shell input tap $xy_b
-sleep 1
-[ -n "$xy_b" ] && adb shell input tap $xy_b
-sleep 2
-adb shell input keyevent 4 >/dev/null 2>&1; sleep 1
-adb shell input keyevent KEYCODE_HOME >/dev/null 2>&1; sleep 3
+echo "== 4: «تراجع» on the widget puts the task back"
+if [ -n "$found" ]; then
+  tapfast "تراجع" || echo "FAIL: could not tap «تراجع»"
+  sleep 2
+  adb shell input keyevent KEYCODE_HOME >/dev/null 2>&1; sleep 3
+fi
 shot 04b-widget-restored
 dumpall
-if adb shell logcat -d -s WMEMO_WIDGET | grep -q 'adapter rows=.*TaskB'; then
-  echo "ok: the task is back on the widget after «تراجع»"
+if dump_ui && grep -q 'TaskA' /tmp/u.xml; then
+  echo "ok: the task is back on the widget"
 else
   echo "FAIL: the task did not come back to the widget"
 fi
