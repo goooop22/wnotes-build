@@ -76,7 +76,8 @@ class EditSheetActivity : ComponentActivity() {
             finish()
             return
         }
-        super.onCreate(savedInstanceState)
+        // No second super call here: calling it twice throws, which is why the editor opened
+        // for nobody and the widget tap looked dead.
         val prefs = Prefs(this)
         uiLang.value = resolveLang(prefs.lang)
         val taskId = intent?.getLongExtra("task", 0L) ?: 0L
