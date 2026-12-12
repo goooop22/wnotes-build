@@ -90,6 +90,29 @@ for m in re.finditer(r'<node[^>]*>', s):
 PYEOF
 }
 
+place_widget() { # put the widget on the home screen through the app's own row, then prove it
+  local i
+  for i in 1 2 3; do
+    adb shell am start -n $PKG/.MainActivity >/dev/null 2>&1; sleep 6
+    tapfind "الإعدادات" 0 || t $GEARX $((SH * 6 / 100)); sleep 3
+    adb shell input swipe $((SW / 2)) $((SH * 78 / 100)) $((SW / 2)) $((SH * 30 / 100)) 400
+    sleep 2
+    if tapfind "إضافة" 1; then
+      sleep 5
+      tapfind "Add to home screen" 0 || tapfind "إضافة إلى الشاشة الرئيسية" 0 || echo "no pin button on the sheet"
+      sleep 4
+    fi
+    adb shell input keyevent KEYCODE_HOME >/dev/null 2>&1; sleep 4
+    if dump_ui && grep -q 'Task1\|Task2\|أشتري الدوا' /tmp/u.xml; then
+      echo "ok: the widget is on the home screen"
+      return 0
+    fi
+    echo "retry: no widget row on the home screen (try $i)"
+  done
+  echo "FAIL: the widget never reached the home screen"
+  return 1
+}
+
 tapfind() { # tapfind <text> [scrolls] — find the text, scrolling down between tries
   local want="$1" left="${2:-0}" xy
   while : ; do
@@ -749,12 +772,7 @@ sleep 3; shot 08i7e-list-scrolled
 dumpall
 
 echo "== X: a task row on the launcher's widget must open that task's editor, not the add screen"
-adb shell input keyevent KEYCODE_HOME >/dev/null 2>&1; sleep 2
-# the widget lives on the first page, so page back to it before looking for a row
-adb shell input swipe $((SW * 20 / 100)) $((SH * 45 / 100)) $((SW * 95 / 100)) $((SH * 45 / 100)) 300
-sleep 1
-adb shell input swipe $((SW * 20 / 100)) $((SH * 45 / 100)) $((SW * 95 / 100)) $((SH * 45 / 100)) 300
-sleep 3
+place_widget || echo "FAIL: the widget is not on the home screen"
 adb shell logcat -c >/dev/null 2>&1
 taptext "Task1" || taptext "Task2" || taptext "أشتري الدوا" || echo "SKIP launcher widget tap"
 sleep 5; shot 16-launcher-tap
@@ -774,54 +792,73 @@ else
 fi
 adb shell input keyevent 4 >/dev/null 2>&1; sleep 2
 
-echo "== Y: the task page, the delete from the edit page, the undo row, and the widget after it"
-adb shell am start -n $PKG/.WidgetLabActivity --ez clear true --ei seed 3 >/dev/null 2>&1
-sleep 3
-adb shell am start -n $PKG/.MainActivity >/dev/null 2>&1
-sleep 8
+echo "== Y: the delete from the widget's box, the undo row it leaves, and «تراجع»"
+adb shell input keyevent KEYCODE_HOME >/dev/null 2>&1; sleep 3
+xy_task=$(nodexy "Task1")
+[ -z "$xy_task" ] && xy_task=$(nodexy "Task2")
+echo "task row at $xy_task"
 adb shell logcat -c >/dev/null 2>&1
-echo "-- a task row opens that task's own page"
+taptext "Task1" || taptext "Task2" || echo "SKIP widget row tap"
+sleep 4; shot 15-task-box
+dumpall
+tapfast "حذف" || echo "SKIP delete tap"
+sleep 1; shot 15a-undo-on-widget
+dumpall
+if adb shell logcat -d -s WMEMO_WIDGET | grep -q 'adapter rows=[^ ]*:-3:'; then
+  echo "ok: the widget was handed the undo row after the delete"
+else
+  echo "FAIL: the widget was never handed the undo row"
+fi
+if dump_ui && grep -q 'تراجع' /tmp/u.xml; then
+  echo "ok: the undo row is drawn on the widget"
+else
+  echo "FAIL: no undo row drawn on the widget"
+fi
+echo "-- and the widget must not sit on «جارى التحميل» after a delete"
+if dump_ui && grep -q 'جارى التحميل' /tmp/u.xml; then
+  echo "FAIL: the widget sits on the loading placeholder after a delete"
+else
+  echo "ok: the widget is not on the loading placeholder after a delete"
+fi
+echo "-- «تراجع» on the widget puts the task back"
+[ -n "$xy_task" ] && adb shell input tap $xy_task; sleep 1
+[ -n "$xy_task" ] && adb shell input tap $xy_task; sleep 2
+adb shell input keyevent 4 >/dev/null 2>&1; sleep 1
+adb shell input keyevent KEYCODE_HOME >/dev/null 2>&1; sleep 3
+shot 15b-widget-restored
+dumpall
+adb shell logcat -d -s WMEMO_WIDGET | grep -E 'adapter (items|rows)=' | tail -4
+if adb shell logcat -d -s WMEMO_WIDGET | grep 'adapter rows=' | tail -1 | grep -q 'Task1\|Task2'; then
+  echo "ok: the task is back on the widget"
+else
+  echo "FAIL: the task did not come back to the widget"
+fi
+
+echo "== Z: the same delete inside the app's list, and the undo row in place"
+restart_revoked
 taptext "Task1" || taptext "Task2" || echo "SKIP task row tap"
-sleep 4; shot 15-task-page
+sleep 4; shot 15c-task-page
 dumpall
 if dump_ui && grep -q 'تم إنجاز المهمة' /tmp/u.xml; then
   echo "ok: the task row opened the task's own page"
 else
   echo "FAIL: the task row did not open the task page"
 fi
-echo "-- the row's own menu carries the delete"
-adb shell am start -n $PKG/.MainActivity >/dev/null 2>&1
-sleep 6
-longpress "Task1" || longpress "Task2" || echo "SKIP row long press"
-sleep 2; shot 15a-task-menu
+tapfind "تعديل" 1 || echo "SKIP edit tap"
+sleep 4; shot 15d-edit-page
 dumpall
-tapfast "حذف" || echo "SKIP delete tap"
-sleep 2
-adb shell input keyevent 4 >/dev/null 2>&1; sleep 2
-adb shell input keyevent 4 >/dev/null 2>&1; sleep 3
-shot 15b-task-undo-row
+tapfind "حذف المهمة" 2 || tapfast "حذف" || echo "SKIP delete in the edit page"
+sleep 1; shot 15e-undo-in-list
 dumpall
 if dump_ui && grep -q 'تراجع' /tmp/u.xml; then
   echo "ok: the undo row is in the list"
 else
-  echo "FAIL: no undo row after the delete"
+  echo "FAIL: no undo row in the list"
 fi
-echo "-- and the widget must still draw rows, not «جارى التحميل»"
-adb shell input keyevent KEYCODE_HOME >/dev/null 2>&1; sleep 4
-shot 15c-widget-after-delete
+tapfast "تراجع" || echo "SKIP undo tap"
+sleep 3; shot 15f-task-restored
 dumpall
-if dump_ui && grep -q 'جارى التحميل' /tmp/u.xml; then
-  echo "FAIL: the widget sits on the loading placeholder after a delete"
-else
-  echo "ok: the widget drew rows after the delete"
-fi
-echo "-- tapping «تراجع» puts the task back"
-adb shell am start -n $PKG/.MainActivity >/dev/null 2>&1
-sleep 6
-taptext "تراجع" || echo "SKIP undo tap"
-sleep 3; shot 15d-task-restored
-dumpall
-if dump_ui && grep -q 'Task1\|Task2\|Task3' /tmp/u.xml; then
+if dump_ui && grep -q 'Task1\|Task2' /tmp/u.xml; then
   echo "ok: the task is back in the list"
 else
   echo "FAIL: the task did not come back"

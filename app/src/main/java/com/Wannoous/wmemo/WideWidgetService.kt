@@ -64,8 +64,13 @@ class WideWidgetService : RemoteViewsService() {
                 android.util.Log.i("WMEMO_WIDGET", "adapter failed: " + e)
                 emptyList()
             }
-            // The tour reads this line back: it says how many rows the panel was handed.
+            // The tour reads these lines back: how many rows the panel was handed, and which
+            // ones. A row id of -3 is the undo row, -1 the note, -2 an «إضافة» row.
             android.util.Log.i("WMEMO_WIDGET", "adapter items=" + items.size)
+            android.util.Log.i(
+                "WMEMO_WIDGET",
+                "adapter rows=" + items.joinToString("|") { it.id.toString() + ":" + it.title }
+            )
             // A host that asks for rows can draw them, so the two plain rows behind the list are
             // no longer needed: the next update takes them away and nothing shows through while
             // the list scrolls.
