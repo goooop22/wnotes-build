@@ -43,6 +43,13 @@ class WideWidgetService : RemoteViewsService() {
                 if (note.isNotEmpty()) out.add(WItem(note, -1L, 0L))
                 for (t in tasks) out.add(WItem(t.title, t.id, t.dueAt))
                 // The plain rows above the list already show the first lines.
+                // The task he just deleted keeps its row, turned into the undo, until the
+                // seconds run out.
+                if (Undo.id(ctx) != 0L) {
+                    val undoItem = WItem(Undo.title(ctx), -3L, Undo.due(ctx))
+                    val at = out.indexOfFirst { it.due > undoItem.due }
+                    out.add(if (at < 0) out.size else at, undoItem)
+                }
                 // The list always ends with the accent «إضافة» row, so there is always a way
                 // to add from the widget.
                 out.add(WItem(w(ctx, "إضافة", "Add"), -2L, 0L))
@@ -74,6 +81,31 @@ class WideWidgetService : RemoteViewsService() {
         override fun getViewAt(position: Int): RemoteViews? {
             val item = items.getOrNull(position) ?: return null
             val rv = RemoteViews(ctx.packageName, R.layout.widget_row)
+            if (item.id == -3L) {
+                // The undo row: the deleted title dimmed, «تراجع» in the accent, and the thin
+                // line under it showing what is left of the seconds.
+                val rv2 = RemoteViews(ctx.packageName, R.layout.widget_row_undo)
+                rv2.setViewLayoutHeight(
+                    R.id.wurchip, (rowH - 4).toFloat(), android.util.TypedValue.COMPLEX_UNIT_DIP
+                )
+                rv2.setInt(R.id.wurchip, "setBackgroundResource", WidgetProvider.chipRes(Prefs(ctx).themeMode))
+                rv2.setTextViewText(R.id.wur_title, "\u200F" + item.title)
+                val left = Undo.secondsLeft(ctx).coerceAtLeast(0)
+                val fraction = left.toFloat() / UndoSeconds.toFloat()
+                rv2.setViewLayoutWidth(
+                    R.id.wur_line,
+                    (60f * fraction.coerceIn(0f, 1f)).coerceAtLeast(2f),
+                    android.util.TypedValue.COMPLEX_UNIT_DIP
+                )
+                rv2.setInt(R.id.wur_line, "setBackgroundColor", accentOf(ctx))
+                rv2.setTextColor(R.id.wur_undo, accentOf(ctx))
+                val fill = Intent()
+                fill.putExtra("undo", true)
+                rv2.setOnClickFillInIntent(R.id.wurchip, fill)
+                rv2.setOnClickFillInIntent(R.id.wur_title, fill)
+                rv2.setOnClickFillInIntent(R.id.wur_undo, fill)
+                return rv2
+            }
             if (item.id == -2L) {
                 // The add row: accent «إضافة» centred, no dot, no time, and it opens the add
                 // screen through the same template as every other row.

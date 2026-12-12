@@ -49,6 +49,21 @@ class EditSheetActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         // The widget's «إضافة» row comes through the same template as a task row: it is the add
         // flow, not an editor.
+        // The widget's undo row: put the task he just deleted back and close.
+        if (intent?.getBooleanExtra("undo", false) == true) {
+            val id = Undo.id(this)
+            val title = Undo.title(this)
+            if (id != 0L && title.isNotEmpty()) {
+                val back = Db(this).saveTask(
+                    Task(title = title, dueAt = Undo.due(this))
+                )
+                Db(this).task(back)?.let { Alarms.schedule(this, it) }
+            }
+            Undo.clear(this)
+            WidgetProvider.refreshAll(this)
+            finish()
+            return
+        }
         if (intent?.getBooleanExtra("add", false) == true) {
             startActivity(
                 android.content.Intent(this, QuickAddActivity::class.java).apply {

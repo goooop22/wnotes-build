@@ -29,6 +29,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -372,8 +373,22 @@ fun TasksTab(db: Db, ver: Int, bump: () -> Unit, nav: (Dest) -> Unit) {
         }
     }
     var delTask by remember { mutableStateOf<Task?>(null) }
+    val dt0 = delTask
     var taskMenu by remember { mutableStateOf(0L) }
     var undoLeft by remember { mutableIntStateOf(0) }
+    // Puts the deleted task back, wherever the delete came from.
+    val restoreUndo: () -> Unit = {
+        val d = dt0
+        if (d != null) {
+            val back = db.saveTask(d.copy(id = 0L))
+            Alarms.schedule(ctx, d.copy(id = back))
+        }
+        Undo.clear(ctx)
+        WidgetProvider.refreshAll(ctx)
+        delTask = null
+        undoLeft = 0
+        bump()
+    }
     val removeTask: (Task) -> Unit = { t ->
         Alarms.cancel(ctx, t.id)
         db.deleteTask(t.id)
@@ -387,6 +402,19 @@ fun TasksTab(db: Db, ver: Int, bump: () -> Unit, nav: (Dest) -> Unit) {
         // The date does not sit under the title any more: it lives under the اليوم divider,
         // on the same line as the empty text when there is nothing to show.
         BigTitle(s("المهام", "Tasks"))
+        // Where the deleted task sat, so its row turns into the undo row in place.
+        val undoSection = when {
+            dt0 == null -> -1
+            !doneOf(dt0) && dt0.dueAt < now -> 0
+            sameDay(dt0.dueAt, now) -> 1
+            else -> 2
+        }
+        fun undoAt(section: Int, list: List<Task>, i: Int): Boolean {
+            val d = dt0 ?: return false
+            if (undoLeft <= 0 || undoSection != section) return false
+            val first = list.indexOfFirst { it.dueAt > d.dueAt }
+            return (if (first < 0) list.size else first) == i
+        }
         LazyColumn(
             modifier = Modifier.weight(1f),
             contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 116.dp),
@@ -394,7 +422,9 @@ fun TasksTab(db: Db, ver: Int, bump: () -> Unit, nav: (Dest) -> Unit) {
         ) {
             if (overdue.isNotEmpty()) {
                 item { SectHeader(s("فات ميعادها", "Overdue"), overdue.size, true) }
-                items(overdue) { t ->
+                itemsIndexed(overdue) { i, t ->
+                  Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    if (undoAt(0, overdue, i)) UndoRow(dt0?.title ?: "", undoLeft, UndoSeconds) { restoreUndo() }
                     SwipeToDelete(onDelete = { removeTask(t) }) {
                         Box {
                             TaskCard(t, catOf(t), { toggle(t) }, { nav(Dest.TaskDetail(t.id)) }, { taskMenu = t.id }, doneOf(t))
@@ -404,6 +434,7 @@ fun TasksTab(db: Db, ver: Int, bump: () -> Unit, nav: (Dest) -> Unit) {
                             }
                         }
                     }
+                  }
                 }
             }
             item { SectHeader(s("اليوم", "Today"), today.size) }
@@ -414,7 +445,9 @@ fun TasksTab(db: Db, ver: Int, bump: () -> Unit, nav: (Dest) -> Unit) {
                     single = true
                 )
             }
-            items(today) { t ->
+            itemsIndexed(today) { i, t ->
+              Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (undoAt(1, today, i)) UndoRow(dt0?.title ?: "", undoLeft, UndoSeconds) { restoreUndo() }
                 SwipeToDelete(onDelete = { removeTask(t) }) {
                     Box {
                         TaskCard(t, catOf(t), { toggle(t) }, { nav(Dest.TaskDetail(t.id)) }, { taskMenu = t.id }, doneOf(t))
@@ -424,10 +457,13 @@ fun TasksTab(db: Db, ver: Int, bump: () -> Unit, nav: (Dest) -> Unit) {
                         }
                     }
                 }
+              }
             }
             if (upcoming.isNotEmpty()) {
                 item { SectHeader(s("قادم", "Upcoming"), upcoming.size) }
-                items(upcoming) { t ->
+                itemsIndexed(upcoming) { i, t ->
+                  Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    if (undoAt(2, upcoming, i)) UndoRow(dt0?.title ?: "", undoLeft, UndoSeconds) { restoreUndo() }
                     SwipeToDelete(onDelete = { removeTask(t) }) {
                         Box {
                             TaskCard(t, catOf(t), { toggle(t) }, { nav(Dest.TaskDetail(t.id)) }, { taskMenu = t.id }, doneOf(t))
@@ -437,6 +473,7 @@ fun TasksTab(db: Db, ver: Int, bump: () -> Unit, nav: (Dest) -> Unit) {
                             }
                         }
                     }
+                  }
                 }
             }
         }
@@ -449,20 +486,17 @@ fun TasksTab(db: Db, ver: Int, bump: () -> Unit, nav: (Dest) -> Unit) {
                 UndoBus.task = null
             }
         }
+        // The undo lives in the deleted task's row; the bar over the screen is gone.
         val dt = delTask
         if (dt != null && undoLeft > 0) {
             LaunchedEffect(dt.id, undoLeft) {
                 kotlinx.coroutines.delay(1000)
                 undoLeft = undoLeft - 1
-                if (undoLeft == 0) delTask = null
-            }
-            UndoBar(s("تم مسح المهمة", "Task deleted")) {
-                val back = db.saveTask(dt.copy(id = 0L))
-                Alarms.schedule(ctx, dt.copy(id = back))
-                WidgetProvider.refreshAll(ctx)
-                delTask = null
-                undoLeft = 0
-                bump()
+                if (undoLeft == 0) {
+                    delTask = null
+                    Undo.clear(ctx)
+                    bump()
+                }
             }
         }
     }

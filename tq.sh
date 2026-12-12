@@ -540,9 +540,16 @@ taptext "مراجعة الفواتير" || taptext "تسليم المشروع" |
 sleep 4; shot 13-task-sheet
 dumpall
 tapfast "حذف" || echo "SKIP task delete"
-sleep 1; shot 14-task-deleted-undo
-adb shell input tap $((SW * 13 / 100)) $((SH * 50 / 100))
-sleep 2; shot 14b-task-undo
+echo "-- the sheet must be gone and the undo must live in the task's own row"
+sleep 2; shot 14-task-undo-row
+dumpall
+if dump_ui && grep -q 'تراجع' /tmp/u.xml; then
+  echo "ok: the undo row is in the list"
+else
+  echo "FAIL: no undo row after the delete"
+fi
+taptext "تراجع" || echo "SKIP undo tap"
+sleep 2; shot 14b-task-restored
 dumpall
 sleep 4
 echo "-- and over the launcher: the home screen stays behind the box"
