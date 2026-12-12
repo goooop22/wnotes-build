@@ -557,8 +557,7 @@ fun NotifTab(
                     value = pinDraftV,
                     onValueChange = { pinDraftV = it },
                     textStyle = androidx.compose.material3.LocalTextStyle.current.copy(
-                        textDirection = if (isEn()) androidx.compose.ui.text.style.TextDirection.Ltr
-                        else androidx.compose.ui.text.style.TextDirection.Rtl
+                        textDirection = fieldDirection
                     ),
                     placeholder = { Text(s("اكتب الملاحظة", "Write the note"), fontSize = 13.sp, color = Grey2) },
                     minLines = 3,

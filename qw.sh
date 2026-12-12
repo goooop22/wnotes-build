@@ -1,7 +1,6 @@
 #!/bin/bash
-# Focused tour: the launcher widget's own delete and its undo, and nothing else.
-# It places the widget on the home screen for real, proves it is there, then taps a task
-# row, deletes from the box's own «حذف», and watches the undo row appear and put it back.
+# Focused tour: the launcher widget's delete (no undo at all) and the box's text field,
+# where a number used to type but not erase. Everything is recorded, unedited.
 mkdir -p shots
 exec > >(tee vlog.txt) 2>&1
 PKG=com.Wannoous.wmemo
@@ -36,6 +35,19 @@ for m in re.finditer(r'<node[^>]*>', s):
         if b:
             print((int(b.group(1)) + int(b.group(3))) // 2, (int(b.group(2)) + int(b.group(4))) // 2)
             break
+PYEOF
+}
+
+fieldtext() { # the text inside the edit field
+  python3 - <<'PYEOF'
+import re
+s = open('/tmp/u.xml', encoding='utf-8', errors='ignore').read()
+for m in re.finditer(r'<node[^>]*>', s):
+    n = m.group(0)
+    if 'EditText' in n:
+        t = re.search(r'text="([^"]*)"', n)
+        print(t.group(1) if t else '')
+        break
 PYEOF
 }
 
@@ -85,7 +97,13 @@ tapfind() { # tapfind <text> [scrolls] — find the text, scrolling down between
   done
 }
 
-wlog() { adb shell logcat -d -s WMEMO_WIDGET | grep -E 'adapter (items|rows)=' | tail -4; }
+wlog() { adb shell logcat -d -s WMEMO_WIDGET | grep -E 'adapter (items|rows)=' | tail -6; }
+
+new_task() { # new_task <title> — write a task the way he writes one, and prove it landed
+  adb shell am start -n $PKG/.QuickAddActivity --ei day 0 --es auto_title "$1" >/dev/null 2>&1
+  sleep 5
+  adb shell input keyevent 4 >/dev/null 2>&1; sleep 2
+}
 
 place_widget() { # put the widget on the home screen through the app's own row, then prove it
   local i
@@ -146,36 +164,20 @@ echo "screen $SW x $SH"
 GEARX=$((SW * 6 / 100))
 
 echo "== a task due today, written the way he writes one"
-# The quick-add extra is tried first, but the card itself is the proof: if the task is not
-# in the app's own list, the run writes it through the screen the way he does.
-adb shell am start -n $PKG/.QuickAddActivity --ei day 0 --es auto_title "TaskA" >/dev/null 2>&1
-sleep 6
-adb shell input keyevent 4 >/dev/null 2>&1; sleep 2
+new_task "TaskA"
 adb shell am start -n $PKG/.MainActivity >/dev/null 2>&1; sleep 7
 if dump_ui && grep -q 'TaskA' /tmp/u.xml; then
   echo "ok: the task is in the app's list"
 else
-  echo "the quick add left no task, writing it through the screen"
-  t $((SW * 22 / 100)) $((SH * 84 / 100)); sleep 4
-  adb shell input text "TaskA" >/dev/null 2>&1; sleep 1
-  tapfind "حفظ" 0 || t $((SW * 13 / 100)) $((SH * 8 / 100))
-  sleep 4
-  adb shell input keyevent 4 >/dev/null 2>&1; sleep 2
-  adb shell am start -n $PKG/.MainActivity >/dev/null 2>&1; sleep 7
-  if dump_ui && grep -q 'TaskA' /tmp/u.xml; then
-    echo "ok: the task is in the app's list"
-  else
-    echo "FAIL: no task in the app's list to delete"
-    dumpall
-    exit 1
-  fi
+  echo "FAIL: no task in the app's list to delete"
+  dumpall
+  exit 1
 fi
 
 echo "== 1: the widget on the home screen, with the task in it"
 place_widget || exit 1
 shot 01-widget-home
 dumpall
-wlog
 if dump_ui && grep -q 'جارى التحميل' /tmp/u.xml; then
   echo "FAIL: the widget sits on the loading placeholder"
 else
@@ -187,74 +189,100 @@ else
   echo "FAIL: the widget does not show the task"
 fi
 
-echo "== the recording: the widget, the tap, the delete, and what appears in its place"
+echo "== the delete, recorded from the home screen with the widget up"
 adb shell rm -f /sdcard/wm.mp4 >/dev/null 2>&1
-( adb shell screenrecord --time-limit 90 --bit-rate 6000000 /sdcard/wm.mp4 >/dev/null 2>&1 & )
+( adb shell screenrecord --time-limit 60 --bit-rate 6000000 /sdcard/wm.mp4 >/dev/null 2>&1 & )
 sleep 3
 
 echo "== 2: tapping the task row opens its own box, with the delete in it"
-xy_task=$(nodexy "TaskA")
-echo "task row at $xy_task"
 taptext "TaskA" || echo "FAIL: could not tap the task row"
 sleep 4
 shot 02-widget-task-box
 dumpall
-top "task box from the widget"
 if dump_ui && grep -q 'حذف' /tmp/u.xml; then
   echo "ok: the box carries the delete"
 else
   echo "FAIL: the box has no delete"
 fi
 
-echo "== 3: «حذف» must leave the undo row on the widget"
+echo "== 3: the delete takes the task away at once, with no undo and no loading"
 adb shell logcat -c >/dev/null 2>&1
 tapfast "حذف" || echo "FAIL: no «حذف» to tap"
-sleep 4
-shot 03b-after-four-seconds
-dumpall
-found=""
-for i in $(seq 1 10); do
-  if dump_ui && grep -q 'تراجع' /tmp/u.xml; then found="$i"; break; fi
+gone=""
+for i in $(seq 1 6); do
+  if dump_ui && ! grep -q 'TaskA' /tmp/u.xml; then gone="$i"; break; fi
   sleep 1
 done
-shot 03a-undo-on-widget
-if [ -n "$found" ]; then
-  echo "ok: the undo row is drawn on the widget (seen on check $found)"
-else
-  echo "FAIL: no «تراجع» drawn on the widget"
-  dumpall
-fi
-adb shell logcat -d -s WMEMO_UNDO | tail -8
-adb shell logcat -d -s WMEMO_WIDGET | grep -E 'adapter (items|rows)=' | tail -6
-echo "-- the app's own list after the same delete"
-adb shell am start -n $PKG/.MainActivity >/dev/null 2>&1; sleep 6
+sleep 3
+shot 03a-after-delete
 dumpall
-adb shell input keyevent KEYCODE_HOME >/dev/null 2>&1; sleep 3
-if adb shell logcat -d -s WMEMO_WIDGET | grep -q 'adapter rows=[^ ]*:-3:'; then
-  echo "ok: the widget was handed the undo row"
+if [ -n "$gone" ]; then
+  echo "ok: the task is gone from the widget (check $gone)"
 else
-  echo "FAIL: the widget was never handed the undo row"
+  echo "FAIL: the task is still on the widget after the delete"
 fi
-
-echo "== 4: «تراجع» on the widget puts the task back"
-if [ -n "$found" ]; then
-  tapfast "تراجع" || echo "FAIL: could not tap «تراجع»"
-  sleep 2
-  adb shell input keyevent KEYCODE_HOME >/dev/null 2>&1; sleep 3
-fi
-shot 04b-widget-restored
-dumpall
-if dump_ui && grep -q 'TaskA' /tmp/u.xml; then
-  echo "ok: the task is back on the widget"
+if dump_ui && grep -q 'جارى التحميل'; then
+  echo "FAIL: the widget sits on the loading placeholder after the delete"
 else
-  echo "FAIL: the task did not come back to the widget"
+  echo "ok: no loading placeholder after the delete"
+fi
+if dump_ui && grep -q 'تراجع'; then
+  echo "FAIL: an undo row is still drawn after the delete"
+else
+  echo "ok: no undo row anywhere after the delete"
+fi
+if dump_ui && grep -q 'أشتري الدوا'; then
+  echo "ok: the widget still draws its other row"
+else
+  echo "FAIL: the widget lost its other row too"
 fi
 wlog
-
-echo "== stop the recording and take it out of the emulator"
-adb shell pkill -2 screenrecord >/dev/null 2>&1
 sleep 3
+adb shell pkill -2 screenrecord >/dev/null 2>&1; sleep 3
 adb pull /sdcard/wm.mp4 /tmp/wm.mp4 >/dev/null 2>&1
 ls -la /tmp/wm.mp4
+
+echo "== 4: the box's field — a number must type and erase"
+new_task "TaskB"
+adb shell input keyevent KEYCODE_HOME >/dev/null 2>&1; sleep 3
+adb shell rm -f /sdcard/wm2.mp4 >/dev/null 2>&1
+( adb shell screenrecord --time-limit 45 --bit-rate 6000000 /sdcard/wm2.mp4 >/dev/null 2>&1 & )
+sleep 3
+taptext "TaskB" || echo "FAIL: could not tap TaskB"
+sleep 4
+dumpall
+before=$(fieldtext)
+echo "field before typing: [$before]"
+adb shell input text "1" >/dev/null 2>&1; sleep 2
+if dump_ui; then typed=$(fieldtext); else typed=""; fi
+echo "field after typing 1: [$typed]"
+shot 04a-typed-one
+adb shell input keyevent 67 >/dev/null 2>&1; sleep 2
+if dump_ui; then erased=$(fieldtext); else erased=""; fi
+echo "field after backspace: [$erased]"
+shot 04b-erased-one
+if [ "$typed" = "${before}1" ] && [ "$erased" = "$before" ]; then
+  echo "ok: the digit typed and backspace erased it"
+else
+  echo "FAIL: the digit did not erase (typed=[$typed] erased=[$erased])"
+fi
+echo "-- and an Arabic letter still types and erases the same way"
+adb shell input text "س" >/dev/null 2>&1; sleep 2
+if dump_ui; then a1=$(fieldtext); else a1=""; fi
+echo "field after typing س: [$a1]"
+adb shell input keyevent 67 >/dev/null 2>&1; sleep 2
+if dump_ui; then a2=$(fieldtext); else a2=""; fi
+echo "field after backspace: [$a2]"
+shot 04c-arabic-erased
+if [ "$a2" = "$before" ]; then
+  echo "ok: the Arabic letter typed and backspace erased it"
+else
+  echo "FAIL: the Arabic letter did not erase (typed=[$a1] erased=[$a2])"
+fi
+adb shell input keyevent 4 >/dev/null 2>&1; sleep 2
+adb shell input keyevent KEYCODE_HOME >/dev/null 2>&1; sleep 2
+adb shell pkill -2 screenrecord >/dev/null 2>&1; sleep 3
+adb pull /sdcard/wm2.mp4 /tmp/wm2.mp4 >/dev/null 2>&1
+ls -la /tmp/wm2.mp4
 
 echo "== done"

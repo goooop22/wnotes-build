@@ -77,38 +77,6 @@ class Prefs(ctx: Context) {
         set(v) { sp.edit().putInt("widget_section", v.coerceIn(0, 3)).apply() }
 
     /** The task the widget just deleted, so «تراجع» can bring it back. */
-    var undoTaskId: Long
-        get() = sp.getLong("widget_undo_id", 0L)
-        set(v) { sp.edit().putLong("widget_undo_id", v).apply() }
-
-    var undoTaskTitle: String
-        get() = sp.getString("widget_undo_title", "") ?: ""
-        set(v) { sp.edit().putString("widget_undo_title", v).apply() }
-
-    var undoTaskDue: Long
-        get() = sp.getLong("widget_undo_due", 0L)
-        set(v) { sp.edit().putLong("widget_undo_due", v).apply() }
-
-    var undoTaskRepeat: String
-        get() = sp.getString("widget_undo_repeat", "none") ?: "none"
-        set(v) { sp.edit().putString("widget_undo_repeat", v).apply() }
-
-    var undoTaskCat: Long
-        get() = sp.getLong("widget_undo_cat", 0L)
-        set(v) { sp.edit().putLong("widget_undo_cat", v).apply() }
-
-    var undoTaskAlarm: Boolean
-        get() = sp.getBoolean("widget_undo_alarm", false)
-        set(v) { sp.edit().putBoolean("widget_undo_alarm", v).apply() }
-
-    var undoTaskPreMin: Int
-        get() = sp.getInt("widget_undo_pre", 0)
-        set(v) { sp.edit().putInt("widget_undo_pre", v).apply() }
-
-    var undoAt: Long
-        get() = sp.getLong("widget_undo_at", 0L)
-        set(v) { sp.edit().putLong("widget_undo_at", v).apply() }
-
     var appOrder: List<String>
         get() = (sp.getString("app_order", "") ?: "").split(",").filter { it.isNotBlank() }
         set(v) { sp.edit().putString("app_order", v.joinToString(",")).apply() }

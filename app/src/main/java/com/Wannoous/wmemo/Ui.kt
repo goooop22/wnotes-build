@@ -403,19 +403,14 @@ fun BottomSheet(
     }
 }
 
-// A delete made inside an editor is handed to the list behind it, so the same undo
-// bar offers «تراجع» there.
-object UndoBus {
-    var task by mutableStateOf<Task?>(null)
-    var stamp by mutableIntStateOf(0)
-}
-
-// How long the undo bar stays and its «تراجع» keeps working.
-// How long the undo stays tappable. Three seconds looked right on paper and was not: a
-// launcher rebuilds its widget a moment after the delete, so on a real phone the row could
-// be gone before it was ever drawn. Eight seconds leaves room for that rebuild and still
-// ends on its own.
+// How long a deleted notification stays undoable in the log. Task deletes have no undo.
 const val UndoSeconds = 8
+
+// One rule for every text field: the paragraph takes its direction from its own first strong
+// letter. Arabic types right to left, a number types left to right, and the caret sits on the
+// side the next character will land on. Forcing the whole field to RTL put the caret on the
+// wrong side of a number, so backspace looked dead.
+val fieldDirection = androidx.compose.ui.text.style.TextDirection.Content
 
 @Composable
 fun UndoBar(text: String, onUndo: () -> Unit) {
@@ -442,53 +437,11 @@ fun UndoBar(text: String, onUndo: () -> Unit) {
     }
 }
 
-// The undo as he approved it: the task's own row, its title dimmed on one side, «تراجع» in
-// the accent colour on the other, and a thin line under it that shortens with the seconds.
 @Composable
-fun UndoRow(title: String, left: Int, total: Int, onUndo: () -> Unit) {
-    val fraction = if (total <= 0) 1f else (left.toFloat() / total).coerceIn(0f, 1f)
-    Column(
-        Modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(13.dp))
-            .background(Card2)
-            .clickable { onUndo() }
-            .padding(horizontal = 14.dp, vertical = 10.dp)
-    ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(
-                title,
-                fontSize = 13.5.sp,
-                color = Grey2,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f)
-            )
-            Text(
-                s("تراجع", "Undo"),
-                fontSize = 12.5.sp,
-                fontWeight = FontWeight.Bold,
-                color = Blue,
-                modifier = Modifier.padding(start = 10.dp)
-            )
-        }
-        Spacer(Modifier.height(7.dp))
-        Box(
-            Modifier
-                .fillMaxWidth()
-                .height(2.dp)
-                .clip(RoundedCornerShape(50))
-                .background(Grey2.copy(alpha = 0.25f))
-        )
-        Box(
-            Modifier
-                .fillMaxWidth(fraction)
-                .height(2.dp)
-                .clip(RoundedCornerShape(50))
-                .background(Blue)
-        )
-    }
-}
+
+
+@Composable
+
 
 @Composable
 fun RoundIconBtn(icon: ImageVector, desc: String? = null, onClick: () -> Unit) {

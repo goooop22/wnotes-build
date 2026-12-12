@@ -213,8 +213,7 @@ fun NoteEditScreen(db: Db, id: Long, onBack: () -> Unit, onSaved: () -> Unit) {
                     value = titleV,
                     onValueChange = { titleV = it; if (it.text.isNotBlank()) titleError = false },
                     textStyle = androidx.compose.material3.LocalTextStyle.current.copy(
-                        textDirection = if (isEn()) androidx.compose.ui.text.style.TextDirection.Ltr
-                        else androidx.compose.ui.text.style.TextDirection.Rtl
+                        textDirection = fieldDirection
                     ),
                     placeholder = {
                         Text(
@@ -243,8 +242,7 @@ fun NoteEditScreen(db: Db, id: Long, onBack: () -> Unit, onSaved: () -> Unit) {
                     value = bodyV,
                     onValueChange = { bodyV = it },
                     textStyle = androidx.compose.material3.LocalTextStyle.current.copy(
-                        textDirection = if (isEn()) androidx.compose.ui.text.style.TextDirection.Ltr
-                        else androidx.compose.ui.text.style.TextDirection.Rtl
+                        textDirection = fieldDirection
                     ),
                     placeholder = { Text(s("اكتب هنا...", "Write here..."), color = Grey2, fontSize = 14.sp) },
                     shape = RoundedCornerShape(16.dp),

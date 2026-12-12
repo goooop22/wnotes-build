@@ -50,24 +50,6 @@ class EditSheetActivity : ComponentActivity() {
         // super first, always: returning before it is what crashed the app when the widget's
         // «إضافة» or undo row was tapped (SuperNotCalledException).
         super.onCreate(savedInstanceState)
-        // The widget's undo row: put the task he just deleted back and close.
-        if (intent?.getBooleanExtra("undo", false) == true) {
-            val id = Undo.id(this)
-            val title = Undo.title(this)
-            if (id != 0L && title.isNotEmpty()) {
-                val back = Db(this).saveTask(
-                    Task(title = title, dueAt = Undo.due(this))
-                )
-                Db(this).task(back)?.let { Alarms.schedule(this, it) }
-            }
-            Undo.clear(this)
-            // Rows only: a full rebuild makes the launcher drop its adapter and sit on
-            // «جارى التحميل...» for a few seconds, right where the task should reappear.
-            WidgetProvider.rowsChanged(this)
-            WidgetProvider.pulseUndo(this)
-            finish()
-            return
-        }
         // The widget's «إضافة» row comes through the same template as a task row: it is the add
         // flow, not an editor.
         if (intent?.getBooleanExtra("add", false) == true) {
@@ -119,8 +101,6 @@ private fun EditSheet(taskId: Long, isNote: Boolean, seedTitle: String?, onClose
         )
     }
     val text = textV.text
-    var gone by remember { mutableStateOf(false) }
-    var left by remember { mutableStateOf(UndoSeconds) }
     val focus = remember { FocusRequester() }
     val blank = text.trim().isEmpty()
     val card = Card
@@ -143,60 +123,16 @@ private fun EditSheet(taskId: Long, isNote: Boolean, seedTitle: String?, onClose
     }
 
     fun del() {
+        // Gone for good, at once: no undo card, no countdown, nothing left over the screen.
         if (isNote) {
             prefs.pinnedNote = ""
             WidgetProvider.refreshAll(ctx)
-            left = UndoSeconds
-            gone = true
         } else {
-            // The sheet closes and the task's own row carries the undo: no card left over the
-            // screen.
-            val o = original
-            android.util.Log.i(
-                "WMEMO_UNDO",
-                "del taskId=" + taskId + " original=" + (o != null) + " isNote=" + isNote
-            )
             db.deleteTask(taskId)
             Alarms.cancel(ctx, taskId)
-            if (o != null) Undo.put(ctx, o)
-            android.util.Log.i(
-                "WMEMO_UNDO",
-                "after put undoId=" + Undo.id(ctx) + " left=" + Undo.secondsLeft(ctx) +
-                    " title=" + Undo.title(ctx)
-            )
-            // Rows only. A full redraw here was the wrong fix: it rebuilds the RemoteViews,
-            // the launcher drops the bound adapter, sits on «جارى التحميل...» for seconds, and
-            // the undo row's window was gone before it drew. The list is already bound at this
-            // point, so asking it for rows shows the undo row straight away.
+            // Rows only. A full redraw rebuilds the RemoteViews, the launcher drops the bound
+            // adapter and sits on «جارى التحميل...» right where the row should disappear.
             WidgetProvider.rowsChanged(ctx)
-            WidgetProvider.pulseUndo(ctx)
-            onClose()
-        }
-    }
-
-    fun undo() {
-        if (isNote) {
-            prefs.pinnedNote = text.trim()
-        } else {
-            original?.let { o ->
-                db.restoreTask(o)
-                Alarms.schedule(ctx, o)
-            }
-        }
-        WidgetProvider.refreshAll(ctx)
-        gone = false
-    }
-
-    // The same three seconds he asked for everywhere else: the box goes away on its own,
-    // and «تراجع» puts the item back while it is still up.
-    LaunchedEffect(gone) {
-        if (!gone) return@LaunchedEffect
-        var n = UndoSeconds
-        left = n
-        while (n > 0) {
-            delay(1000)
-            n -= 1
-            left = n
         }
         onClose()
     }
@@ -239,33 +175,8 @@ private fun EditSheet(taskId: Long, isNote: Boolean, seedTitle: String?, onClose
                     ) { }
                     .padding(horizontal = pad, vertical = pad)
             ) {
-                if (gone) {
-                    Row(
-                        Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Text(
-                            if (isNote) s("تم مسح الملاحظة", "Note cleared") else s("تم حذف المهمة", "Task deleted"),
-                            fontSize = fSmall,
-                            fontWeight = FontWeight.SemiBold,
-                            color = grey
-                        )
-                        Spacer(Modifier.weight(1f))
-                        Box(
-                            Modifier
-                                .clip(RoundedCornerShape(50))
-                                .clickable { undo() }
-                                .padding(horizontal = pad * 0.5f, vertical = pad * 0.35f)
-                        ) {
-                            Text(
-                                s("تراجع", "Undo"),
-                                fontSize = fSmall,
-                                fontWeight = FontWeight.Bold,
-                                color = Blue
-                            )
-                        }
-                    }
-                } else {
+                // The card is the editor and nothing else.
+                run {
                     OutlinedTextField(
                         value = textV,
                         onValueChange = { textV = it },
@@ -275,8 +186,7 @@ private fun EditSheet(taskId: Long, isNote: Boolean, seedTitle: String?, onClose
                         textStyle = LocalTextStyle.current.copy(
                             fontSize = fField,
                             color = ink,
-                            textDirection = if (isEn()) androidx.compose.ui.text.style.TextDirection.Ltr
-                            else androidx.compose.ui.text.style.TextDirection.Rtl
+                            textDirection = fieldDirection
                         ),
                         modifier = Modifier
                             .fillMaxWidth()

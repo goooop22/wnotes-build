@@ -62,54 +62,17 @@ class WidgetProvider : AppWidgetProvider() {
                 return
             }
             ACTION_DELETE -> {
-                // Deleting from the widget keeps the task's own fields so «تراجع» can
-                // put it back exactly as it was, without opening the app.
+                // Deleted at once and for good: nothing is kept to put back.
                 val tid = intent.getLongExtra("task", 0L)
-                val db = Db(context)
-                val t = db.task(tid)
-                if (t != null) {
-                    val p = Prefs(context)
-                    p.undoTaskId = t.id
-                    p.undoTaskTitle = t.title
-                    p.undoTaskDue = t.dueAt
-                    p.undoTaskRepeat = t.repeat
-                    p.undoTaskCat = t.catId
-                    p.undoTaskAlarm = t.alarm
-                    p.undoTaskPreMin = t.preMin
-                    p.undoAt = System.currentTimeMillis()
-                    db.deleteTask(t.id)
-                    // A deleted task must not remind him afterwards.
-                    Alarms.cancel(context, t.id)
-                }
+                Db(context).deleteTask(tid)
+                // A deleted task must not remind him afterwards.
+                Alarms.cancel(context, tid)
                 refreshAll(context)
                 return
             }
             ACTION_NOTE_DEL -> {
                 // The note is cleared from the widget itself, with no app screen involved.
                 Prefs(context).pinnedNote = ""
-                refreshAll(context)
-                return
-            }
-            ACTION_UNDO -> {
-                val p = Prefs(context)
-                if (p.undoTaskId != 0L && System.currentTimeMillis() - p.undoAt < UNDO_WINDOW) {
-                    val back = Task(
-                        id = p.undoTaskId,
-                        title = p.undoTaskTitle,
-                        dueAt = p.undoTaskDue,
-                        repeat = p.undoTaskRepeat,
-                        catId = p.undoTaskCat,
-                        preMin = p.undoTaskPreMin,
-                        alarm = p.undoTaskAlarm
-                    )
-                    Db(context).restoreTask(back)
-                    // Put the reminder back too, otherwise «تراجع» returns a task that
-                    // never reminds him again.
-                    if (back.alarm) Alarms.schedule(context, back)
-                }
-                p.undoTaskId = 0L
-                p.undoTaskTitle = ""
-                p.undoAt = 0L
                 refreshAll(context)
                 return
             }
@@ -124,10 +87,8 @@ class WidgetProvider : AppWidgetProvider() {
         const val ACTION_SECTION = "com.Wannoous.wmemo.WIDGET_SECTION"
         const val ACTION_NEXT = "com.Wannoous.wmemo.WIDGET_NEXT"
         const val ACTION_DELETE = "com.Wannoous.wmemo.WIDGET_DELETE"
-        const val ACTION_UNDO = "com.Wannoous.wmemo.WIDGET_UNDO"
         const val ACTION_NOTE_DEL = "com.Wannoous.wmemo.WIDGET_NOTE_DEL"
         // How long «تراجع» stays available in the widget.
-        const val UNDO_WINDOW = 15000L
 
         // The widget's own words follow the app's language setting, never the locale of
         // whatever context happens to render it (the launcher's, in the real world).
@@ -718,29 +679,6 @@ class WidgetProvider : AppWidgetProvider() {
             }
         }
 
-        // The undo row's thin line shortens once a second, so the widget is redrawn a few
-        // times while the window is open and once more when it closes.
-        fun pulseUndo(ctx: Context) {
-            // The rows are asked for again, never re-bound: replacing the whole RemoteViews
-            // makes the launcher drop its adapter and sit on «جارى التحميل...».
-            try {
-                val h = android.os.Handler(android.os.Looper.getMainLooper())
-                for (i in 1..(UndoSeconds + 1)) {
-                    h.postDelayed({
-                        try {
-                            val mgr = AppWidgetManager.getInstance(ctx)
-                            val cn = ComponentName(ctx, WidgetProvider::class.java)
-                            for (id in mgr.getAppWidgetIds(cn)) {
-                                mgr.notifyAppWidgetViewDataChanged(id, R.id.wd_list)
-                            }
-                        } catch (e: Exception) {
-                        }
-                    }, i * 1000L)
-                }
-            } catch (e: Exception) {
-            }
-        }
-
         fun refreshAll(ctx: Context) {
             try {
                 val mgr = AppWidgetManager.getInstance(ctx)
@@ -830,14 +768,11 @@ class WidgetProvider : AppWidgetProvider() {
             rv.setInt(R.id.wcount, "setBackgroundColor", if (dark) 0xFF1B2440.toInt() else 0xFFE8EDFD.toInt())
             rv.setTextColor(R.id.wcount, accent)
             rv.setTextColor(R.id.wadd, accent)
-            rv.setTextColor(R.id.wundobtn, accent)
             rv.setTextColor(R.id.wdate, inkMain)
             val big = (hDp / 9 + 8).coerceIn(12, 22).toFloat()
             rv.setTextViewTextSize(R.id.wdate, android.util.TypedValue.COMPLEX_UNIT_SP, big)
             rv.setTextViewTextSize(R.id.wtitle, android.util.TypedValue.COMPLEX_UNIT_SP, big - 1f)
             rv.setTextViewTextSize(R.id.wcount, android.util.TypedValue.COMPLEX_UNIT_SP, big - 2f)
-
-            val undoLive = prefs.undoTaskId != 0L && now - prefs.undoAt < UNDO_WINDOW
 
             // Every string the widget draws is set here, in the theme's own ink, so nothing
             // can come out dark-on-dark at a size that skips the header branch.
@@ -982,24 +917,8 @@ class WidgetProvider : AppWidgetProvider() {
                 )
             }
 
-            if (undoLive) {
-                rv.setViewVisibility(R.id.wundo, View.VISIBLE)
-                rv.setTextViewText(
-                    R.id.wundotext,
-                    w(ctx, "تم حذف «", "Deleted «") + prefs.undoTaskTitle + "»"
-                )
-                val ui = Intent(ctx, WidgetProvider::class.java)
-                ui.action = ACTION_UNDO
-                rv.setOnClickPendingIntent(
-                    R.id.wundobtn,
-                    PendingIntent.getBroadcast(
-                        ctx, 4100, ui,
-                        PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-                    )
-                )
-            } else {
-                rv.setViewVisibility(R.id.wundo, View.GONE)
-            }
+            // No undo bar exists any more: the strip stays out of the layout.
+            rv.setViewVisibility(R.id.wundo, View.GONE)
 
             val rowIds = intArrayOf(R.id.wrow1, R.id.wrow2, R.id.wrow3, R.id.wrow4)
             val circIds = intArrayOf(R.id.wc1, R.id.wc2, R.id.wc3, R.id.wc4)

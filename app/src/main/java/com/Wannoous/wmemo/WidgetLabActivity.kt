@@ -87,7 +87,6 @@ class WidgetLabActivity : Activity() {
         bar.orientation = LinearLayout.HORIZONTAL
         bar.addView(btn("التالي") { send(WidgetProvider.ACTION_NEXT, 0L) })
         bar.addView(btn("حذف") { send(WidgetProvider.ACTION_DELETE, firstTaskId()) })
-        bar.addView(btn("تراجع") { send(WidgetProvider.ACTION_UNDO, 0L) })
         bar.addView(btn("تثبيت") { pinNewest() })
         bar.addView(btn("إلغاء التثبيت") { unpinNewest() })
         if (!wideOnly) {
