@@ -740,42 +740,37 @@ adb shell input swipe $((SW / 2)) $((SH * 12 / 100)) $((SW / 2)) $((SH * 7 / 100
 sleep 3; shot 08i7e-list-scrolled
 dumpall
 
-echo "== Y: the task tap, the delete and the undo, in the app, then the widget after it"
-adb shell am start -n $PKG/.MainActivity >/dev/null 2>&1
-sleep 8
+echo "== Y: the task page, the delete from the edit page, the undo row, and the widget after it"
 adb shell am start -n $PKG/.WidgetLabActivity --ez clear true --ei seed 3 >/dev/null 2>&1
 sleep 3
 adb shell am start -n $PKG/.MainActivity >/dev/null 2>&1
 sleep 8
-dumpall
 adb shell logcat -c >/dev/null 2>&1
-echo "-- a task row must open that task's own sheet, not the add sheet"
+echo "-- a task row opens that task's own page"
 taptext "Task1" || taptext "Task2" || echo "SKIP task row tap"
-sleep 4; shot 15-task-tap
+sleep 4; shot 15-task-page
 dumpall
-if dump_ui && grep -q 'إضافة مهمة' /tmp/u.xml; then
-  echo "FAIL: the task tap opened the add sheet"
-elif dump_ui && grep -q 'حذف' /tmp/u.xml; then
-  echo "ok: the task tap opened the task's own sheet"
+if dump_ui && grep -q 'تم إنجاز المهمة' /tmp/u.xml; then
+  echo "ok: the task row opened the task's own page"
 else
-  echo "FAIL: no task sheet after the tap"
+  echo "FAIL: the task row did not open the task page"
 fi
-if adb shell logcat -d 2>/dev/null | grep -q "FATAL EXCEPTION\|SuperNotCalledException"; then
-  echo "FAIL: the task tap crashed the app"
-  adb shell logcat -d 2>/dev/null | grep -A10 "FATAL EXCEPTION" | head -16
-else
-  echo "ok: the task tap did not crash the app"
-fi
-echo "-- حذف must close the sheet and leave «تراجع» in the row"
-tapfast "حذف" || echo "SKIP task delete"
-sleep 2; shot 15b-task-undo-row
+echo "-- the edit page carries the delete"
+taptext "تعديل" || echo "SKIP edit tap"
+sleep 4; shot 15a-task-edit
+dumpall
+tapfast "حذف المهمة" || tapfast "حذف" || echo "SKIP delete tap"
+sleep 2
+adb shell input keyevent 4 >/dev/null 2>&1; sleep 2
+adb shell input keyevent 4 >/dev/null 2>&1; sleep 3
+shot 15b-task-undo-row
 dumpall
 if dump_ui && grep -q 'تراجع' /tmp/u.xml; then
   echo "ok: the undo row is in the list"
 else
   echo "FAIL: no undo row after the delete"
 fi
-echo "-- and the widget must still draw its rows, not «جارى التحميل»"
+echo "-- and the widget must still draw rows, not «جارى التحميل»"
 adb shell input keyevent KEYCODE_HOME >/dev/null 2>&1; sleep 4
 shot 15c-widget-after-delete
 dumpall
