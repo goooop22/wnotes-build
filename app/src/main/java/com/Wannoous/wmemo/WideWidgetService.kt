@@ -55,9 +55,8 @@ class WideWidgetService : RemoteViewsService() {
                 // The list ends with as many accent «إضافة» rows as it takes to fill the two
                 // visible slots and leave one below: two when there is nothing or one task,
                 // one once two tasks are showing.
-                val tasks = out.size
-                val adds = if (tasks >= 2) 1 else 2
-                for (i in 1..adds) out.add(WItem(s("إضافة", "Add"), -2L, 0L))
+                val addCount = if (out.size >= 2) 1 else 2
+                for (i in 1..addCount) out.add(WItem(s("إضافة", "Add"), -2L, 0L))
                 if (start > 0) ArrayList(out.drop(start)) else out
             } catch (e: Exception) {
                 android.util.Log.i("WMEMO_WIDGET", "adapter failed: " + e)
