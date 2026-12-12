@@ -222,8 +222,8 @@ private fun EditSheet(taskId: Long, isNote: Boolean, seedTitle: String?, onClose
                         textStyle = LocalTextStyle.current.copy(
                             fontSize = fField,
                             color = ink,
-                            textDirection = if (isEn()) androidx.compose.ui.text.TextDirection.Ltr
-                            else androidx.compose.ui.text.TextDirection.Rtl
+                            textDirection = if (isEn()) androidx.compose.ui.text.style.TextDirection.Ltr
+                            else androidx.compose.ui.text.style.TextDirection.Rtl
                         ),
                         modifier = Modifier
                             .fillMaxWidth()

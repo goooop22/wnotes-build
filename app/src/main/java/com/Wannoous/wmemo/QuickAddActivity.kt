@@ -136,8 +136,8 @@ private fun QuickAddCard(dayOffset: Int = 0, onClose: () -> Unit) {
                 value = titleV,
                 onValueChange = { titleV = it; if (it.text.isNotBlank()) err = false },
                 textStyle = androidx.compose.material3.LocalTextStyle.current.copy(
-                    textDirection = if (isEn()) androidx.compose.ui.text.TextDirection.Ltr
-                        else androidx.compose.ui.text.TextDirection.Rtl
+                    textDirection = if (isEn()) androidx.compose.ui.text.style.TextDirection.Ltr
+                        else androidx.compose.ui.text.style.TextDirection.Rtl
                 ),
                 placeholder = { Text(s("عنوان المهمة", "Task title"), fontSize = 14.sp, color = grey) },
                 singleLine = true,

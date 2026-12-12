@@ -587,8 +587,8 @@ fun CatsScreen(db: Db, onBack: () -> Unit, onChange: () -> Unit) {
                         value = nameV,
                         onValueChange = { nameV = it },
                         textStyle = androidx.compose.material3.LocalTextStyle.current.copy(
-                            textDirection = if (isEn()) androidx.compose.ui.text.TextDirection.Ltr
-                            else androidx.compose.ui.text.TextDirection.Rtl
+                            textDirection = if (isEn()) androidx.compose.ui.text.style.TextDirection.Ltr
+                            else androidx.compose.ui.text.style.TextDirection.Rtl
                         ),
                         placeholder = { Text(s("اسم التصنيف", "Category name"), fontSize = 13.sp, color = Grey2) },
                         singleLine = true,
