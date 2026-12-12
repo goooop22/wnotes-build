@@ -739,3 +739,59 @@ echo "-- one continuous scroll, every row the same height"
 adb shell input swipe $((SW / 2)) $((SH * 12 / 100)) $((SW / 2)) $((SH * 7 / 100)) 500
 sleep 3; shot 08i7e-list-scrolled
 dumpall
+
+echo "== Y: the task tap, the delete and the undo, in the app, then the widget after it"
+adb shell am start -n $PKG/.MainActivity >/dev/null 2>&1
+sleep 8
+adb shell am start -n $PKG/.WidgetLabActivity --ez clear true --ei seed 3 >/dev/null 2>&1
+sleep 3
+adb shell am start -n $PKG/.MainActivity >/dev/null 2>&1
+sleep 8
+dumpall
+adb shell logcat -c >/dev/null 2>&1
+echo "-- a task row must open that task's own sheet, not the add sheet"
+taptext "Task1" || taptext "Task2" || echo "SKIP task row tap"
+sleep 4; shot 15-task-tap
+dumpall
+if dump_ui && grep -q 'إضافة مهمة' /tmp/u.xml; then
+  echo "FAIL: the task tap opened the add sheet"
+elif dump_ui && grep -q 'حذف' /tmp/u.xml; then
+  echo "ok: the task tap opened the task's own sheet"
+else
+  echo "FAIL: no task sheet after the tap"
+fi
+if adb shell logcat -d 2>/dev/null | grep -q "FATAL EXCEPTION\|SuperNotCalledException"; then
+  echo "FAIL: the task tap crashed the app"
+  adb shell logcat -d 2>/dev/null | grep -A10 "FATAL EXCEPTION" | head -16
+else
+  echo "ok: the task tap did not crash the app"
+fi
+echo "-- حذف must close the sheet and leave «تراجع» in the row"
+tapfast "حذف" || echo "SKIP task delete"
+sleep 2; shot 15b-task-undo-row
+dumpall
+if dump_ui && grep -q 'تراجع' /tmp/u.xml; then
+  echo "ok: the undo row is in the list"
+else
+  echo "FAIL: no undo row after the delete"
+fi
+echo "-- and the widget must still draw its rows, not «جارى التحميل»"
+adb shell input keyevent KEYCODE_HOME >/dev/null 2>&1; sleep 4
+shot 15c-widget-after-delete
+dumpall
+if dump_ui && grep -q 'جارى التحميل' /tmp/u.xml; then
+  echo "FAIL: the widget sits on the loading placeholder after a delete"
+else
+  echo "ok: the widget drew rows after the delete"
+fi
+echo "-- tapping «تراجع» puts the task back"
+adb shell am start -n $PKG/.MainActivity >/dev/null 2>&1
+sleep 6
+taptext "تراجع" || echo "SKIP undo tap"
+sleep 3; shot 15d-task-restored
+dumpall
+if dump_ui && grep -q 'Task1\|Task2\|Task3' /tmp/u.xml; then
+  echo "ok: the task is back in the list"
+else
+  echo "FAIL: the task did not come back"
+fi
