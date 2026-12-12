@@ -871,7 +871,7 @@ class WidgetProvider : AppWidgetProvider() {
             // An empty section says so, so the widget never looks broken.
             rv.setViewVisibility(
                 R.id.wempty,
-                if (rows > 0 && shown.isEmpty() && !undoLive) View.VISIBLE else View.GONE
+                if (rows > 0 && shown.isEmpty()) View.VISIBLE else View.GONE
             )
 
             val openIntent = Intent(ctx, MainActivity::class.java)
@@ -926,9 +926,7 @@ class WidgetProvider : AppWidgetProvider() {
             val timeIds = intArrayOf(R.id.wtime1, R.id.wtime2, R.id.wtime3, R.id.wtime4)
             val delIds = intArrayOf(R.id.wdel1, R.id.wdel2, R.id.wdel3, R.id.wdel4)
             for (i in 0 until 4) {
-                // While «تراجع» is on screen it takes the place of the rows.
-                // While «تراجع» is up it takes the place of the rows, the way his video does it.
-                if (i < shown.size && i < rows && !undoLive) {
+                if (i < shown.size && i < rows) {
                     val t = shown[i]
                     rv.setViewVisibility(rowIds[i], View.VISIBLE)
                     rv.setTextViewText(txtIds[i], t.title)
