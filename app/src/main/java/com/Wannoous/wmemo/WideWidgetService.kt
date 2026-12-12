@@ -13,12 +13,18 @@ import java.util.Calendar
 // fixed at the bottom outside this list.
 class WideWidgetService : RemoteViewsService() {
     override fun onGetViewFactory(intent: Intent): RemoteViewsFactory =
-        Factory(applicationContext, intent.getIntExtra("hdp", 0), intent.getIntExtra("start", 0))
+        Factory(
+            applicationContext,
+            intent.getIntExtra("hdp", 0),
+            intent.getIntExtra("start", 0),
+            intent.getIntExtra("chipH", 30)
+        )
 
     class Factory(
         private val ctx: Context,
         private val panelH: Int,
-        private val start: Int
+        private val start: Int,
+        private val chipH: Int
     ) : RemoteViewsFactory {
         private var items: List<WItem> = emptyList()
 
@@ -66,7 +72,11 @@ class WideWidgetService : RemoteViewsService() {
             fill.putExtra("title", item.title)
             rv.setOnClickFillInIntent(R.id.wrow, fill)
             rv.setOnClickFillInIntent(R.id.wrow_dot, fill)
-            // Each task is its own chip of a fixed height, so a chip never stretches.
+            // Each task is its own chip of a fixed height, so a chip never stretches. The
+            // height comes from the panel, so the list row and the boxes above it match.
+            rv.setViewLayoutHeight(
+                R.id.wrowchip, chipH.toFloat(), android.util.TypedValue.COMPLEX_UNIT_DIP
+            )
             rv.setInt(R.id.wrowchip, "setBackgroundResource", WidgetProvider.chipRes(Prefs(ctx).themeMode))
             return rv
         }

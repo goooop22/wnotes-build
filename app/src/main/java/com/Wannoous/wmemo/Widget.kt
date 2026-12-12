@@ -419,12 +419,11 @@ class WidgetProvider : AppWidgetProvider() {
                     PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
                 )
             )
-            // A short card shrinks itself instead of refusing the size: the boxes, the gap and
-            // the padding all come down together so one whole box still fits, nothing clipped.
+            // The box heights and gaps live in the layout, never in setViewLayoutHeight: that
+            // call replaces the row's layout params and throws its margins away, which left the
+            // two boxes touching. A short card only tightens the card's own padding.
             val tight = hDp in 1..95
             val d = ctx.resources.displayMetrics.density
-            val btnH = if (tight) 22f else 32f
-            val chipH = if (tight) 24f else 32f
             val padTop = if (tight) 2f else 6f
             val padBottom = if (tight) 2f else 4f
             if (android.os.Build.VERSION.SDK_INT >= 31) {
@@ -434,13 +433,6 @@ class WidgetProvider : AppWidgetProvider() {
                         (14 * d).toInt(), (padTop * d).toInt(),
                         (14 * d).toInt(), (padBottom * d).toInt()
                     )
-                    for (id in intArrayOf(
-                        R.id.wd_r1, R.id.wd_r2, R.id.wd_r3, R.id.wd_r4, R.id.wd_r5, R.id.wd_r6
-                    )) {
-                        rv.setViewLayoutHeight(
-                            id, chipH, android.util.TypedValue.COMPLEX_UNIT_DIP
-                        )
-                    }
                 } catch (e: Exception) {
                 }
             }
@@ -522,13 +514,14 @@ class WidgetProvider : AppWidgetProvider() {
                     rv.setViewVisibility(R.id.wd_fallback, View.GONE)
                     rv.setViewVisibility(R.id.wd_list, View.VISIBLE)
                     rv.setViewLayoutHeight(
-                        R.id.wd_list, 38f, android.util.TypedValue.COMPLEX_UNIT_DIP
+                        R.id.wd_list, 34f, android.util.TypedValue.COMPLEX_UNIT_DIP
                     )
                     rv.setRemoteAdapter(
                         R.id.wd_list,
                         Intent(ctx, WideWidgetService::class.java)
                             .putExtra("hdp", hDp)
                             .putExtra("start", overflowFrom)
+                            .putExtra("chipH", if (tight) 26 else 30)
                     )
                     rv.setPendingIntentTemplate(
                         R.id.wd_list,
