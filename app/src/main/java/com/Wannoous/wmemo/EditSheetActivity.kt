@@ -47,8 +47,9 @@ import kotlinx.coroutines.delay
 // so the launcher stays behind it and no app screen opens underneath.
 class EditSheetActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
-        // The widget's «إضافة» row comes through the same template as a task row: it is the add
-        // flow, not an editor.
+        // super first, always: returning before it is what crashed the app when the widget's
+        // «إضافة» or undo row was tapped (SuperNotCalledException).
+        super.onCreate(savedInstanceState)
         // The widget's undo row: put the task he just deleted back and close.
         if (intent?.getBooleanExtra("undo", false) == true) {
             val id = Undo.id(this)
@@ -64,6 +65,8 @@ class EditSheetActivity : ComponentActivity() {
             finish()
             return
         }
+        // The widget's «إضافة» row comes through the same template as a task row: it is the add
+        // flow, not an editor.
         if (intent?.getBooleanExtra("add", false) == true) {
             startActivity(
                 android.content.Intent(this, QuickAddActivity::class.java).apply {

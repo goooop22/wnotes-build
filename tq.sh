@@ -712,10 +712,17 @@ lab() { adb shell am start -n $PKG/.WidgetLabActivity --ez wideonly true >/dev/n
 adb shell am start -n $PKG/.WidgetLabActivity --ez clear true >/dev/null 2>&1
 sleep 3; lab; shot 08i7a-list-empty
 dumpall
+adb shell logcat -c >/dev/null 2>&1
 echo "-- tapping the «إضافة» row must open the add-task card"
 taptext "إضافة" || echo "SKIP add row tap"
 sleep 4; shot 08i7a2-list-add-tap
 dumpall
+if adb shell logcat -d 2>/dev/null | grep -q "FATAL EXCEPTION\|SuperNotCalledException"; then
+  echo "FAIL: tapping the widget crashed the app"
+  adb shell logcat -d 2>/dev/null | grep -A12 "FATAL EXCEPTION" | head -20
+else
+  echo "ok: the widget tap did not crash the app"
+fi
 adb shell input keyevent 4 >/dev/null 2>&1; sleep 2
 adb shell am start -n $PKG/.WidgetLabActivity --ez clear true --ei seed 1 >/dev/null 2>&1
 sleep 3; lab; shot 08i7b-list-one
