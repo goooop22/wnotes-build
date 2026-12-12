@@ -99,10 +99,33 @@ tapfind() { # tapfind <text> [scrolls] — find the text, scrolling down between
 
 wlog() { adb shell logcat -d -s WMEMO_WIDGET | grep -E 'adapter (items|rows)=' | tail -6; }
 
-new_task() { # new_task <title> — write a task the way he writes one, and prove it landed
-  adb shell am start -n $PKG/.QuickAddActivity --ei day 0 --es auto_title "$1" >/dev/null 2>&1
+new_task() { # new_task <title> — write a task, then prove it is in the list
+  local title="$1"
+  # The quick-add screen is not exported, so the shell can only open it as root; without
+  # that the start was silently refused and the tour had nothing to delete.
+  adb root >/dev/null 2>&1; adb wait-for-device; sleep 2
+  adb shell am start -n $PKG/.QuickAddActivity --ei day 0 --es auto_title "$title"
   sleep 5
+  adb unroot >/dev/null 2>&1; adb wait-for-device; sleep 2
+  adb shell input keyevent 4 >/dev/null 2>&1; sleep 1
+  adb shell am start -n $PKG/.MainActivity >/dev/null 2>&1; sleep 6
+  if dump_ui && grep -q "$title" /tmp/u.xml; then
+    echo "ok: task [$title] is in the list"
+    return 0
+  fi
+  echo "the quick add left nothing, writing it through the screen"
+  t $((SW * 22 / 100)) $((SH * 84 / 100)); sleep 4
+  adb shell input text "$title" >/dev/null 2>&1; sleep 1
+  tapfind "حفظ" 0 || t $((SW * 13 / 100)) $((SH * 8 / 100)); sleep 4
   adb shell input keyevent 4 >/dev/null 2>&1; sleep 2
+  adb shell am start -n $PKG/.MainActivity >/dev/null 2>&1; sleep 6
+  if dump_ui && grep -q "$title" /tmp/u.xml; then
+    echo "ok: task [$title] is in the list"
+    return 0
+  fi
+  echo "FAIL: the task [$title] never landed in the list"
+  dumpall
+  return 1
 }
 
 place_widget() { # put the widget on the home screen through the app's own row, then prove it
@@ -164,15 +187,7 @@ echo "screen $SW x $SH"
 GEARX=$((SW * 6 / 100))
 
 echo "== a task due today, written the way he writes one"
-new_task "TaskA"
-adb shell am start -n $PKG/.MainActivity >/dev/null 2>&1; sleep 7
-if dump_ui && grep -q 'TaskA' /tmp/u.xml; then
-  echo "ok: the task is in the app's list"
-else
-  echo "FAIL: no task in the app's list to delete"
-  dumpall
-  exit 1
-fi
+new_task "TaskA" || exit 1
 
 echo "== 1: the widget on the home screen, with the task in it"
 place_widget || exit 1
@@ -252,7 +267,7 @@ adb pull /sdcard/wm.mp4 /tmp/wm.mp4 >/dev/null 2>&1
 ls -la /tmp/wm.mp4
 
 echo "== 4: the box's field — Arabic text, then a number typed and erased for real"
-new_task "مراجعة الفواتير"
+new_task "مراجعة الفواتير" || exit 1
 adb shell input keyevent KEYCODE_HOME >/dev/null 2>&1; sleep 3
 adb shell rm -f /sdcard/wm2.mp4 >/dev/null 2>&1
 ( adb shell screenrecord --time-limit 50 --bit-rate 6000000 /sdcard/wm2.mp4 >/dev/null 2>&1 & )
