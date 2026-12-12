@@ -5,7 +5,7 @@
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/wdroot"
     android:layout_width="match_parent"
-    android:layout_height="wrap_content"
+    android:layout_height="match_parent"
     android:orientation="vertical"
     android:background="@drawable/widget_wide_bg"
     android:layoutDirection="rtl"
@@ -18,7 +18,8 @@
     <LinearLayout
         android:id="@+id/wd_r1"
         android:layout_width="match_parent"
-        android:layout_height="32dp"
+        android:layout_height="0dp"
+        android:layout_weight="1"
         android:orientation="horizontal"
         android:layoutDirection="rtl"
         android:gravity="center_vertical"
@@ -70,7 +71,8 @@
     <ListView
         android:id="@+id/wd_list"
         android:layout_width="match_parent"
-        android:layout_height="34dp"
+        android:layout_height="0dp"
+        android:layout_weight="1"
         android:divider="@null"
         android:dividerHeight="0dp"
         android:scrollbars="none"
@@ -79,7 +81,8 @@
     <LinearLayout
         android:id="@+id/wd_r2"
         android:layout_width="match_parent"
-        android:layout_height="32dp"
+        android:layout_height="0dp"
+        android:layout_weight="1"
         android:orientation="horizontal"
         android:layoutDirection="rtl"
         android:gravity="center_vertical"
@@ -128,7 +131,8 @@
     <LinearLayout
         android:id="@+id/wd_r3"
         android:layout_width="match_parent"
-        android:layout_height="32dp"
+        android:layout_height="0dp"
+        android:layout_weight="1"
         android:orientation="horizontal"
         android:layoutDirection="rtl"
         android:gravity="center_vertical"
@@ -177,7 +181,8 @@
     <LinearLayout
         android:id="@+id/wd_r4"
         android:layout_width="match_parent"
-        android:layout_height="32dp"
+        android:layout_height="0dp"
+        android:layout_weight="1"
         android:orientation="horizontal"
         android:layoutDirection="rtl"
         android:gravity="center_vertical"
@@ -226,7 +231,8 @@
     <LinearLayout
         android:id="@+id/wd_r5"
         android:layout_width="match_parent"
-        android:layout_height="32dp"
+        android:layout_height="0dp"
+        android:layout_weight="1"
         android:orientation="horizontal"
         android:layoutDirection="rtl"
         android:gravity="center_vertical"
@@ -275,7 +281,8 @@
     <LinearLayout
         android:id="@+id/wd_r6"
         android:layout_width="match_parent"
-        android:layout_height="32dp"
+        android:layout_height="0dp"
+        android:layout_weight="1"
         android:orientation="horizontal"
         android:layoutDirection="rtl"
         android:gravity="center_vertical"

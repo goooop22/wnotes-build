@@ -497,6 +497,10 @@ class WidgetProvider : AppWidgetProvider() {
                     )
                 )
             }
+            // Every row takes an equal share of the card, so the list chip is sized from the
+            // share instead of a fixed height: whatever height the launcher gives, nothing clips.
+            val shares = (if (overflowFrom >= 0) overflowFrom + 1 else slots).coerceAtLeast(1)
+            val listChip = (((hDp - 10) / shares) - 6).coerceIn(18, 30)
             val plain = if (overflowFrom >= 0) items.take(overflowFrom) else items
             for (i in rowIds.indices) {
                 if (i >= slots) {
@@ -513,15 +517,12 @@ class WidgetProvider : AppWidgetProvider() {
                 try {
                     rv.setViewVisibility(R.id.wd_fallback, View.GONE)
                     rv.setViewVisibility(R.id.wd_list, View.VISIBLE)
-                    rv.setViewLayoutHeight(
-                        R.id.wd_list, 34f, android.util.TypedValue.COMPLEX_UNIT_DIP
-                    )
                     rv.setRemoteAdapter(
                         R.id.wd_list,
                         Intent(ctx, WideWidgetService::class.java)
                             .putExtra("hdp", hDp)
                             .putExtra("start", overflowFrom)
-                            .putExtra("chipH", if (tight) 26 else 30)
+                            .putExtra("chipH", listChip)
                     )
                     rv.setPendingIntentTemplate(
                         R.id.wd_list,

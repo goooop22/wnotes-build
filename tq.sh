@@ -319,6 +319,10 @@ if dump_ui && grep -q 'Task' /tmp/u.xml; then
 else
   echo "FAIL: no plain chip text in the panel"
 fi
+echo "-- the panel at the two heights his launcher actually gives it: 124dp and 87dp"
+adb shell am start -n $PKG/.WidgetLabActivity --ez wideonly true >/dev/null 2>&1
+sleep 7; shot 08i6-lab-sizes
+dumpall
 echo "-- a long Arabic title must show whole in its box, never as a cut-off fragment"
 adb shell am start -n $PKG/.QuickAddActivity --es auto_title "مراجعة الفواتير الشهرية مع المحاسب" >/dev/null 2>&1
 sleep 5
