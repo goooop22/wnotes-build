@@ -740,6 +740,27 @@ adb shell input swipe $((SW / 2)) $((SH * 12 / 100)) $((SW / 2)) $((SH * 7 / 100
 sleep 3; shot 08i7e-list-scrolled
 dumpall
 
+echo "== X: a task row on the launcher's widget must open that task's editor, not the add screen"
+adb shell input keyevent KEYCODE_HOME >/dev/null 2>&1; sleep 3
+adb shell logcat -c >/dev/null 2>&1
+taptext "Task1" || taptext "Task2" || taptext "أشتري الدوا" || echo "SKIP launcher widget tap"
+sleep 5; shot 16-launcher-tap
+dumpall
+if dump_ui && grep -q 'إضافة مهمة' /tmp/u.xml; then
+  echo "FAIL: the launcher widget tap opened the add screen"
+elif dump_ui && grep -q 'حذف' /tmp/u.xml; then
+  echo "ok: the launcher widget tap opened the task's editor with its delete"
+else
+  echo "FAIL: the launcher widget tap opened no editor"
+fi
+if adb shell logcat -d 2>/dev/null | grep -q "FATAL EXCEPTION"; then
+  echo "FAIL: the launcher widget tap crashed the app"
+  adb shell logcat -d 2>/dev/null | grep -A10 "FATAL EXCEPTION" | head -16
+else
+  echo "ok: the launcher widget tap did not crash the app"
+fi
+adb shell input keyevent 4 >/dev/null 2>&1; sleep 2
+
 echo "== Y: the task page, the delete from the edit page, the undo row, and the widget after it"
 adb shell am start -n $PKG/.WidgetLabActivity --ez clear true --ei seed 3 >/dev/null 2>&1
 sleep 3
