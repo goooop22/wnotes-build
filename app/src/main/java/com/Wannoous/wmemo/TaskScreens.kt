@@ -541,7 +541,7 @@ fun TaskEditScreen(db: Db, id: Long, ver: Int, onBack: () -> Unit, onSaved: () -
                     TaskPickRow(Icons.Filled.Schedule, fmtTime(due)) {
                         val c = cal(due)
                         TimePickerDialog(
-                            ctx,
+                            pickerContext(ctx),
                             { _, h, m -> due = setTime(due, h, m) },
                             c.get(Calendar.HOUR_OF_DAY),
                             c.get(Calendar.MINUTE),
@@ -552,7 +552,7 @@ fun TaskEditScreen(db: Db, id: Long, ver: Int, onBack: () -> Unit, onSaved: () -
                     TaskPickRow(Icons.Filled.Event, fmtDate(due)) {
                         val c = cal(due)
                         DatePickerDialog(
-                            ctx,
+                            pickerContext(ctx),
                             { _, y, m, d -> due = setDate(due, y, m, d) },
                             c.get(Calendar.YEAR),
                             c.get(Calendar.MONTH),
@@ -582,7 +582,7 @@ fun TaskEditScreen(db: Db, id: Long, ver: Int, onBack: () -> Unit, onSaved: () -
                 QuickDate(s("تاريخ آخر", "Another date"), Icons.Filled.Edit, Modifier.weight(1f)) {
                     val c = cal(due)
                     DatePickerDialog(
-                        ctx,
+                        pickerContext(ctx),
                         { _, y, m, d -> due = setDate(due, y, m, d) },
                         c.get(Calendar.YEAR),
                         c.get(Calendar.MONTH),
@@ -939,7 +939,7 @@ fun TaskDetailScreen(
             DatePickButton(fmtDate(task.dueAt), Icons.Filled.Event) {
                 val c = cal(task.dueAt)
                 DatePickerDialog(
-                    ctx,
+                    pickerContext(ctx),
                     { _, y, m, d ->
                         val t = task.copy(dueAt = setDate(task.dueAt, y, m, d))
                         db.saveTask(t)
@@ -988,7 +988,7 @@ fun TaskDetailScreen(
                 QuickDate(s("تاريخ آخر", "Another date"), Icons.Filled.Edit, Modifier.weight(1f)) {
                     val c = cal(task.dueAt)
                     DatePickerDialog(
-                        ctx,
+                        pickerContext(ctx),
                         { _, y, m, d ->
                             val t = task.copy(dueAt = setDate(task.dueAt, y, m, d))
                             db.saveTask(t)
@@ -1007,7 +1007,7 @@ fun TaskDetailScreen(
             DatePickButton(fmtTime(task.dueAt), Icons.Filled.Schedule) {
                 val c = cal(task.dueAt)
                 TimePickerDialog(
-                    ctx,
+                    pickerContext(ctx),
                     { _, h, m ->
                         val t = task.copy(dueAt = setTime(task.dueAt, h, m))
                         db.saveTask(t)

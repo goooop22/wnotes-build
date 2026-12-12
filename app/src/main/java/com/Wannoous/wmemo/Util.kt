@@ -8,6 +8,15 @@ import java.util.Locale
 private val AR = Locale("ar", "EG")
 private fun loc(): Locale = if (isEn()) Locale.US else AR
 
+/** The context the system date and time pickers are built from: Arabic words, Latin digits,
+ *  whatever the phone's own locale does. */
+fun pickerContext(ctx: android.content.Context): android.content.Context {
+    val tag = if (isEn()) "en" else "ar-EG-u-nu-latn"
+    val cfg = android.content.res.Configuration(ctx.resources.configuration)
+    cfg.setLocale(Locale.forLanguageTag(tag))
+    return ctx.createConfigurationContext(cfg)
+}
+
 fun western(s: String): String {
     val sb = StringBuilder(s.length)
     for (ch in s) {
