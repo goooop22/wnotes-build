@@ -395,7 +395,7 @@ fun TasksTab(db: Db, ver: Int, bump: () -> Unit, nav: (Dest) -> Unit) {
             if (overdue.isNotEmpty()) {
                 item { SectHeader(s("فات ميعادها", "Overdue"), overdue.size, true) }
                 itemsIndexed(overdue) { i, t ->
-                  Column(verticalArrangement = Arrangement.spacedBy(8.dp)) { }
+                  Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     SwipeToDelete(onDelete = { removeTask(t) }) {
                         Box {
                             TaskCard(t, catOf(t), { toggle(t) }, { nav(Dest.TaskDetail(t.id)) }, { taskMenu = t.id }, doneOf(t))
@@ -417,7 +417,7 @@ fun TasksTab(db: Db, ver: Int, bump: () -> Unit, nav: (Dest) -> Unit) {
                 )
             }
             itemsIndexed(today) { i, t ->
-              Column(verticalArrangement = Arrangement.spacedBy(8.dp)) { }
+              Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 SwipeToDelete(onDelete = { removeTask(t) }) {
                     Box {
                         TaskCard(t, catOf(t), { toggle(t) }, { nav(Dest.TaskDetail(t.id)) }, { taskMenu = t.id }, doneOf(t))
@@ -432,7 +432,7 @@ fun TasksTab(db: Db, ver: Int, bump: () -> Unit, nav: (Dest) -> Unit) {
             if (upcoming.isNotEmpty()) {
                 item { SectHeader(s("قادم", "Upcoming"), upcoming.size) }
                 itemsIndexed(upcoming) { i, t ->
-                  Column(verticalArrangement = Arrangement.spacedBy(8.dp)) { }
+                  Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     SwipeToDelete(onDelete = { removeTask(t) }) {
                         Box {
                             TaskCard(t, catOf(t), { toggle(t) }, { nav(Dest.TaskDetail(t.id)) }, { taskMenu = t.id }, doneOf(t))
