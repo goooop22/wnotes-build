@@ -420,7 +420,9 @@ class WidgetProvider : AppWidgetProvider() {
                 )
             )
             // Two rows in view: the row height is the card's usable height split in two.
-            val rowH = (((hDp - 10) / 2) - 1).coerceIn(26, 54)
+            // Two rows of a fixed height: the launcher's reported height does not match the
+            // height it actually draws, so guessing from it left a half row at the card's edge.
+            val rowH = 34
             if (fallbackGone(ctx)) {
                 // The collection draws here, so nothing sits behind it.
                 rv.setViewVisibility(R.id.wd_plain, View.GONE)
