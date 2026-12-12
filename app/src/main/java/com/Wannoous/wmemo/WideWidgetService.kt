@@ -52,9 +52,12 @@ class WideWidgetService : RemoteViewsService() {
                     val at = out.indexOfFirst { it.due > undoItem.due }
                     out.add(if (at < 0) out.size else at, undoItem)
                 }
-                // The list always ends with the accent «إضافة» row, so there is always a way
-                // to add from the widget.
-                out.add(WItem(s("إضافة", "Add"), -2L, 0L))
+                // The list ends with as many accent «إضافة» rows as it takes to fill the two
+                // visible slots and leave one below: two when there is nothing or one task,
+                // one once two tasks are showing.
+                val tasks = out.size
+                val adds = if (tasks >= 2) 1 else 2
+                for (i in 1..adds) out.add(WItem(s("إضافة", "Add"), -2L, 0L))
                 if (start > 0) ArrayList(out.drop(start)) else out
             } catch (e: Exception) {
                 android.util.Log.i("WMEMO_WIDGET", "adapter failed: " + e)
@@ -144,6 +147,14 @@ class WideWidgetService : RemoteViewsService() {
             }
             // The leading RLM keeps the letters in their right order whatever language the
             // launcher renders the widget in.
+            // The host recycles row views, so every property the add row changes is set back
+            // here: the task row is never drawn with the add row's template.
+            rv.setViewVisibility(R.id.wrow_dot, android.view.View.VISIBLE)
+            rv.setViewVisibility(R.id.wrow_time, android.view.View.VISIBLE)
+            rv.setInt(R.id.wrow, "setGravity", android.view.Gravity.RIGHT or
+                android.view.Gravity.CENTER_VERTICAL)
+            rv.setTextColor(R.id.wrow, if (Prefs(ctx).themeMode == 1) 0xFF0F1420.toInt()
+                else 0xFFE6EDF3.toInt())
             rv.setTextViewText(R.id.wrow, "\u200F" + item.title)
             // The time sits on the far side of the box, small and grey.
             val quiet = if (Prefs(ctx).themeMode == 1) 0xFF6B7280.toInt() else 0xFF8B949E.toInt()
