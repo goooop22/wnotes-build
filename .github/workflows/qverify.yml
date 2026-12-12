@@ -1,7 +1,8 @@
 name: qverify
-# A short, focused tour: only the launcher widget's delete and its undo. It runs when a
-# commit message carries [q], so a test-only change can be checked in minutes, and it
-# leaves its screenshots on the qout branch.
+# A short, focused tour: the launcher widget's delete (no undo) and the box's text field.
+# It runs when a commit message carries [q]. It does not build: it takes the APK the build
+# workflow already left on the out branch for the same commit, because a second Gradle build
+# in the same minute kept hitting Maven Central's rate limit.
 on:
   workflow_dispatch:
   push:
@@ -15,18 +16,29 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: '17'
-      - uses: gradle/actions/setup-gradle@v4
-        with:
-          gradle-version: '8.9'
-      - name: build (all abis for the emulator)
-        run: set -o pipefail && gradle --no-daemon :app:assembleRelease -PallAbis=true 2>&1 | tail -20
+      - name: take the APK the build workflow left for this commit
+        run: |
+          set -e
+          for i in 1 2 3 4 5 6 7 8 9 10; do
+            git fetch -q origin out || true
+            msg=$(git log -1 --format=%s origin/out 2>/dev/null || true)
+            echo "out branch: $msg"
+            case "$msg" in
+              *"$GITHUB_SHA"*) break;;
+            esac
+            echo "the out branch does not carry this commit yet, waiting"
+            sleep 20
+          done
+          msg=$(git log -1 --format=%s origin/out)
+          case "$msg" in
+            *"$GITHUB_SHA"*) ;;
+            *) echo "no APK for $GITHUB_SHA on out"; exit 1;;
+          esac
+          mkdir -p app/build/outputs/apk/release
+          git show origin/out:o/W-Notes.1.0.apk > app/build/outputs/apk/release/app-release.apk
+          ls -la app/build/outputs/apk/release/app-release.apk
       - name: free disk
         run: |
-          rm -rf ~/.gradle/caches ~/.gradle/wrapper 2>/dev/null || true
           sudo rm -rf /usr/share/dotnet /usr/local/lib/android/sdk/ndk /opt/ghc /usr/local/share/boost 2>/dev/null || true
           df -h /home/runner | tail -1
       - name: kvm
@@ -35,7 +47,7 @@ jobs:
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
       - name: emulator test
-        timeout-minutes: 40
+        timeout-minutes: 30
         uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 34
@@ -47,7 +59,7 @@ jobs:
           cores: 4
           emulator-boot-timeout: 900
           emulator-options: -no-window -no-snapshot -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
-          script: timeout 1500 bash qw.sh || echo "TOUR stopped rc=$?"
+          script: timeout 1200 bash qw.sh || echo "TOUR stopped rc=$?"
       - name: out
         if: always()
         run: |
