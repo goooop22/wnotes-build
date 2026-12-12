@@ -216,22 +216,22 @@ tapfast "حذف" || echo "FAIL: no «حذف» to tap"
 sleep 3
 shot 03a-after-delete
 dumpall
-if dump_ui && grep -q 'TaskA'; then
+if dump_ui && grep -q 'TaskA' /tmp/u.xml; then
   echo "FAIL: the task is still on the widget after the delete"
 else
   echo "ok: the task is gone from the widget"
 fi
-if dump_ui && grep -q 'جارى التحميل'; then
+if dump_ui && grep -q 'جارى التحميل' /tmp/u.xml; then
   echo "FAIL: the widget sits on the loading placeholder after the delete"
 else
   echo "ok: no loading placeholder after the delete"
 fi
-if dump_ui && grep -q 'تراجع'; then
+if dump_ui && grep -q 'تراجع' /tmp/u.xml; then
   echo "FAIL: an undo row is still drawn after the delete"
 else
   echo "ok: no undo row anywhere after the delete"
 fi
-if dump_ui && grep -q 'أشتري الدوا'; then
+if dump_ui && grep -q 'أشتري الدوا' /tmp/u.xml; then
   echo "ok: the widget still draws its other row"
 else
   echo "FAIL: the widget lost its other row too"
