@@ -100,7 +100,7 @@ place_widget() { # put the widget on the home screen through the app's own row, 
       sleep 4
     fi
     adb shell input keyevent KEYCODE_HOME >/dev/null 2>&1; sleep 4
-    if dump_ui && grep -q 'TaskA\|TaskB\|أشتري الدوا' /tmp/u.xml; then
+    if dump_ui && grep -q 'TaskA' /tmp/u.xml; then
       echo "ok: the widget is on the home screen"
       return 0
     fi
@@ -146,9 +146,30 @@ echo "screen $SW x $SH"
 GEARX=$((SW * 6 / 100))
 
 echo "== a task due today, written the way he writes one"
-adb shell am start -n $PKG/.QuickAddActivity --es auto_title "TaskA" >/dev/null 2>&1
+# The quick-add extra is tried first, but the card itself is the proof: if the task is not
+# in the app's own list, the run writes it through the screen the way he does.
+adb shell am start -n $PKG/.QuickAddActivity --ei day 0 --es auto_title "TaskA" >/dev/null 2>&1
 sleep 6
 adb shell input keyevent 4 >/dev/null 2>&1; sleep 2
+adb shell am start -n $PKG/.MainActivity >/dev/null 2>&1; sleep 7
+if dump_ui && grep -q 'TaskA' /tmp/u.xml; then
+  echo "ok: the task is in the app's list"
+else
+  echo "the quick add left no task, writing it through the screen"
+  t $((SW * 22 / 100)) $((SH * 84 / 100)); sleep 4
+  adb shell input text "TaskA" >/dev/null 2>&1; sleep 1
+  tapfind "حفظ" 0 || t $((SW * 13 / 100)) $((SH * 8 / 100))
+  sleep 4
+  adb shell input keyevent 4 >/dev/null 2>&1; sleep 2
+  adb shell am start -n $PKG/.MainActivity >/dev/null 2>&1; sleep 7
+  if dump_ui && grep -q 'TaskA' /tmp/u.xml; then
+    echo "ok: the task is in the app's list"
+  else
+    echo "FAIL: no task in the app's list to delete"
+    dumpall
+    exit 1
+  fi
+fi
 
 echo "== 1: the widget on the home screen, with the task in it"
 place_widget || exit 1
