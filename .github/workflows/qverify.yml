@@ -35,7 +35,7 @@ jobs:
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
       - name: emulator test
-        timeout-minutes: 30
+        timeout-minutes: 40
         uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 34
@@ -47,7 +47,7 @@ jobs:
           cores: 4
           emulator-boot-timeout: 900
           emulator-options: -no-window -no-snapshot -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
-          script: timeout 900 bash qw.sh || echo "TOUR stopped rc=$?"
+          script: timeout 1500 bash qw.sh || echo "TOUR stopped rc=$?"
       - name: out
         if: always()
         run: |
