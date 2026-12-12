@@ -286,3 +286,5 @@ adb pull /sdcard/wm2.mp4 /tmp/wm2.mp4 >/dev/null 2>&1
 ls -la /tmp/wm2.mp4
 
 echo "== done"
+
+# The tour ends here: every verdict above is printed in the log.
