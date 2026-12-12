@@ -319,6 +319,12 @@ if dump_ui && grep -q 'Task' /tmp/u.xml; then
 else
   echo "FAIL: no plain chip text in the panel"
 fi
+echo "-- a long Arabic title must show whole in its box, never as a cut-off fragment"
+adb shell am start -n $PKG/.QuickAddActivity --es auto_title "مراجعة الفواتير الشهرية مع المحاسب" >/dev/null 2>&1
+sleep 5
+adb shell input keyevent KEYCODE_HOME >/dev/null 2>&1; sleep 3
+shot 08i3b-widget-long
+dumpall
 echo "-- shrink the widget to its smallest size and photograph it"
 adb shell input swipe $((SW / 2)) $((SH * 12 / 100)) $((SW / 2)) $((SH * 12 / 100)) 1200
 sleep 3
