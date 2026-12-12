@@ -1137,11 +1137,13 @@ fun TaskDetailScreen(
                     .height(44.dp)
                     .background(RedBg, RoundedCornerShape(14.dp))
                     .clickable {
-                        // Deleted here and now, with no undo anywhere: the row goes and stays
-                        // gone.
+                        // Deleted here and now: the list behind keeps «تراجع» for three
+                        // seconds, and nothing asks him to confirm twice.
                         Alarms.cancel(ctx, task.id)
                         db.deleteTask(task.id)
-                        WidgetProvider.rowsChanged(ctx)
+                        WidgetProvider.refreshAll(ctx)
+                        UndoBus.task = task
+                        UndoBus.stamp = UndoBus.stamp + 1
                         onChange()
                         onBack()
                     },

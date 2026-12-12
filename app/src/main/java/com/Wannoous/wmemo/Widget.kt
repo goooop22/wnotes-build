@@ -679,6 +679,27 @@ class WidgetProvider : AppWidgetProvider() {
             }
         }
 
+        // The undo row's thin line shortens once a second, so the widget is asked for its rows
+        // a few times while the window is open and once more when it closes.
+        fun pulseUndo(ctx: Context) {
+            try {
+                val h = android.os.Handler(android.os.Looper.getMainLooper())
+                for (i in 1..(UndoSeconds + 1)) {
+                    h.postDelayed({
+                        try {
+                            val mgr = AppWidgetManager.getInstance(ctx)
+                            val cn = ComponentName(ctx, WidgetProvider::class.java)
+                            for (id in mgr.getAppWidgetIds(cn)) {
+                                mgr.notifyAppWidgetViewDataChanged(id, R.id.wd_list)
+                            }
+                        } catch (e: Exception) {
+                        }
+                    }, i * 1000L)
+                }
+            } catch (e: Exception) {
+            }
+        }
+
         fun refreshAll(ctx: Context) {
             try {
                 val mgr = AppWidgetManager.getInstance(ctx)

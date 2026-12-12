@@ -237,22 +237,31 @@ else
   echo "FAIL: the widget lost its other row too"
 fi
 wlog
+echo "-- the deleted task must not remind him afterwards"
+alarms=$(adb shell dumpsys alarm | grep -c "com.Wannoous.wmemo" | tr -d '\r')
+echo "alarm lines for the app now: $alarms"
+if [ "$alarms" = "0" ]; then
+  echo "ok: no alarm of this app is left after the delete"
+else
+  echo "note: $alarms alarm lines still mention the app"
+  adb shell dumpsys alarm | grep "com.Wannoous.wmemo" | head -5
+fi
 sleep 3
 adb shell pkill -2 screenrecord >/dev/null 2>&1; sleep 3
 adb pull /sdcard/wm.mp4 /tmp/wm.mp4 >/dev/null 2>&1
 ls -la /tmp/wm.mp4
 
-echo "== 4: the box's field — a number must type and erase"
-new_task "TaskB"
+echo "== 4: the box's field — Arabic text, then a number typed and erased for real"
+new_task "مراجعة الفواتير"
 adb shell input keyevent KEYCODE_HOME >/dev/null 2>&1; sleep 3
 adb shell rm -f /sdcard/wm2.mp4 >/dev/null 2>&1
-( adb shell screenrecord --time-limit 45 --bit-rate 6000000 /sdcard/wm2.mp4 >/dev/null 2>&1 & )
+( adb shell screenrecord --time-limit 50 --bit-rate 6000000 /sdcard/wm2.mp4 >/dev/null 2>&1 & )
 sleep 3
-taptext "TaskB" || echo "FAIL: could not tap TaskB"
+taptext "مراجعة الفواتير" || echo "FAIL: could not tap the task row"
 sleep 4
 dumpall
-before=$(fieldtext)
-echo "field before typing: [$before]"
+base=$(fieldtext)
+echo "field when it opens: [$base]"
 adb shell input text "1" >/dev/null 2>&1; sleep 2
 if dump_ui; then typed=$(fieldtext); else typed=""; fi
 echo "field after typing 1: [$typed]"
@@ -261,23 +270,26 @@ adb shell input keyevent 67 >/dev/null 2>&1; sleep 2
 if dump_ui; then erased=$(fieldtext); else erased=""; fi
 echo "field after backspace: [$erased]"
 shot 04b-erased-one
-if [ "$typed" = "${before}1" ] && [ "$erased" = "$before" ]; then
-  echo "ok: the digit typed and backspace erased it"
+if [ "$typed" = "${base}1" ] && [ "$erased" = "$base" ]; then
+  echo "ok: the number typed after the Arabic and backspace erased it"
 else
-  echo "FAIL: the digit did not erase (typed=[$typed] erased=[$erased])"
+  echo "FAIL: the number did not erase (typed=[$typed] erased=[$erased] base=[$base])"
 fi
-echo "-- and an Arabic letter still types and erases the same way"
-adb shell input text "س" >/dev/null 2>&1; sleep 2
-if dump_ui; then a1=$(fieldtext); else a1=""; fi
-echo "field after typing س: [$a1]"
-adb shell input keyevent 67 >/dev/null 2>&1; sleep 2
-if dump_ui; then a2=$(fieldtext); else a2=""; fi
-echo "field after backspace: [$a2]"
-shot 04c-arabic-erased
-if [ "$a2" = "$before" ]; then
-  echo "ok: the Arabic letter typed and backspace erased it"
+echo "-- two digits, erased one at a time"
+adb shell input text "12" >/dev/null 2>&1; sleep 2
+if dump_ui; then two=$(fieldtext); else two=""; fi
+echo "field after typing 12: [$two]"
+adb shell input keyevent 67 >/dev/null 2>&1; sleep 1
+if dump_ui; then one=$(fieldtext); else one=""; fi
+echo "field after one backspace: [$one]"
+adb shell input keyevent 67 >/dev/null 2>&1; sleep 1
+if dump_ui; then none=$(fieldtext); else none=""; fi
+echo "field after the second backspace: [$none]"
+shot 04c-two-digits-erased
+if [ "$two" = "${base}12" ] && [ "$one" = "${base}1" ] && [ "$none" = "$base" ]; then
+  echo "ok: two digits erased one at a time"
 else
-  echo "FAIL: the Arabic letter did not erase (typed=[$a1] erased=[$a2])"
+  echo "FAIL: two digits did not erase one at a time (two=[$two] one=[$one] none=[$none])"
 fi
 adb shell input keyevent 4 >/dev/null 2>&1; sleep 2
 adb shell input keyevent KEYCODE_HOME >/dev/null 2>&1; sleep 2
