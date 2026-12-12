@@ -258,13 +258,10 @@ class WidgetProvider : AppWidgetProvider() {
                     " branch=" + (if (hDp in 1..95) "short" else "tall") +
                     " items=" + items.size
             )
-            // The boxes themselves are the buttons: an empty one reads «إضافة», a filled one is
-            // the task. Only what does not fit in the boxes goes in the list under them, so a
-            // launcher that refuses the collection still shows tasks in the boxes.
-            val overflowFrom = if (items.size > capacity) capacity else -1
-            return buildWideFit(
-                ctx, wDp, hDp, items, ink, accent, black, light, overflowFrom, capacity
-            )
+            // One scrolling list, two rows in view, the last row always «إضافة». The two plain
+            // rows behind it carry the same content, so a launcher that refuses the collection
+            // still shows two rows instead of a blank card.
+            return buildWideList(ctx, wDp, hDp, items, ink, accent, black, light)
             // More tasks than fit: a real scrolling list with «إضافة» fixed above it.
             try {
                 // The list is exactly as tall as the two chips and their gaps, so the footer
@@ -391,6 +388,115 @@ class WidgetProvider : AppWidgetProvider() {
 
         // The panel when everything fits: one plain row per line, then «إضافة» directly under
         // them. No collection, so nothing to scroll and nothing to leave a hole.
+        // One scrolling list whose last row is always the accent «إضافة» row. Every row is the
+        // same height and two of them are in view at the size his launcher gives.
+        private fun buildWideList(
+            ctx: Context,
+            wDp: Int,
+            hDp: Int,
+            items: List<WItem>,
+            ink: Int,
+            accent: Int,
+            black: Boolean,
+            light: Boolean
+        ): RemoteViews {
+            val rv = RemoteViews(ctx.packageName, R.layout.widget_wide_list)
+            rv.setInt(
+                R.id.wdroot,
+                "setBackgroundResource",
+                when {
+                    black -> R.drawable.widget_wide_bg_black
+                    light -> R.drawable.widget_wide_bg_light
+                    else -> R.drawable.widget_wide_bg
+                }
+            )
+            val open = Intent(ctx, MainActivity::class.java)
+            open.flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
+            rv.setOnClickPendingIntent(
+                R.id.wdroot,
+                PendingIntent.getActivity(
+                    ctx, 922, open,
+                    PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+                )
+            )
+            // Two rows in view: the row height is the card's usable height split in two.
+            val rowH = ((hDp - 10) / 2).coerceIn(28, 56)
+            val quiet = if (light) 0xFF6B7280.toInt() else 0xFF8B949E.toInt()
+            val rowIds = intArrayOf(R.id.wd_p1, R.id.wd_p2)
+            val dotIds = intArrayOf(R.id.wd_pd1, R.id.wd_pd2)
+            val textIds = intArrayOf(R.id.wd_pt1, R.id.wd_pt2)
+            val timeIds = intArrayOf(R.id.wd_ph1, R.id.wd_ph2)
+            for (i in rowIds.indices) {
+                val line = items.getOrNull(i)
+                if (line == null) {
+                    // An empty row is the add button: accent «إضافة», no dot, no time.
+                    rv.setViewVisibility(dotIds[i], View.GONE)
+                    rv.setInt(textIds[i], "setGravity", android.view.Gravity.CENTER)
+                    rv.setTextColor(textIds[i], accent)
+                    rv.setTextViewText(textIds[i], w(ctx, "إضافة", "Add"))
+                    rv.setTextViewText(timeIds[i], "")
+                    val qa = Intent(ctx, QuickAddActivity::class.java)
+                    qa.putExtra("day", 1)
+                    qa.flags = Intent.FLAG_ACTIVITY_NEW_TASK
+                    rv.setOnClickPendingIntent(
+                        rowIds[i],
+                        PendingIntent.getActivity(
+                            ctx, 921 + i, qa,
+                            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+                        )
+                    )
+                } else {
+                    rv.setViewVisibility(dotIds[i], View.VISIBLE)
+                    rv.setInt(textIds[i], "setGravity", android.view.Gravity.RIGHT or
+                        android.view.Gravity.CENTER_VERTICAL)
+                    rv.setTextColor(textIds[i], ink)
+                    rv.setTextViewText(textIds[i], "\u200F" + line.title)
+                    rv.setTextColor(timeIds[i], quiet)
+                    rv.setTextViewText(timeIds[i], if (line.due > 0L) fmtClock(line.due) else "")
+                    val target = Intent(ctx, EditSheetActivity::class.java)
+                    if (line.id < 0L) target.putExtra("note", true) else target.putExtra("task", line.id)
+                    target.putExtra("title", line.title)
+                    target.flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
+                    rv.setOnClickPendingIntent(
+                        rowIds[i],
+                        PendingIntent.getActivity(
+                            ctx, 940 + i, target,
+                            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+                        )
+                    )
+                }
+            }
+            try {
+                rv.setRemoteAdapter(
+                    R.id.wd_list,
+                    Intent(ctx, WideWidgetService::class.java)
+                        .putExtra("hdp", hDp)
+                        .putExtra("rowH", rowH)
+                )
+                // One template for every row: the fill-in intent says which task, or that the
+                // row is the add row.
+                rv.setPendingIntentTemplate(
+                    R.id.wd_list,
+                    PendingIntent.getActivity(
+                        ctx,
+                        950,
+                        Intent(ctx, EditSheetActivity::class.java).apply {
+                            flags = Intent.FLAG_ACTIVITY_NEW_TASK or
+                                Intent.FLAG_ACTIVITY_CLEAR_TOP
+                        },
+                        PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_MUTABLE
+                    )
+                )
+                android.util.Log.i(
+                    "WMEMO_WIDGET",
+                    "list rowH=" + rowH + "dp items=" + items.size + " plain rows behind"
+                )
+            } catch (e: Exception) {
+                android.util.Log.i("WMEMO_WIDGET", "list refused: " + e)
+            }
+            return rv
+        }
+
         private fun buildWideFit(
             ctx: Context,
             wDp: Int,

@@ -700,24 +700,26 @@ adb logcat -d -b crash 2>/dev/null | tail -30
 echo "== done"
 ls -l shots | tail -8
 
-echo "== Z: the three slot states at 368x87, and the empty box as the add button"
+echo "== Z: the list at 368x87 with 0, 1, 2 and 3 tasks, scrolled, and the add row"
+lab() { adb shell am start -n $PKG/.WidgetLabActivity --ez wideonly true >/dev/null 2>&1; sleep 6; }
 adb shell am start -n $PKG/.WidgetLabActivity --ez clear true >/dev/null 2>&1
-sleep 3
-adb shell am start -n $PKG/.WidgetLabActivity --ez wideonly true >/dev/null 2>&1
-sleep 6; shot 08i6a-lab-empty
+sleep 3; lab; shot 08i7a-list-empty
 dumpall
-echo "-- tapping the empty box must open the add-task card"
-taptext "إضافة" || echo "SKIP empty box tap"
-sleep 4; shot 08i6a2-empty-tap
-dumpall
-adb shell input keyevent 4 >/dev/null 2>&1; sleep 2
 adb shell am start -n $PKG/.WidgetLabActivity --ez clear true --ei seed 1 >/dev/null 2>&1
-sleep 3
-adb shell am start -n $PKG/.WidgetLabActivity --ez wideonly true >/dev/null 2>&1
-sleep 6; shot 08i6b-lab-one
+sleep 3; lab; shot 08i7b-list-one
 dumpall
 adb shell am start -n $PKG/.WidgetLabActivity --ei seed 1 >/dev/null 2>&1
-sleep 3
-adb shell am start -n $PKG/.WidgetLabActivity --ez wideonly true >/dev/null 2>&1
-sleep 6; shot 08i6c-lab-two
+sleep 3; lab; shot 08i7c-list-two
 dumpall
+adb shell am start -n $PKG/.WidgetLabActivity --ei seed 1 >/dev/null 2>&1
+sleep 3; lab; shot 08i7d-list-three
+dumpall
+echo "-- one continuous scroll: the rows must move together, not one per swipe"
+adb shell input swipe $((SW / 2)) $((SH * 12 / 100)) $((SW / 2)) $((SH * 7 / 100)) 500
+sleep 3; shot 08i7e-list-scrolled
+dumpall
+echo "-- tapping the «إضافة» row must open the add-task card"
+taptext "إضافة" || echo "SKIP add row tap"
+sleep 4; shot 08i7f-list-add-tap
+dumpall
+adb shell input keyevent 4 >/dev/null 2>&1

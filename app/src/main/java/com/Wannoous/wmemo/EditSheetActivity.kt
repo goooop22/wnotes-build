@@ -47,6 +47,17 @@ import kotlinx.coroutines.delay
 // so the launcher stays behind it and no app screen opens underneath.
 class EditSheetActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
+        // The widget's «إضافة» row comes through the same template as a task row: it is the add
+        // flow, not an editor.
+        if (intent?.getBooleanExtra("add", false) == true) {
+            startActivity(
+                android.content.Intent(this, QuickAddActivity::class.java).apply {
+                    putExtra("day", 1)
+                }
+            )
+            finish()
+            return
+        }
         super.onCreate(savedInstanceState)
         val prefs = Prefs(this)
         uiLang.value = resolveLang(prefs.lang)
