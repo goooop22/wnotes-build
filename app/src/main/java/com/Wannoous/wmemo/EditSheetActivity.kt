@@ -138,13 +138,20 @@ private fun EditSheet(taskId: Long, isNote: Boolean, seedTitle: String?, onClose
     fun del() {
         if (isNote) {
             prefs.pinnedNote = ""
+            WidgetProvider.refreshAll(ctx)
+            left = UndoSeconds
+            gone = true
         } else {
+            // The sheet closes and the task's own row carries the undo: no card left over the
+            // screen.
+            val o = original
             db.deleteTask(taskId)
             Alarms.cancel(ctx, taskId)
+            if (o != null) Undo.put(ctx, o)
+            WidgetProvider.refreshAll(ctx)
+            WidgetProvider.pulseUndo(ctx)
+            onClose()
         }
-        WidgetProvider.refreshAll(ctx)
-        left = UndoSeconds
-        gone = true
     }
 
     fun undo() {

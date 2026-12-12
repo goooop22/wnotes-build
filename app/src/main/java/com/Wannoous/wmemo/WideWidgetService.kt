@@ -1,5 +1,7 @@
 package com.Wannoous.wmemo
 
+import androidx.compose.ui.graphics.toArgb
+
 import android.appwidget.AppWidgetManager
 import android.content.Context
 import android.content.Intent
@@ -52,7 +54,7 @@ class WideWidgetService : RemoteViewsService() {
                 }
                 // The list always ends with the accent «إضافة» row, so there is always a way
                 // to add from the widget.
-                out.add(WItem(w(ctx, "إضافة", "Add"), -2L, 0L))
+                out.add(WItem(s("إضافة", "Add"), -2L, 0L))
                 if (start > 0) ArrayList(out.drop(start)) else out
             } catch (e: Exception) {
                 android.util.Log.i("WMEMO_WIDGET", "adapter failed: " + e)
@@ -114,7 +116,7 @@ class WideWidgetService : RemoteViewsService() {
                     R.id.wrowchip, (rowH - 4).toFloat(), android.util.TypedValue.COMPLEX_UNIT_DIP
                 )
                 rv.setInt(R.id.wrowchip, "setBackgroundResource", WidgetProvider.chipRes(Prefs(ctx).themeMode))
-                rv.setTextViewText(R.id.wrow, w(ctx, "إضافة", "Add"))
+                rv.setTextViewText(R.id.wrow, s("إضافة", "Add"))
                 rv.setInt(R.id.wrow, "setGravity", android.view.Gravity.CENTER)
                 rv.setTextColor(R.id.wrow, accentOf(ctx))
                 rv.setTextViewText(R.id.wrow_time, "")
