@@ -384,7 +384,8 @@ fun TasksTab(db: Db, ver: Int, bump: () -> Unit, nav: (Dest) -> Unit) {
             Alarms.schedule(ctx, d.copy(id = back))
         }
         Undo.clear(ctx)
-        WidgetProvider.refreshAll(ctx)
+        WidgetProvider.rowsChanged(ctx)
+        WidgetProvider.pulseUndo(ctx)
         delTask = null
         undoLeft = 0
         bump()
@@ -393,7 +394,9 @@ fun TasksTab(db: Db, ver: Int, bump: () -> Unit, nav: (Dest) -> Unit) {
         Alarms.cancel(ctx, t.id)
         db.deleteTask(t.id)
         Undo.put(ctx, t)
-        WidgetProvider.refreshAll(ctx)
+        // Rows only, for the same reason as the widget's own delete: a rebuild parks the
+        // launcher on its loading placeholder while the undo window is running.
+        WidgetProvider.rowsChanged(ctx)
         WidgetProvider.pulseUndo(ctx)
         delTask = t
         undoLeft = UndoSeconds

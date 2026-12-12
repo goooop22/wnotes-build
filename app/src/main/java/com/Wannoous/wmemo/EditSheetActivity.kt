@@ -61,7 +61,10 @@ class EditSheetActivity : ComponentActivity() {
                 Db(this).task(back)?.let { Alarms.schedule(this, it) }
             }
             Undo.clear(this)
-            WidgetProvider.refreshAll(this)
+            // Rows only: a full rebuild makes the launcher drop its adapter and sit on
+            // «جارى التحميل...» for a few seconds, right where the task should reappear.
+            WidgetProvider.rowsChanged(this)
+            WidgetProvider.pulseUndo(this)
             finish()
             return
         }
@@ -161,10 +164,11 @@ private fun EditSheet(taskId: Long, isNote: Boolean, seedTitle: String?, onClose
                 "after put undoId=" + Undo.id(ctx) + " left=" + Undo.secondsLeft(ctx) +
                     " title=" + Undo.title(ctx)
             )
-            // A full redraw, not just new rows: asking for rows alone left his launcher sitting
-            // on its loading placeholder. The redraw hands it a fresh RemoteViews with the undo
-            // row already in it.
-            WidgetProvider.refreshAll(ctx)
+            // Rows only. A full redraw here was the wrong fix: it rebuilds the RemoteViews,
+            // the launcher drops the bound adapter, sits on «جارى التحميل...» for seconds, and
+            // the undo row's window was gone before it drew. The list is already bound at this
+            // point, so asking it for rows shows the undo row straight away.
+            WidgetProvider.rowsChanged(ctx)
             WidgetProvider.pulseUndo(ctx)
             onClose()
         }
