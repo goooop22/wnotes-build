@@ -216,6 +216,12 @@ else
   echo "FAIL: no «تراجع» drawn on the widget"
   dumpall
 fi
+adb shell logcat -d -s WMEMO_UNDO | tail -8
+adb shell logcat -d -s WMEMO_WIDGET | grep -E 'adapter (items|rows)=' | tail -6
+echo "-- the app's own list after the same delete"
+adb shell am start -n $PKG/.MainActivity >/dev/null 2>&1; sleep 6
+dumpall
+adb shell input keyevent KEYCODE_HOME >/dev/null 2>&1; sleep 3
 if adb shell logcat -d -s WMEMO_WIDGET | grep -q 'adapter rows=[^ ]*:-3:'; then
   echo "ok: the widget was handed the undo row"
 else

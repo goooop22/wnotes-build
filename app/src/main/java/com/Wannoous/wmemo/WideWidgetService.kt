@@ -47,6 +47,10 @@ class WideWidgetService : RemoteViewsService() {
                 // The plain rows above the list already show the first lines.
                 // The task he just deleted keeps its row, turned into the undo, until the
                 // seconds run out.
+                android.util.Log.i(
+                    "WMEMO_UNDO",
+                    "adapter sees undoId=" + Undo.id(ctx) + " left=" + Undo.secondsLeft(ctx)
+                )
                 if (Undo.id(ctx) != 0L) {
                     val undoItem = WItem(Undo.title(ctx), -3L, Undo.due(ctx))
                     val at = out.indexOfFirst { it.due > undoItem.due }

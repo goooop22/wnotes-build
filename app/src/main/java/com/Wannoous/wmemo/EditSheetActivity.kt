@@ -149,9 +149,18 @@ private fun EditSheet(taskId: Long, isNote: Boolean, seedTitle: String?, onClose
             // The sheet closes and the task's own row carries the undo: no card left over the
             // screen.
             val o = original
+            android.util.Log.i(
+                "WMEMO_UNDO",
+                "del taskId=" + taskId + " original=" + (o != null) + " isNote=" + isNote
+            )
             db.deleteTask(taskId)
             Alarms.cancel(ctx, taskId)
             if (o != null) Undo.put(ctx, o)
+            android.util.Log.i(
+                "WMEMO_UNDO",
+                "after put undoId=" + Undo.id(ctx) + " left=" + Undo.secondsLeft(ctx) +
+                    " title=" + Undo.title(ctx)
+            )
             // A full redraw, not just new rows: asking for rows alone left his launcher sitting
             // on its loading placeholder. The redraw hands it a fresh RemoteViews with the undo
             // row already in it.
