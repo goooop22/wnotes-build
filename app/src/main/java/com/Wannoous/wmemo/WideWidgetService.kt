@@ -162,6 +162,10 @@ class WideWidgetService : RemoteViewsService() {
             // left empty rather than labelled.
             rv.setTextViewText(R.id.wrow_time, if (item.due > 0L) fmtClock(item.due) else "")
             val fill = Intent()
+            // The template's PendingIntent is mutable and shared, so the flags another row set
+            // are cleared here: a task tap must never be read as the add row's tap.
+            fill.putExtra("add", false)
+            fill.putExtra("undo", false)
             if (item.id < 0L) fill.putExtra("note", true) else fill.putExtra("task", item.id)
             // The text travels with the intent, so the box opens with the word he tapped in it
             // even if the id does not resolve.
