@@ -248,7 +248,10 @@ class WidgetProvider : AppWidgetProvider() {
             // card is sized to its content, so any height the launcher adds is transparent.
             // At the small size the card is the button and one task; wider, two. When there are
             // more tasks than fit they live in the scrolling list under the button.
-            val capacity = if (hDp in 1..95) 1 else 2
+            // Two boxes always. The height the launcher reports is not the height it draws, so
+            // the box count never depends on it: the boxes share whatever height there is, and
+            // an empty box is the add button.
+            val capacity = if (hDp < 60) 1 else 2
             android.util.Log.i(
                 "WMEMO_WIDGET",
                 "panel w=" + wDp + "dp h=" + hDp + "dp capacity=" + capacity +

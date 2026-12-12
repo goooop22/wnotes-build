@@ -40,6 +40,17 @@ class WidgetLabActivity : Activity() {
         // A test can ask for a known number of tasks so the panel can be filled for real,
         // then read the count back from the log instead of assuming the taps landed.
         val want = intent?.getIntExtra("seed", 0) ?: 0
+        // A test can empty the panel first, so the 0-task and 1-task states can be seen.
+        if (intent?.getBooleanExtra("clear", false) == true) {
+            val db = Db(this)
+            for (t in db.tasks()) db.deleteTask(t.id)
+            Prefs(this).pinnedNote = ""
+            WidgetProvider.refreshAll(this)
+            if (want == 0) {
+                finish()
+                return
+            }
+        }
         if (want > 0) {
             val db = Db(this)
             val base = System.currentTimeMillis()

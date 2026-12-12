@@ -699,3 +699,25 @@ echo "== crash buffer"
 adb logcat -d -b crash 2>/dev/null | tail -30
 echo "== done"
 ls -l shots | tail -8
+
+echo "== Z: the three slot states at 368x87, and the empty box as the add button"
+adb shell am start -n $PKG/.WidgetLabActivity --ez clear true >/dev/null 2>&1
+sleep 3
+adb shell am start -n $PKG/.WidgetLabActivity --ez wideonly true >/dev/null 2>&1
+sleep 6; shot 08i6a-lab-empty
+dumpall
+echo "-- tapping the empty box must open the add-task card"
+taptext "إضافة" || echo "SKIP empty box tap"
+sleep 4; shot 08i6a2-empty-tap
+dumpall
+adb shell input keyevent 4 >/dev/null 2>&1; sleep 2
+adb shell am start -n $PKG/.WidgetLabActivity --ez clear true --ei seed 1 >/dev/null 2>&1
+sleep 3
+adb shell am start -n $PKG/.WidgetLabActivity --ez wideonly true >/dev/null 2>&1
+sleep 6; shot 08i6b-lab-one
+dumpall
+adb shell am start -n $PKG/.WidgetLabActivity --ei seed 1 >/dev/null 2>&1
+sleep 3
+adb shell am start -n $PKG/.WidgetLabActivity --ez wideonly true >/dev/null 2>&1
+sleep 6; shot 08i6c-lab-two
+dumpall
