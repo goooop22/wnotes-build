@@ -421,6 +421,10 @@ class WidgetProvider : AppWidgetProvider() {
             )
             // Two rows in view: the row height is the card's usable height split in two.
             val rowH = ((hDp - 10) / 2).coerceIn(28, 56)
+            if (fallbackGone(ctx)) {
+                // The collection draws here, so nothing sits behind it.
+                rv.setViewVisibility(R.id.wd_plain, View.GONE)
+            }
             val quiet = if (light) 0xFF6B7280.toInt() else 0xFF8B949E.toInt()
             val rowIds = intArrayOf(R.id.wd_p1, R.id.wd_p2)
             val dotIds = intArrayOf(R.id.wd_pd1, R.id.wd_pd2)
@@ -686,6 +690,17 @@ class WidgetProvider : AppWidgetProvider() {
                     rv.setTextViewText(times[i], fmtClock(t.dueAt))
                 }
             }
+        }
+
+        // Set once a host has asked the collection for rows, so the two plain rows behind the
+        // list stop showing through it.
+        fun fallbackGone(ctx: Context): Boolean =
+            ctx.getSharedPreferences("wnotes", Context.MODE_PRIVATE)
+                .getBoolean("fallback_gone", false)
+
+        fun setFallbackGone(ctx: Context) {
+            ctx.getSharedPreferences("wnotes", Context.MODE_PRIVATE).edit()
+                .putBoolean("fallback_gone", true).apply()
         }
 
         // The undo row's thin line shortens once a second, so the widget is redrawn a few

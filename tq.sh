@@ -707,26 +707,28 @@ adb logcat -d -b crash 2>/dev/null | tail -30
 echo "== done"
 ls -l shots | tail -8
 
-echo "== Z: the list at 368x87 with 0, 1, 2 and 3 tasks, scrolled, and the add row"
+echo "== Z: the list at 368x87 with 0, 1, 2 and 3 tasks, a long Arabic title, scrolled, and the add row"
 lab() { adb shell am start -n $PKG/.WidgetLabActivity --ez wideonly true >/dev/null 2>&1; sleep 6; }
 adb shell am start -n $PKG/.WidgetLabActivity --ez clear true >/dev/null 2>&1
 sleep 3; lab; shot 08i7a-list-empty
 dumpall
+echo "-- tapping the «إضافة» row must open the add-task card"
+taptext "إضافة" || echo "SKIP add row tap"
+sleep 4; shot 08i7a2-list-add-tap
+dumpall
+adb shell input keyevent 4 >/dev/null 2>&1; sleep 2
 adb shell am start -n $PKG/.WidgetLabActivity --ez clear true --ei seed 1 >/dev/null 2>&1
 sleep 3; lab; shot 08i7b-list-one
 dumpall
-adb shell am start -n $PKG/.WidgetLabActivity --ei seed 1 >/dev/null 2>&1
-sleep 3; lab; shot 08i7c-list-two
+echo "-- a long Arabic title must fill the row, not shrink to a fragment"
+adb shell am start -n $PKG/.QuickAddActivity --es auto_title "مراجعة الفواتير الشهرية مع المحاسب" >/dev/null 2>&1
+sleep 5
+lab; shot 08i7c-list-two-long
 dumpall
 adb shell am start -n $PKG/.WidgetLabActivity --ei seed 1 >/dev/null 2>&1
 sleep 3; lab; shot 08i7d-list-three
 dumpall
-echo "-- one continuous scroll: the rows must move together, not one per swipe"
+echo "-- one continuous scroll, every row the same height"
 adb shell input swipe $((SW / 2)) $((SH * 12 / 100)) $((SW / 2)) $((SH * 7 / 100)) 500
 sleep 3; shot 08i7e-list-scrolled
 dumpall
-echo "-- tapping the «إضافة» row must open the add-task card"
-taptext "إضافة" || echo "SKIP add row tap"
-sleep 4; shot 08i7f-list-add-tap
-dumpall
-adb shell input keyevent 4 >/dev/null 2>&1

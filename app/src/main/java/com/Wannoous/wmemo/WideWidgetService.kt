@@ -62,6 +62,14 @@ class WideWidgetService : RemoteViewsService() {
             }
             // The tour reads this line back: it says how many rows the panel was handed.
             android.util.Log.i("WMEMO_WIDGET", "adapter items=" + items.size)
+            // A host that asks for rows can draw them, so the two plain rows behind the list are
+            // no longer needed: the next update takes them away and nothing shows through while
+            // the list scrolls.
+            if (!WidgetProvider.fallbackGone(ctx)) {
+                WidgetProvider.setFallbackGone(ctx)
+                WidgetProvider.refreshAll(ctx)
+                android.util.Log.i("WMEMO_WIDGET", "fallback hidden: the collection drew")
+            }
         }
 
         private fun accentOf(ctx: Context): Int {

@@ -27,105 +27,99 @@
             android:layout_height="match_parent"
             android:orientation="vertical">
 
-            <LinearLayout
+            <RelativeLayout
                 android:id="@+id/wd_p1"
                 android:layout_width="match_parent"
                 android:layout_height="0dp"
                 android:layout_weight="1"
                 android:layout_marginTop="2dp"
                 android:layout_marginBottom="2dp"
-                android:orientation="horizontal"
-                android:layoutDirection="rtl"
-                android:gravity="center_vertical"
                 android:background="@drawable/widget_chip"
+                android:layoutDirection="rtl"
                 android:paddingLeft="12dp"
-                android:paddingRight="12dp"
-                android:paddingTop="4dp"
-                android:paddingBottom="4dp">
+                android:paddingRight="12dp">
 
                 <ImageView
                     android:id="@+id/wd_pd1"
                     android:layout_width="7dp"
                     android:layout_height="7dp"
-                    android:layout_marginLeft="7dp"
+                    android:layout_alignParentStart="true"
+                    android:layout_centerVertical="true"
                     android:src="@drawable/wdot_red" />
-
-                <TextView
-                    android:id="@+id/wd_pt1"
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:gravity="right"
-                    android:textDirection="rtl"
-                    android:textColor="#E6EDF3"
-                    android:textSize="15sp"
-                    android:maxLines="1"
-                    android:ellipsize="end"
-                    android:autoSizeTextType="uniform"
-                    android:autoSizeMinTextSize="9sp"
-                    android:autoSizeMaxTextSize="15sp"
-                    android:autoSizeStepGranularity="1sp" />
 
                 <TextView
                     android:id="@+id/wd_ph1"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginLeft="8dp"
+                    android:layout_alignParentEnd="true"
+                    android:layout_centerVertical="true"
                     android:textDirection="rtl"
                     android:textColor="#8B949E"
                     android:textSize="11sp"
                     android:maxLines="1" />
-            </LinearLayout>
 
-            <LinearLayout
+                <TextView
+                    android:id="@+id/wd_pt1"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_alignParentStart="true"
+                    android:layout_toStartOf="@id/wd_ph1"
+                    android:layout_centerVertical="true"
+                    android:layout_marginStart="12dp"
+                    android:gravity="right"
+                    android:textDirection="rtl"
+                    android:textColor="#E6EDF3"
+                    android:textSize="15sp"
+                    android:maxLines="1"
+                    android:ellipsize="end" />
+            </RelativeLayout>
+
+            <RelativeLayout
                 android:id="@+id/wd_p2"
                 android:layout_width="match_parent"
                 android:layout_height="0dp"
                 android:layout_weight="1"
                 android:layout_marginTop="2dp"
                 android:layout_marginBottom="2dp"
-                android:orientation="horizontal"
-                android:layoutDirection="rtl"
-                android:gravity="center_vertical"
                 android:background="@drawable/widget_chip"
+                android:layoutDirection="rtl"
                 android:paddingLeft="12dp"
-                android:paddingRight="12dp"
-                android:paddingTop="4dp"
-                android:paddingBottom="4dp">
+                android:paddingRight="12dp">
 
                 <ImageView
                     android:id="@+id/wd_pd2"
                     android:layout_width="7dp"
                     android:layout_height="7dp"
-                    android:layout_marginLeft="7dp"
+                    android:layout_alignParentStart="true"
+                    android:layout_centerVertical="true"
                     android:src="@drawable/wdot_red" />
-
-                <TextView
-                    android:id="@+id/wd_pt2"
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:gravity="right"
-                    android:textDirection="rtl"
-                    android:textColor="#E6EDF3"
-                    android:textSize="15sp"
-                    android:maxLines="1"
-                    android:ellipsize="end"
-                    android:autoSizeTextType="uniform"
-                    android:autoSizeMinTextSize="9sp"
-                    android:autoSizeMaxTextSize="15sp"
-                    android:autoSizeStepGranularity="1sp" />
 
                 <TextView
                     android:id="@+id/wd_ph2"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginLeft="8dp"
+                    android:layout_alignParentEnd="true"
+                    android:layout_centerVertical="true"
                     android:textDirection="rtl"
                     android:textColor="#8B949E"
                     android:textSize="11sp"
                     android:maxLines="1" />
-            </LinearLayout>
+
+                <TextView
+                    android:id="@+id/wd_pt2"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_alignParentStart="true"
+                    android:layout_toStartOf="@id/wd_ph2"
+                    android:layout_centerVertical="true"
+                    android:layout_marginStart="12dp"
+                    android:gravity="right"
+                    android:textDirection="rtl"
+                    android:textColor="#E6EDF3"
+                    android:textSize="15sp"
+                    android:maxLines="1"
+                    android:ellipsize="end" />
+            </RelativeLayout>
         </LinearLayout>
 
         <!-- The list itself: the only thing a widget can scroll. -->
@@ -137,6 +131,6 @@
             android:divider="@null"
             android:dividerHeight="0dp"
             android:scrollbars="none"
-            android:clipToPadding="false" />
+            android:clipToPadding="true" />
     </FrameLayout>
 </LinearLayout>
